@@ -849,10 +849,28 @@ class MedicineController extends Controller
                 'success' => true,
                 'message' => $msg,
                 'medicine' => $medicine->fresh(['purchases']),
+                'stats' => $this->getStockSummaryStats(),
+                'is_new' => false,
             ]);
         }
 
         return redirect()->back()->with('success', $msg);
+    }
+
+    /**
+     * Hitung ringkasan statistik stok obat secara real-time
+     */
+    protected function getStockSummaryStats(): array
+    {
+        $all = Medicine::select('id', 'stok')->get();
+
+        return [
+            'total_obat' => $all->count(),
+            'stok_aman' => $all->where('stok', '>', 3)->count(),
+            'stok_menipis' => $all->where('stok', '>', 0)->where('stok', '<=', 3)->count(),
+            'stok_habis' => $all->filter(fn ($m) => ($m->stok ?? 0) <= 0)->count(),
+            'total_stok_units' => (int) $all->sum('stok'),
+        ];
     }
 
     public function destroy(Medicine $medicine)
@@ -1574,6 +1592,8 @@ class MedicineController extends Controller
                     'success' => true,
                     'message' => $successMsg,
                     'medicine' => $medicine->fresh(['purchases']),
+                    'stats' => $this->getStockSummaryStats(),
+                    'is_new' => false,
                 ]);
             }
 
@@ -1641,6 +1661,8 @@ class MedicineController extends Controller
                 'success' => true,
                 'message' => $newMsg,
                 'medicine' => $newMedicine->fresh(['purchases']),
+                'stats' => $this->getStockSummaryStats(),
+                'is_new' => true,
             ], 201);
         }
 

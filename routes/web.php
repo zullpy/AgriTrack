@@ -112,6 +112,7 @@ Route::post('/kalender-hss/tanaman/{crop}/pindah-tanam', [KalenderHstController:
 Route::post('/kalender-hst/tanaman', [KalenderHstController::class, 'storeCrop'])->name('kalender-hst.crop.store');
 Route::put('/kalender-hst/tanaman/{crop}', [KalenderHstController::class, 'updateCrop'])->name('kalender-hst.crop.update');
 Route::delete('/kalender-hst/tanaman/{crop}', [KalenderHstController::class, 'destroyCrop'])->name('kalender-hst.crop.destroy');
+Route::get('/kalender-hst/tanaman/{crop}/biaya-obat', [KalenderHstController::class, 'getBiayaObatPanen'])->name('kalender-hst.crop.biaya-obat');
 Route::post('/kalender-hst/tanaman/{crop}/panen', [KalenderHstController::class, 'markAsHarvested'])->name('kalender-hst.crop.harvest');
 Route::post('/kalender-hst/tanaman/{crop}/akhiri', [KalenderHstController::class, 'endCrop'])->name('kalender-hst.crop.end');
 Route::post('/kalender-hst/tanaman/{crop}/kegiatan', [KalenderHstController::class, 'storeActivity'])->name('kalender-hst.crop.activity.store');
@@ -119,6 +120,7 @@ Route::post('/kalender-hst/tanaman/{crop}/kegiatan', [KalenderHstController::cla
 Route::post('/kalender-hss/tanaman', [KalenderHstController::class, 'storeCrop'])->name('kalender-hss.crop.store');
 Route::put('/kalender-hss/tanaman/{crop}', [KalenderHstController::class, 'updateCrop'])->name('kalender-hss.crop.update');
 Route::delete('/kalender-hss/tanaman/{crop}', [KalenderHstController::class, 'destroyCrop'])->name('kalender-hss.crop.destroy');
+Route::get('/kalender-hss/tanaman/{crop}/biaya-obat', [KalenderHstController::class, 'getBiayaObatPanen'])->name('kalender-hss.crop.biaya-obat');
 Route::post('/kalender-hss/tanaman/{crop}/panen', [KalenderHstController::class, 'markAsHarvested'])->name('kalender-hss.crop.harvest');
 Route::post('/kalender-hss/tanaman/{crop}/akhiri', [KalenderHstController::class, 'endCrop'])->name('kalender-hss.crop.end');
 Route::post('/kalender-hss/tanaman/{crop}/kegiatan', [KalenderHstController::class, 'storeActivity'])->name('kalender-hss.crop.activity.store');

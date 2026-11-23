@@ -43,4 +43,3 @@ class BottomNavTest extends TestCase
         $response->assertSee('/tanaman-aktif');
     }
 }
-

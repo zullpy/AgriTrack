@@ -1575,4 +1575,102 @@ class MedicineTest extends TestCase
         $this->assertEquals(1, $bibit2->stok);
         $this->assertEquals('2 kg (2.000 gram)', $bibit2->stok_volume_label);
     }
+
+    public function test_purchase_json_returns_stats_for_zero_reload_and_renders_dom_ids(): void
+    {
+        $medicine = Medicine::create([
+            'nama' => 'Score 250 EC',
+            'jenis' => 'Fungisida',
+            'tanaman_sasaran' => 'Cabai',
+            'harga' => 85000,
+            'stok' => 2,
+            'kemasan_jumlah' => 250,
+            'kemasan_satuan' => 'ml',
+            'toko_obat' => 'Toko Subur',
+            'tanggal_beli' => '2026-10-01',
+        ]);
+
+        // 1. Cek halaman stok-obat merender element ID yang dibutuhkan untuk live DOM update
+        $stokPage = $this->get('/stok-obat');
+        $stokPage->assertStatus(200);
+        $stokPage->assertSee('id="stat-total-obat"', false);
+        $stokPage->assertSee('id="stat-stok-aman"', false);
+        $stokPage->assertSee('id="stat-stok-menipis"', false);
+        $stokPage->assertSee('id="stat-stok-habis"', false);
+        $stokPage->assertSee('id="medicine-mobile-list"', false);
+        $stokPage->assertSee('id="medicine-desktop-tbody"', false);
+        $stokPage->assertSee("id=\"med-badge-mobile-{$medicine->id}\"", false);
+        $stokPage->assertSee("id=\"med-badge-desktop-{$medicine->id}\"", false);
+
+        // 2. Request AJAX storePurchase (Quick Purchase) mengembalikan JSON dengan stats
+        $responseQp = $this->postJson("/data-obat/{$medicine->id}/pembelian", [
+            'toko_obat' => 'Toko Tani Makmur',
+            'harga' => 90000,
+            'jumlah' => 3,
+            'tanggal_beli' => '2026-10-25',
+        ]);
+
+        $responseQp->assertOk();
+        $responseQp->assertJson([
+            'success' => true,
+            'is_new' => false,
+        ]);
+        $responseQp->assertJsonStructure([
+            'success',
+            'message',
+            'medicine' => [
+                'id',
+                'nama',
+                'stok',
+                'formatted_harga',
+                'kemasan_label',
+                'stok_label',
+                'stok_volume_label',
+            ],
+            'stats' => [
+                'total_obat',
+                'stok_aman',
+                'stok_menipis',
+                'stok_habis',
+                'total_stok_units',
+            ],
+            'is_new',
+        ]);
+        $this->assertEquals(5, $responseQp->json('medicine.stok')); // 2 + 3 = 5 (Stok Aman > 3)
+        $this->assertEquals(1, $responseQp->json('stats.stok_aman'));
+
+        // 3. Request AJAX storeGeneralPurchase (General Purchase) mengembalikan JSON dengan stats & is_new
+        $responseGp = $this->postJson('/stok-obat/pembelian', [
+            'nama' => 'Amistar Top 325 SC',
+            'jenis' => 'Fungisida',
+            'toko_obat' => 'Toko Tani Mandiri',
+            'harga' => 'Rp 120.000',
+            'jumlah' => '2',
+            'kemasan_jumlah' => 100,
+            'kemasan_satuan' => 'ml',
+            'tanggal_beli' => '2026-10-25',
+        ]);
+
+        $responseGp->assertStatus(201);
+        $responseGp->assertJson([
+            'success' => true,
+            'is_new' => true,
+        ]);
+        $responseGp->assertJsonStructure([
+            'success',
+            'message',
+            'medicine',
+            'stats',
+            'is_new',
+        ]);
+        $this->assertEquals(120000, $responseGp->json('medicine.harga'));
+        $this->assertEquals(2, $responseGp->json('medicine.stok'));
+
+        // 4. Pastikan pada pencarian kosong, container tetap dirender untuk zero-reload DOM insertion
+        $emptySearch = $this->get('/stok-obat?search=ObatYangPastiTidakAda');
+        $emptySearch->assertStatus(200);
+        $emptySearch->assertSee('id="medicine-empty-container"', false);
+        $emptySearch->assertSee('id="medicine-mobile-list"', false);
+        $emptySearch->assertSee('id="medicine-desktop-tbody"', false);
+    }
 }

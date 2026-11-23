@@ -22,6 +22,9 @@ class Crop extends Model
         'total_panen',
         'harga_panen',
         'total_harga_kotor',
+        'ongkos_panen',
+        'modal_benih',
+        'biaya_obat',
         'catatan',
     ];
 
@@ -34,6 +37,10 @@ class Crop extends Model
         'harvest_count',
         'total_pendapatan_kotor',
         'formatted_total_pendapatan_kotor',
+        'total_biaya_panen',
+        'formatted_total_biaya_panen',
+        'total_pendapatan_bersih',
+        'formatted_total_pendapatan_bersih',
         'numeric_populasi',
         'populasi_unit_label',
         'formatted_populasi_label',
@@ -80,6 +87,90 @@ class Crop extends Model
         $val = $this->total_pendapatan_kotor;
 
         return $val > 0 ? 'Rp '.number_format($val, 0, ',', '.') : '—';
+    }
+
+    public function getTotalOngkosPanenAttribute(): float
+    {
+        return (float) ($this->relationLoaded('harvests')
+            ? $this->harvests->sum(fn ($h) => $h->numeric_ongkos_panen)
+            : $this->harvests()->get()->sum(fn ($h) => $h->numeric_ongkos_panen));
+    }
+
+    public function getFormattedTotalOngkosPanenAttribute(): string
+    {
+        $val = $this->total_ongkos_panen;
+
+        return $val > 0 ? 'Rp '.number_format($val, 0, ',', '.') : '—';
+    }
+
+    public function getTotalModalBenihAttribute(): float
+    {
+        return (float) ($this->relationLoaded('harvests')
+            ? $this->harvests->sum(fn ($h) => $h->numeric_modal_benih)
+            : $this->harvests()->get()->sum(fn ($h) => $h->numeric_modal_benih));
+    }
+
+    public function getFormattedTotalModalBenihAttribute(): string
+    {
+        $val = $this->total_modal_benih;
+
+        return $val > 0 ? 'Rp '.number_format($val, 0, ',', '.') : '—';
+    }
+
+    public function getTotalBiayaObatPanenAttribute(): float
+    {
+        return (float) ($this->relationLoaded('harvests')
+            ? $this->harvests->sum(fn ($h) => $h->numeric_biaya_obat)
+            : $this->harvests()->get()->sum(fn ($h) => $h->numeric_biaya_obat));
+    }
+
+    public function getFormattedTotalBiayaObatPanenAttribute(): string
+    {
+        $val = $this->total_biaya_obat_panen;
+
+        return $val > 0 ? 'Rp '.number_format($val, 0, ',', '.') : '—';
+    }
+
+    public function getTotalBiayaPanenAttribute(): float
+    {
+        return (float) ($this->relationLoaded('harvests')
+            ? $this->harvests->sum(fn ($h) => $h->numeric_total_biaya)
+            : $this->harvests()->get()->sum(fn ($h) => $h->numeric_total_biaya));
+    }
+
+    public function getFormattedTotalBiayaPanenAttribute(): string
+    {
+        $val = $this->total_biaya_panen;
+
+        return $val > 0 ? 'Rp '.number_format($val, 0, ',', '.') : '—';
+    }
+
+    public function getTotalPendapatanBersihAttribute(): float
+    {
+        return $this->total_pendapatan_kotor - $this->total_biaya_panen;
+    }
+
+    public function getFormattedTotalPendapatanBersihAttribute(): string
+    {
+        $val = $this->total_pendapatan_bersih;
+        if ($val < 0) {
+            return '-Rp '.number_format(abs($val), 0, ',', '.');
+        } elseif ($val > 0) {
+            return 'Rp '.number_format($val, 0, ',', '.');
+        }
+
+        return ($this->total_pendapatan_kotor > 0 || $this->total_biaya_panen > 0) ? 'Rp 0' : '—';
+    }
+
+    public function getLatestModalBenihAttribute(): ?string
+    {
+        if (! empty($this->modal_benih)) {
+            return $this->modal_benih;
+        }
+
+        $lastWithBenih = $this->harvests()->whereNotNull('modal_benih')->where('modal_benih', '!=', '')->latest('tanggal_panen')->first();
+
+        return $lastWithBenih?->modal_benih;
     }
 
     public function getIsHssAttribute(): bool
@@ -357,7 +448,7 @@ class Crop extends Model
      *     items: array<int, array<string, mixed>>
      * }
      */
-    public function getMedicineSummaryAttribute(): array
+    public function getMedicineSummary(?int $maxHst = null): array
     {
         $activities = $this->relationLoaded('activities')
             ? $this->activities
@@ -374,7 +465,11 @@ class Crop extends Model
         $totalBiayaAkumulasi = 0.0;
 
         foreach ($activities as $act) {
-            if (empty($act->aplikasi_obat)) {
+            if ($maxHst !== null && (int) $act->target_hst > $maxHst) {
+                continue;
+            }
+
+            if (empty($act->aplikasi_obat) && empty($act->total_biaya_obat)) {
                 continue;
             }
 
@@ -388,7 +483,7 @@ class Crop extends Model
                 $tanks = 1.0;
             }
 
-            $hasPerPlantSuffix = (bool) preg_match('/\/\s*(?:tanaman|pohon|polybag|polibag|bedeng|titik)\b/i', $act->aplikasi_obat);
+            $hasPerPlantSuffix = (bool) preg_match('/\/\s*(?:tanaman|pohon|polybag|polibag|bedeng|titik)\b/i', (string) $act->aplikasi_obat);
             $multiplierUnits = $isPerPlant ? ($hasPerPlantSuffix ? max(1.0, $populasi) : 1.0) : $tanks;
             if (! $isPerPlant) {
                 $totalTankCount += $tanks;
@@ -396,8 +491,8 @@ class Crop extends Model
 
             $rowExplicitBiaya = (float) ($act->total_biaya_obat ?? 0);
 
-            // Parse obat dari string aplikasi_obat
-            $rawItems = array_filter(array_map('trim', explode(',', $act->aplikasi_obat)));
+            // Parse obat dari string aplikasi_obat jika ada
+            $rawItems = array_filter(array_map('trim', explode(',', (string) $act->aplikasi_obat)));
             $rowParsedBiayaTotal = 0.0;
 
             foreach ($rawItems as $rawItem) {
@@ -538,6 +633,33 @@ class Crop extends Model
             'formatted_total_tank' => $fmtOverallTank.' Tank',
             'total_jenis_obat' => count($aggregated),
             'items' => array_values($aggregated),
+        ];
+    }
+
+    public function getMedicineSummaryAttribute(): array
+    {
+        return $this->getMedicineSummary(null);
+    }
+
+    public function calculateBiayaObatUntilHst(int $maxHst): array
+    {
+        return $this->getMedicineSummary($maxHst);
+    }
+
+    public function calculateBiayaObatUntilDate(Carbon|string $date): array
+    {
+        $plantDate = Carbon::parse($this->tanggal_tanam)->startOfDay();
+        $targetDate = Carbon::parse($date)->startOfDay();
+        $maxHst = max(0, (int) $plantDate->diffInDays($targetDate));
+
+        $summary = $this->getMedicineSummary($maxHst);
+
+        return [
+            'max_hst' => $maxHst,
+            'total_biaya' => $summary['total_biaya'],
+            'formatted_total_biaya' => $summary['formatted_total_biaya'],
+            'total_aplikasi_count' => $summary['total_aplikasi_count'],
+            'items' => $summary['items'],
         ];
     }
 }

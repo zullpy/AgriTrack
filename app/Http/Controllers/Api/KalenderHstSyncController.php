@@ -194,7 +194,10 @@ class KalenderHstSyncController extends Controller
                             'tanggal_panen' => $data['tanggal_panen'],
                             'total_panen' => $data['total_panen'] ?? null,
                             'harga_panen' => $data['harga_panen'] ?? null,
-                            'total_harga' => $data['total_harga'] ?? null,
+                            'total_harga_kotor' => $data['total_harga_kotor'] ?? $data['total_harga'] ?? null,
+                            'ongkos_panen' => $data['ongkos_panen'] ?? null,
+                            'modal_benih' => $data['modal_benih'] ?? null,
+                            'biaya_obat' => $data['biaya_obat'] ?? null,
                             'catatan' => $data['catatan'] ?? null,
                         ]);
                         $processedCount++;

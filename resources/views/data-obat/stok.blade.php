@@ -71,8 +71,8 @@
         <div class="bg-surface rounded-xl sm:rounded-2xl border border-gray-200/90 p-3 sm:p-4 shadow-xs flex items-center justify-between gap-2 sm:gap-3">
             <div class="min-w-0">
                 <span class="text-[10px] sm:text-[11px] font-bold text-gray-400 uppercase tracking-wider block truncate">Total Jenis</span>
-                <span class="text-lg sm:text-2xl font-extrabold text-gray-900 tabular-nums mt-0.5 block leading-tight">{{ $totalObat }}</span>
-                <span class="hidden sm:block text-[11px] text-gray-500 font-medium mt-0.5 truncate">{{ $totalStokUnits }} Unit tersimpan</span>
+                <span id="stat-total-obat" class="text-lg sm:text-2xl font-extrabold text-gray-900 tabular-nums mt-0.5 block leading-tight">{{ $totalObat }}</span>
+                <span id="stat-total-units" class="hidden sm:block text-[11px] text-gray-500 font-medium mt-0.5 truncate">{{ $totalStokUnits }} Unit tersimpan</span>
             </div>
             <div class="w-8 h-8 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl bg-gray-100 flex items-center justify-center text-gray-600 shrink-0">
                 <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
@@ -85,7 +85,7 @@
         <a href="/stok-obat?status=aman" class="bg-surface rounded-xl sm:rounded-2xl border border-emerald-200 p-3 sm:p-4 shadow-xs flex items-center justify-between gap-2 sm:gap-3 hover:bg-emerald-50/40 transition-colors">
             <div class="min-w-0">
                 <span class="text-[10px] sm:text-[11px] font-bold text-emerald-800 uppercase tracking-wider block truncate">Stok Aman (>3)</span>
-                <span class="text-lg sm:text-2xl font-extrabold text-emerald-700 tabular-nums mt-0.5 block leading-tight">{{ $stokAmanCount }}</span>
+                <span id="stat-stok-aman" class="text-lg sm:text-2xl font-extrabold text-emerald-700 tabular-nums mt-0.5 block leading-tight">{{ $stokAmanCount }}</span>
                 <span class="hidden sm:block text-[11px] text-emerald-600 font-medium mt-0.5 truncate">Persediaan aman</span>
             </div>
             <div class="w-8 h-8 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl bg-emerald-100 flex items-center justify-center text-emerald-700 shrink-0">
@@ -99,7 +99,7 @@
         <a href="/stok-obat?status=menipis" class="bg-surface rounded-xl sm:rounded-2xl border border-amber-200 p-3 sm:p-4 shadow-xs flex items-center justify-between gap-2 sm:gap-3 hover:bg-amber-50/40 transition-colors">
             <div class="min-w-0">
                 <span class="text-[10px] sm:text-[11px] font-bold text-amber-800 uppercase tracking-wider block truncate">Menipis (1-3)</span>
-                <span class="text-lg sm:text-2xl font-extrabold text-amber-700 tabular-nums mt-0.5 block leading-tight">{{ $stokMenipisCount }}</span>
+                <span id="stat-stok-menipis" class="text-lg sm:text-2xl font-extrabold text-amber-700 tabular-nums mt-0.5 block leading-tight">{{ $stokMenipisCount }}</span>
                 <span class="hidden sm:block text-[11px] text-amber-600 font-medium mt-0.5 truncate">Perlu restock</span>
             </div>
             <div class="w-8 h-8 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl bg-amber-100 flex items-center justify-center text-amber-700 shrink-0">
@@ -113,7 +113,7 @@
         <a href="/stok-obat?status=habis" class="bg-surface rounded-xl sm:rounded-2xl border border-rose-200 p-3 sm:p-4 shadow-xs flex items-center justify-between gap-2 sm:gap-3 hover:bg-rose-50/40 transition-colors">
             <div class="min-w-0">
                 <span class="text-[10px] sm:text-[11px] font-bold text-rose-800 uppercase tracking-wider block truncate">Stok Habis (0)</span>
-                <span class="text-lg sm:text-2xl font-extrabold text-rose-700 tabular-nums mt-0.5 block leading-tight">{{ $stokHabisCount }}</span>
+                <span id="stat-stok-habis" class="text-lg sm:text-2xl font-extrabold text-rose-700 tabular-nums mt-0.5 block leading-tight">{{ $stokHabisCount }}</span>
                 <span class="hidden sm:block text-[11px] text-rose-600 font-medium mt-0.5 truncate">Tidak ada stok</span>
             </div>
             <div class="w-8 h-8 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl bg-rose-100 flex items-center justify-center text-rose-700 shrink-0">
@@ -197,66 +197,68 @@
         </div>
     </div>
 
-    @if($medicines->isEmpty())
-        <div class="p-8 sm:p-12 text-center bg-surface rounded-2xl border border-gray-200 shadow-xs space-y-3">
-            <div class="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 mx-auto flex items-center justify-center">
-                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z"/>
-                </svg>
-            </div>
-            <h3 class="text-base font-bold text-gray-900">Tidak ada data stok obat ditemukan</h3>
-            <p class="text-xs sm:text-sm text-gray-500 max-w-md mx-auto">Silakan ubah filter pencarian atau catat pembelian obat baru untuk mulai mengisi data stok.</p>
-            <button type="button"
-                    onclick="openGeneralPurchaseModal()"
-                    class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold hover:bg-amber-600 transition-colors shadow-xs">
-                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
-                </svg>
-                <span>Catat Pembelian Obat Sekarang</span>
-            </button>
+    <div id="medicine-empty-container" class="{{ $medicines->isEmpty() ? '' : 'hidden' }} p-8 sm:p-12 text-center bg-surface rounded-2xl border border-gray-200 shadow-xs space-y-3">
+        <div class="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 mx-auto flex items-center justify-center">
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z"/>
+            </svg>
         </div>
-    @else
+        <h3 class="text-base font-bold text-gray-900">Tidak ada data stok obat ditemukan</h3>
+        <p class="text-xs sm:text-sm text-gray-500 max-w-md mx-auto">Silakan ubah filter pencarian atau catat pembelian obat baru untuk mulai mengisi data stok.</p>
+        <button type="button"
+                onclick="openGeneralPurchaseModal()"
+                class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold hover:bg-amber-600 transition-colors shadow-xs">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+            </svg>
+            <span>Catat Pembelian Obat Sekarang</span>
+        </button>
+    </div>
 
-        {{-- ── Mobile View: Kartu Stok ── --}}
-        <div class="block lg:hidden space-y-3">
-            @foreach ($medicines as $med)
-                <div class="bg-surface rounded-2xl border border-gray-200 p-4 shadow-xs space-y-3">
+    {{-- ── Mobile View: Kartu Stok ── --}}
+    <div id="medicine-mobile-list" class="{{ $medicines->isEmpty() ? 'hidden' : 'block lg:hidden' }} space-y-3">
+        @foreach ($medicines as $med)
+                <div id="med-card-{{ $med->id }}" data-med-id="{{ $med->id }}" class="bg-surface rounded-2xl border border-gray-200 p-4 shadow-xs space-y-3">
                     <div class="flex items-start justify-between gap-3">
                         <div class="flex items-start gap-3 min-w-0 flex-1">
                             @php $medPhotos = $med->foto_urls; @endphp
-                            @if(!empty($medPhotos))
-                                <button type="button"
-                                        onclick="openPhotoViewerModal({{ json_encode($medPhotos) }}, '{{ addslashes($med->nama) }}')"
-                                        class="relative group shrink-0 cursor-pointer mt-0.5 focus:outline-none"
-                                        title="Lihat Foto / Nota ({{ count($medPhotos) }})">
-                                    <img src="{{ $medPhotos[0] }}" alt="{{ $med->nama }}" class="w-11 h-11 object-cover rounded-xl border border-amber-200 shadow-2xs">
-                                    <span class="absolute -bottom-1 -right-1 flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-amber-600 text-white text-[9px] font-bold shadow-2xs">
-                                        {{ count($medPhotos) }}
-                                    </span>
-                                </button>
-                            @else
-                                <div class="w-11 h-11 rounded-xl bg-gray-100 border border-gray-200/80 flex items-center justify-center shrink-0 text-gray-400 mt-0.5">
-                                    <svg class="w-5 h-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/>
-                                    </svg>
-                                </div>
-                            @endif
+                            <div id="med-thumb-mobile-{{ $med->id }}" class="shrink-0">
+                                @if(!empty($medPhotos))
+                                    <button type="button"
+                                            onclick="openPhotoViewerModal({{ json_encode($medPhotos) }}, '{{ addslashes($med->nama) }}')"
+                                            class="relative group shrink-0 cursor-pointer mt-0.5 focus:outline-none"
+                                            title="Lihat Foto / Nota ({{ count($medPhotos) }})">
+                                        <img src="{{ $medPhotos[0] }}" alt="{{ $med->nama }}" class="w-11 h-11 object-cover rounded-xl border border-amber-200 shadow-2xs">
+                                        <span class="absolute -bottom-1 -right-1 flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-amber-600 text-white text-[9px] font-bold shadow-2xs">
+                                            {{ count($medPhotos) }}
+                                        </span>
+                                    </button>
+                                @else
+                                    <div class="w-11 h-11 rounded-xl bg-gray-100 border border-gray-200/80 flex items-center justify-center shrink-0 text-gray-400 mt-0.5">
+                                        <svg class="w-5 h-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/>
+                                        </svg>
+                                    </div>
+                                @endif
+                            </div>
                             <div class="space-y-1 min-w-0 flex-1">
                                 <div class="flex items-center gap-1.5 flex-wrap">
                                     <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-gray-100 text-gray-800">
                                         {{ $med->jenis }}
                                     </span>
-                                    @if(!empty($medPhotos))
-                                        <button type="button"
-                                                onclick="openPhotoViewerModal({{ json_encode($medPhotos) }}, '{{ addslashes($med->nama) }}')"
-                                                class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-colors cursor-pointer whitespace-nowrap"
-                                                title="Lihat Foto / Nota ({{ count($medPhotos) }})">
-                                            <svg class="w-3 h-3 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/>
-                                            </svg>
-                                            <span>Nota ({{ count($medPhotos) }})</span>
-                                        </button>
-                                    @endif
+                                    <span id="med-nota-btn-mobile-{{ $med->id }}">
+                                        @if(!empty($medPhotos))
+                                            <button type="button"
+                                                    onclick="openPhotoViewerModal({{ json_encode($medPhotos) }}, '{{ addslashes($med->nama) }}')"
+                                                    class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-colors cursor-pointer whitespace-nowrap"
+                                                    title="Lihat Foto / Nota ({{ count($medPhotos) }})">
+                                                <svg class="w-3 h-3 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/>
+                                                </svg>
+                                                <span>Nota ({{ count($medPhotos) }})</span>
+                                            </button>
+                                        @endif
+                                    </span>
                                 </div>
                                 <h2 class="text-base font-bold text-gray-900 leading-tight">{{ $med->nama }}</h2>
                                 @if($med->tanaman_sasaran)
@@ -266,7 +268,7 @@
                         </div>
 
                         {{-- Badge Stok Mobile --}}
-                        <div class="text-right shrink-0">
+                        <div id="med-badge-mobile-{{ $med->id }}" class="text-right shrink-0">
                             @if(($med->stok ?? 0) > 3)
                                 <div class="flex flex-col items-end gap-0.5">
                                     <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200">
@@ -299,15 +301,15 @@
                     <div class="p-3 rounded-xl bg-gray-50 border border-gray-200/70 grid grid-cols-3 gap-2 text-xs">
                         <div>
                             <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Harga Beli</span>
-                            <span class="font-bold text-green-700 tabular-nums">{{ $med->formatted_harga ?: '—' }}</span>
+                            <span id="med-harga-mobile-{{ $med->id }}" class="font-bold text-green-700 tabular-nums">{{ $med->formatted_harga ?: '—' }}</span>
                         </div>
                         <div>
                             <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Kemasan</span>
-                            <span class="font-semibold text-gray-800 truncate block">{{ $med->kemasan_label ?: '—' }}</span>
+                            <span id="med-kemasan-mobile-{{ $med->id }}" class="font-semibold text-gray-800 truncate block">{{ $med->kemasan_label ?: '—' }}</span>
                         </div>
                         <div>
                             <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Toko Obat</span>
-                            <span class="font-semibold text-gray-800 truncate block">{{ $med->toko_obat ?: '—' }}</span>
+                            <span id="med-toko-mobile-{{ $med->id }}" class="font-semibold text-gray-800 truncate block">{{ $med->toko_obat ?: '—' }}</span>
                         </div>
                     </div>
 
@@ -332,7 +334,7 @@
         </div>
 
         {{-- ── Desktop View: Tabel Solid Bersih ── --}}
-        <div class="hidden lg:block bg-surface rounded-2xl border border-gray-200 shadow-xs overflow-hidden">
+        <div id="medicine-desktop-wrapper" class="{{ $medicines->isEmpty() ? 'hidden' : 'hidden lg:block' }} bg-surface rounded-2xl border border-gray-200 shadow-xs overflow-hidden">
             <div class="overflow-x-auto w-full">
                 <table class="w-full text-sm text-left">
                     <thead>
@@ -346,50 +348,54 @@
                             <th class="px-5 py-3.5 text-right pr-6 whitespace-nowrap">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-100">
+                    <tbody id="medicine-desktop-tbody" class="divide-y divide-gray-100">
                         @foreach ($medicines as $med)
-                            <tr class="hover:bg-gray-50/60 transition-colors">
+                            <tr id="med-row-{{ $med->id }}" data-med-id="{{ $med->id }}" class="hover:bg-gray-50/60 transition-colors">
                                 <td class="px-5 py-3.5">
                                     @php $medPhotos = $med->foto_urls; @endphp
                                     <div class="flex items-center gap-3">
-                                        @if(!empty($medPhotos))
-                                            <button type="button"
-                                                    onclick="openPhotoViewerModal({{ json_encode($medPhotos) }}, '{{ addslashes($med->nama) }}')"
-                                                    class="relative group shrink-0 cursor-pointer focus:outline-none"
-                                                    title="Lihat foto / nota ({{ count($medPhotos) }})">
-                                                <img src="{{ $medPhotos[0] }}" alt="{{ $med->nama }}" class="w-10 h-10 object-cover rounded-xl border border-amber-200 group-hover:scale-105 group-hover:border-amber-400 group-hover:shadow-xs transition-all shadow-2xs">
-                                                <span class="absolute -bottom-1 -right-1 flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-amber-600 text-white text-[9px] font-bold shadow-2xs">
-                                                    {{ count($medPhotos) }}
-                                                </span>
-                                            </button>
-                                        @else
-                                            <div class="w-10 h-10 rounded-xl bg-gray-100 border border-gray-200/80 flex items-center justify-center shrink-0 text-gray-400">
-                                                <svg class="w-5 h-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/>
-                                                </svg>
-                                            </div>
-                                        @endif
+                                        <div id="med-thumb-desktop-{{ $med->id }}" class="shrink-0">
+                                            @if(!empty($medPhotos))
+                                                <button type="button"
+                                                        onclick="openPhotoViewerModal({{ json_encode($medPhotos) }}, '{{ addslashes($med->nama) }}')"
+                                                        class="relative group shrink-0 cursor-pointer focus:outline-none"
+                                                        title="Lihat foto / nota ({{ count($medPhotos) }})">
+                                                    <img src="{{ $medPhotos[0] }}" alt="{{ $med->nama }}" class="w-10 h-10 object-cover rounded-xl border border-amber-200 group-hover:scale-105 group-hover:border-amber-400 group-hover:shadow-xs transition-all shadow-2xs">
+                                                    <span class="absolute -bottom-1 -right-1 flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-amber-600 text-white text-[9px] font-bold shadow-2xs">
+                                                        {{ count($medPhotos) }}
+                                                    </span>
+                                                </button>
+                                            @else
+                                                <div class="w-10 h-10 rounded-xl bg-gray-100 border border-gray-200/80 flex items-center justify-center shrink-0 text-gray-400">
+                                                    <svg class="w-5 h-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/>
+                                                    </svg>
+                                                </div>
+                                            @endif
+                                        </div>
                                         <div class="min-w-0 flex-1">
                                             <div class="font-bold text-gray-900 leading-snug truncate" title="{{ $med->nama }}">{{ $med->nama }}</div>
                                             <div class="flex items-center gap-1.5 mt-1 flex-wrap">
                                                 <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-gray-100 text-gray-700 whitespace-nowrap">
                                                     {{ $med->jenis }}
                                                 </span>
-                                                @if(!empty($medPhotos))
-                                                    <button type="button"
-                                                            onclick="openPhotoViewerModal({{ json_encode($medPhotos) }}, '{{ addslashes($med->nama) }}')"
-                                                            class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200/90 hover:bg-amber-100 transition-colors whitespace-nowrap cursor-pointer">
-                                                        <svg class="w-3 h-3 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/>
-                                                        </svg>
-                                                        <span>Nota ({{ count($medPhotos) }})</span>
-                                                    </button>
-                                                @endif
+                                                <span id="med-nota-btn-desktop-{{ $med->id }}">
+                                                    @if(!empty($medPhotos))
+                                                        <button type="button"
+                                                                onclick="openPhotoViewerModal({{ json_encode($medPhotos) }}, '{{ addslashes($med->nama) }}')"
+                                                                class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200/90 hover:bg-amber-100 transition-colors whitespace-nowrap cursor-pointer">
+                                                            <svg class="w-3 h-3 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/>
+                                                            </svg>
+                                                            <span>Nota ({{ count($medPhotos) }})</span>
+                                                        </button>
+                                                    @endif
+                                                </span>
                                             </div>
                                         </div>
                                     </div>
                                 </td>
-                                <td class="px-4 py-4 text-center whitespace-nowrap">
+                                <td id="med-badge-desktop-{{ $med->id }}" class="px-4 py-4 text-center whitespace-nowrap">
                                     @if(($med->stok ?? 0) > 3)
                                         <div class="inline-flex flex-col items-center gap-1">
                                             <span class="inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200">
@@ -416,18 +422,18 @@
                                         </div>
                                     @endif
                                 </td>
-                                <td class="px-4 py-4 whitespace-nowrap text-xs text-gray-700 font-medium">
+                                <td id="med-kemasan-desktop-{{ $med->id }}" class="px-4 py-4 whitespace-nowrap text-xs text-gray-700 font-medium">
                                     {{ $med->kemasan_label ?: '—' }}
                                 </td>
                                 <td class="px-5 py-4 whitespace-nowrap">
-                                    <span class="text-sm font-bold text-green-700 tabular-nums block">
+                                    <span id="med-harga-desktop-{{ $med->id }}" class="text-sm font-bold text-green-700 tabular-nums block">
                                         {{ $med->formatted_harga ?: '—' }}
                                     </span>
                                 </td>
-                                <td class="px-4 py-4 whitespace-nowrap text-xs text-gray-800 font-medium">
+                                <td id="med-toko-desktop-{{ $med->id }}" class="px-4 py-4 whitespace-nowrap text-xs text-gray-800 font-medium">
                                     {{ $med->toko_obat ?: '—' }}
                                 </td>
-                                <td class="px-4 py-4 whitespace-nowrap text-xs text-gray-500">
+                                <td id="med-tanggal-desktop-{{ $med->id }}" class="px-4 py-4 whitespace-nowrap text-xs text-gray-500">
                                     @if($med->tanggal_beli)
                                         {{ \Carbon\Carbon::parse($med->tanggal_beli)->translatedFormat('d M Y') }}
                                     @else
@@ -462,11 +468,10 @@
         </div>
 
         @if ($medicines->hasPages())
-            <div class="mt-4">
+            <div id="medicine-pagination" class="mt-4">
                 {{ $medicines->links() }}
             </div>
         @endif
-    @endif
 
     {{-- ══════════════════════════════════════════════════════════════════ --}}
     {{-- ── MODAL CATAT PEMBELIAN OBAT UMUM (#general-purchase-modal) ── --}}
@@ -727,9 +732,9 @@
     <div id="quick-purchase-modal"
          class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs items-center justify-center p-3 sm:p-4 transition-opacity duration-200"
          onclick="if(event.target === this) closeQuickPurchaseModal()">
-        <div class="bg-surface rounded-2xl border border-gray-200 shadow-2xl max-w-lg w-full overflow-hidden animate-slide-up"
+        <div class="bg-surface rounded-2xl border border-gray-200 shadow-2xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden animate-slide-up"
              onclick="event.stopPropagation()">
-            <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-amber-50/70">
+            <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-amber-50/70 shrink-0">
                 <div class="flex items-center gap-2">
                     <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
                     <div>
@@ -746,7 +751,7 @@
                 </button>
             </div>
 
-            <form id="quick-purchase-form" method="POST" action="" class="p-6 space-y-4">
+            <form id="quick-purchase-form" method="POST" action="" class="p-6 space-y-4 overflow-y-auto flex-1">
                 @csrf
                 <input type="hidden" name="foto_nota_base64" id="qp-foto-nota-base64">
 
@@ -1472,6 +1477,7 @@ window.openQuickPurchaseModal = function(param) {
     if (!modal || !form) return;
 
     form.action = `/data-obat/${medicine.id}/pembelian`;
+    form.setAttribute('action', `/data-obat/${medicine.id}/pembelian`);
     const kemasanLabel = medicine.kemasan_label ? ` • ${medicine.kemasan_label}` : '';
     if (nameEl) nameEl.textContent = `${medicine.nama} (${medicine.jenis || 'Obat Pertanian'})${kemasanLabel}`;
 
@@ -1523,7 +1529,7 @@ window.closeQuickPurchaseModal = function() {
     currentQuickMed = null;
 };
 
-document.addEventListener('DOMContentLoaded', () => {
+function initStokPage() {
     // Autocomplete & live typing for medicine lookup
     const gpNamaInput = document.getElementById('gp-nama-input');
     const gpJenisSelect = document.getElementById('gp-jenis-select');
@@ -1619,6 +1625,479 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    function renderMobileBadgeHtml(med) {
+        const stok = parseInt(med.stok || 0, 10);
+        const volLabel = med.stok_volume_label || (stok + ' ' + (med.base_unit_label || 'unit'));
+        const stokLabel = med.stok_label || (stok + ' ' + (med.kemasan_satuan || 'unit'));
+        const baseUnit = med.base_unit_label || 'unit';
+
+        if (stok > 3) {
+            return `<div class="flex flex-col items-end gap-0.5">
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                    ${volLabel}
+                </span>
+                <span class="text-[10px] text-gray-500 font-medium">${stokLabel}</span>
+            </div>`;
+        } else if (stok > 0) {
+            return `<div class="flex flex-col items-end gap-0.5">
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-extrabold bg-amber-100 text-amber-800 border border-amber-200">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                    ${volLabel}
+                </span>
+                <span class="text-[10px] text-amber-700 font-bold">Restock (${stokLabel})</span>
+            </div>`;
+        } else {
+            return `<div class="flex flex-col items-end gap-0.5">
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-extrabold bg-rose-100 text-rose-800 border border-rose-200">
+                    <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                    Habis
+                </span>
+                <span class="text-[10px] text-rose-600 font-bold">0 ${baseUnit}</span>
+            </div>`;
+        }
+    }
+
+    function renderDesktopBadgeHtml(med) {
+        const stok = parseInt(med.stok || 0, 10);
+        const volLabel = med.stok_volume_label || (stok + ' ' + (med.base_unit_label || 'unit'));
+        const stokLabel = med.stok_label || (stok + ' ' + (med.kemasan_satuan || 'unit'));
+        const baseUnit = med.base_unit_label || 'unit';
+
+        if (stok > 3) {
+            return `<div class="inline-flex flex-col items-center gap-1">
+                <span class="inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                    ${volLabel}
+                </span>
+                <span class="text-[10px] font-semibold text-emerald-700">Stok Aman (${stokLabel})</span>
+            </div>`;
+        } else if (stok > 0) {
+            return `<div class="inline-flex flex-col items-center gap-1">
+                <span class="inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-extrabold bg-amber-100 text-amber-800 border border-amber-200">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                    ${volLabel}
+                </span>
+                <span class="text-[10px] font-bold text-amber-700">Perlu Restock (${stokLabel})</span>
+            </div>`;
+        } else {
+            return `<div class="inline-flex flex-col items-center gap-1">
+                <span class="inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-extrabold bg-rose-100 text-rose-800 border border-rose-200">
+                    <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                    Habis (0 ${baseUnit})
+                </span>
+                <span class="text-[10px] font-bold text-rose-700">Kosong</span>
+            </div>`;
+        }
+    }
+
+    function getMedicinePhotos(med) {
+        let photos = [];
+        if (Array.isArray(med.foto_urls) && med.foto_urls.length > 0) {
+            photos = med.foto_urls;
+        } else if (med.foto_url) {
+            photos = [med.foto_url];
+        } else if (med.foto_nota) {
+            try {
+                const parsed = typeof med.foto_nota === 'string' ? JSON.parse(med.foto_nota) : med.foto_nota;
+                if (Array.isArray(parsed)) photos = parsed;
+                else if (typeof parsed === 'string') photos = [parsed];
+            } catch (e) {
+                photos = [med.foto_nota];
+            }
+        }
+        return photos.filter(u => typeof u === 'string' && u.trim().length > 0 && u.trim() !== '/storage' && !u.endsWith('/storage/'));
+    }
+
+    function createMobileCardHtml(med, formattedHarga, kemasanLabel, tokoLabel) {
+        const photos = getMedicinePhotos(med);
+        const escapedName = escapeHtml(med.nama || '');
+        const escapedNameAttr = escapedName.replace(/'/g, "\\'");
+        const photosJson = JSON.stringify(photos).replace(/"/g, '&quot;');
+
+        let thumbnailHtml = '';
+        let notaBadgeHtml = '';
+
+        if (photos.length > 0) {
+            thumbnailHtml = `
+                <button type="button"
+                        onclick='openPhotoViewerModal(${photosJson}, "${escapedNameAttr}")'
+                        class="relative group shrink-0 cursor-pointer mt-0.5 focus:outline-none"
+                        title="Lihat Foto / Nota (${photos.length})">
+                    <img src="${photos[0]}" alt="${escapedName}" class="w-11 h-11 object-cover rounded-xl border border-amber-200 shadow-2xs">
+                    <span class="absolute -bottom-1 -right-1 flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-amber-600 text-white text-[9px] font-bold shadow-2xs">
+                        ${photos.length}
+                    </span>
+                </button>
+            `;
+            notaBadgeHtml = `
+                <button type="button"
+                        onclick='openPhotoViewerModal(${photosJson}, "${escapedNameAttr}")'
+                        class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-colors cursor-pointer whitespace-nowrap"
+                        title="Lihat Foto / Nota (${photos.length})">
+                    <svg class="w-3 h-3 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/>
+                    </svg>
+                    <span>Nota (${photos.length})</span>
+                </button>
+            `;
+        } else {
+            thumbnailHtml = `
+                <div class="w-11 h-11 rounded-xl bg-gray-100 border border-gray-200/80 flex items-center justify-center shrink-0 text-gray-400 mt-0.5">
+                    <svg class="w-5 h-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/>
+                    </svg>
+                </div>
+            `;
+        }
+
+        const sasaranHtml = med.tanaman_sasaran
+            ? `<span class="text-xs text-gray-500 block truncate">Sasaran: ${escapeHtml(med.tanaman_sasaran)}</span>`
+            : '';
+
+        return `
+            <div id="med-card-${med.id}" data-med-id="${med.id}" class="bg-surface rounded-2xl border border-gray-200 p-4 shadow-xs space-y-3">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-start gap-3 min-w-0 flex-1">
+                        <div id="med-thumb-mobile-${med.id}" class="shrink-0">
+                            ${thumbnailHtml}
+                        </div>
+                        <div class="space-y-1 min-w-0 flex-1">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-gray-100 text-gray-800">
+                                    ${escapeHtml(med.jenis || 'Obat Pertanian')}
+                                </span>
+                                <span id="med-nota-btn-mobile-${med.id}">${notaBadgeHtml}</span>
+                            </div>
+                            <h2 class="text-base font-bold text-gray-900 leading-tight">${escapedName}</h2>
+                            ${sasaranHtml}
+                        </div>
+                    </div>
+
+                    <div id="med-badge-mobile-${med.id}" class="text-right shrink-0">
+                        ${renderMobileBadgeHtml(med)}
+                    </div>
+                </div>
+
+                <div class="p-3 rounded-xl bg-gray-50 border border-gray-200/70 grid grid-cols-3 gap-2 text-xs">
+                    <div>
+                        <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Harga Beli</span>
+                        <span id="med-harga-mobile-${med.id}" class="font-bold text-green-700 tabular-nums">${escapeHtml(formattedHarga)}</span>
+                    </div>
+                    <div>
+                        <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Kemasan</span>
+                        <span id="med-kemasan-mobile-${med.id}" class="font-semibold text-gray-800 truncate block">${escapeHtml(kemasanLabel)}</span>
+                    </div>
+                    <div>
+                        <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Toko Obat</span>
+                        <span id="med-toko-mobile-${med.id}" class="font-semibold text-gray-800 truncate block">${escapeHtml(tokoLabel)}</span>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 pt-2 border-t border-gray-100">
+                    <button type="button"
+                            onclick="openQuickPurchaseModal(${med.id})"
+                            class="flex-1 py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer">
+                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+                        </svg>
+                        <span>Beli / Restock</span>
+                    </button>
+
+                    <a href="/data-obat/${med.id}/edit"
+                       class="py-2 px-3 rounded-xl border border-gray-300 text-gray-700 text-xs font-semibold hover:bg-gray-100 transition-colors flex items-center justify-center">
+                        Edit
+                    </a>
+                </div>
+            </div>
+        `;
+    }
+
+    function createDesktopRowHtml(med, formattedHarga, kemasanLabel, tokoLabel, formattedDate) {
+        const photos = getMedicinePhotos(med);
+        const escapedName = escapeHtml(med.nama || '');
+        const escapedNameAttr = escapedName.replace(/'/g, "\\'");
+        const photosJson = JSON.stringify(photos).replace(/"/g, '&quot;');
+
+        let desktopThumbnailHtml = '';
+        let desktopNotaBadgeHtml = '';
+
+        if (photos.length > 0) {
+            desktopThumbnailHtml = `
+                <button type="button"
+                        onclick='openPhotoViewerModal(${photosJson}, "${escapedNameAttr}")'
+                        class="relative group shrink-0 cursor-pointer focus:outline-none"
+                        title="Lihat foto / nota (${photos.length})">
+                    <img src="${photos[0]}" alt="${escapedName}" class="w-10 h-10 object-cover rounded-xl border border-amber-200 group-hover:scale-105 group-hover:border-amber-400 group-hover:shadow-xs transition-all shadow-2xs">
+                    <span class="absolute -bottom-1 -right-1 flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-amber-600 text-white text-[9px] font-bold shadow-2xs">
+                        ${photos.length}
+                    </span>
+                </button>
+            `;
+            desktopNotaBadgeHtml = `
+                <button type="button"
+                        onclick='openPhotoViewerModal(${photosJson}, "${escapedNameAttr}")'
+                        class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200/90 hover:bg-amber-100 transition-colors whitespace-nowrap cursor-pointer">
+                    <svg class="w-3 h-3 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/>
+                    </svg>
+                    <span>Nota (${photos.length})</span>
+                </button>
+            `;
+        } else {
+            desktopThumbnailHtml = `
+                <div class="w-10 h-10 rounded-xl bg-gray-100 border border-gray-200/80 flex items-center justify-center shrink-0 text-gray-400">
+                    <svg class="w-5 h-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/>
+                    </svg>
+                </div>
+            `;
+        }
+
+        return `
+            <tr id="med-row-${med.id}" data-med-id="${med.id}" class="hover:bg-gray-50/60 transition-colors">
+                <td class="px-5 py-3.5">
+                    <div class="flex items-center gap-3">
+                        <div id="med-thumb-desktop-${med.id}" class="shrink-0">
+                            ${desktopThumbnailHtml}
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <div class="font-bold text-gray-900 leading-snug truncate" title="${escapedName}">${escapedName}</div>
+                            <div class="flex items-center gap-1.5 mt-1 flex-wrap">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-gray-100 text-gray-700 whitespace-nowrap">
+                                    ${escapeHtml(med.jenis || 'Obat Pertanian')}
+                                </span>
+                                <span id="med-nota-btn-desktop-${med.id}">${desktopNotaBadgeHtml}</span>
+                            </div>
+                        </div>
+                    </div>
+                </td>
+                <td id="med-badge-desktop-${med.id}" class="px-4 py-4 text-center whitespace-nowrap">
+                    ${renderDesktopBadgeHtml(med)}
+                </td>
+                <td id="med-kemasan-desktop-${med.id}" class="px-4 py-4 whitespace-nowrap text-xs text-gray-700 font-medium">
+                    ${escapeHtml(kemasanLabel)}
+                </td>
+                <td class="px-5 py-4 whitespace-nowrap">
+                    <span id="med-harga-desktop-${med.id}" class="text-sm font-bold text-green-700 tabular-nums block">
+                        ${escapeHtml(formattedHarga)}
+                    </span>
+                </td>
+                <td id="med-toko-desktop-${med.id}" class="px-4 py-4 whitespace-nowrap text-xs text-gray-800 font-medium">
+                    ${escapeHtml(tokoLabel)}
+                </td>
+                <td id="med-tanggal-desktop-${med.id}" class="px-4 py-4 whitespace-nowrap text-xs text-gray-500">
+                    ${escapeHtml(formattedDate)}
+                </td>
+                <td class="px-5 py-4 pr-6 text-right whitespace-nowrap">
+                    <div class="flex items-center justify-end gap-1.5">
+                        <button type="button"
+                                onclick="openQuickPurchaseModal(${med.id})"
+                                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition-all shadow-xs cursor-pointer">
+                            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+                            </svg>
+                            <span>Beli / Restock</span>
+                        </button>
+
+                        <a href="/data-obat/${med.id}/edit"
+                           class="p-1.5 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100 transition-colors"
+                           title="Edit Obat">
+                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 015.25 6H10"/>
+                            </svg>
+                        </a>
+                    </div>
+                </td>
+            </tr>
+        `;
+    }
+
+    function updateMedicineInDOM(med, stats, isNew) {
+        if (!med) return;
+
+        // 1. Update stats counter di card atas
+        if (stats) {
+            const elTotalObat = document.getElementById('stat-total-obat');
+            const elTotalUnits = document.getElementById('stat-total-units');
+            const elStokAman = document.getElementById('stat-stok-aman');
+            const elStokMenipis = document.getElementById('stat-stok-menipis');
+            const elStokHabis = document.getElementById('stat-stok-habis');
+
+            if (elTotalObat && stats.total_obat !== undefined) elTotalObat.textContent = stats.total_obat;
+            if (elTotalUnits && stats.total_stok_units !== undefined) elTotalUnits.textContent = `${stats.total_stok_units} Unit tersimpan`;
+            if (elStokAman && stats.stok_aman !== undefined) elStokAman.textContent = stats.stok_aman;
+            if (elStokMenipis && stats.stok_menipis !== undefined) elStokMenipis.textContent = stats.stok_menipis;
+            if (elStokHabis && stats.stok_habis !== undefined) elStokHabis.textContent = stats.stok_habis;
+        }
+
+        // 2. Format tanggal beli
+        let formattedDate = '—';
+        if (med.tanggal_beli) {
+            const d = new Date(med.tanggal_beli);
+            if (!isNaN(d.getTime())) {
+                const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+                formattedDate = `${String(d.getDate()).padStart(2, '0')} ${months[d.getMonth()]} ${d.getFullYear()}`;
+            }
+        }
+
+        const formattedHarga = med.formatted_harga || (med.harga ? 'Rp ' + Number(med.harga).toLocaleString('id-ID') : '—');
+        const kemasanLabel = med.kemasan_label || '—';
+        const tokoLabel = med.toko_obat || '—';
+
+        const emptyContainer = document.getElementById('medicine-empty-container');
+        const mobileList = document.getElementById('medicine-mobile-list');
+        const desktopWrapper = document.getElementById('medicine-desktop-wrapper');
+        const desktopTbody = document.getElementById('medicine-desktop-tbody');
+
+        let card = document.getElementById(`med-card-${med.id}`);
+        let row = document.getElementById(`med-row-${med.id}`);
+
+        if (!card && !row) {
+            // Unhide container tabel dan kartu jika sebelumnya kosong
+            if (emptyContainer) emptyContainer.classList.add('hidden');
+            if (mobileList) {
+                mobileList.classList.remove('hidden');
+                mobileList.classList.add('block', 'lg:hidden');
+            }
+            if (desktopWrapper) {
+                desktopWrapper.classList.remove('hidden');
+                desktopWrapper.classList.add('hidden', 'lg:block');
+            }
+
+            // Buat kartu mobile dan sisipkan di paling atas
+            if (mobileList) {
+                const tempDiv = document.createElement('div');
+                tempDiv.innerHTML = createMobileCardHtml(med, formattedHarga, kemasanLabel, tokoLabel).trim();
+                const newCard = tempDiv.firstElementChild;
+                if (newCard) {
+                    mobileList.prepend(newCard);
+                    card = newCard;
+                }
+            }
+
+            // Buat baris desktop dan sisipkan di paling atas tabel
+            if (desktopTbody) {
+                const tempTbody = document.createElement('tbody');
+                tempTbody.innerHTML = createDesktopRowHtml(med, formattedHarga, kemasanLabel, tokoLabel, formattedDate).trim();
+                const newRow = tempTbody.firstElementChild;
+                if (newRow) {
+                    desktopTbody.prepend(newRow);
+                    row = newRow;
+                }
+            }
+        } else {
+            // Update kartu mobile yang sudah ada
+            const mobileBadge = document.getElementById(`med-badge-mobile-${med.id}`);
+            const mobileHarga = document.getElementById(`med-harga-mobile-${med.id}`);
+            const mobileKemasan = document.getElementById(`med-kemasan-mobile-${med.id}`);
+            const mobileToko = document.getElementById(`med-toko-mobile-${med.id}`);
+
+            if (mobileBadge) mobileBadge.innerHTML = renderMobileBadgeHtml(med);
+            if (mobileHarga) mobileHarga.textContent = formattedHarga;
+            if (mobileKemasan) mobileKemasan.textContent = kemasanLabel;
+            if (mobileToko) mobileToko.textContent = tokoLabel;
+
+            // Update baris desktop yang sudah ada
+            const desktopBadge = document.getElementById(`med-badge-desktop-${med.id}`);
+            const desktopKemasan = document.getElementById(`med-kemasan-desktop-${med.id}`);
+            const desktopHarga = document.getElementById(`med-harga-desktop-${med.id}`);
+            const desktopToko = document.getElementById(`med-toko-desktop-${med.id}`);
+            const desktopTanggal = document.getElementById(`med-tanggal-desktop-${med.id}`);
+
+            if (desktopBadge) desktopBadge.innerHTML = renderDesktopBadgeHtml(med);
+            if (desktopKemasan) desktopKemasan.textContent = kemasanLabel;
+            if (desktopHarga) desktopHarga.textContent = formattedHarga;
+            if (desktopToko) desktopToko.textContent = tokoLabel;
+            if (desktopTanggal) desktopTanggal.textContent = formattedDate;
+
+            // Perbarui thumbnail nota jika ada foto nota baru tersimpan
+            const photos = getMedicinePhotos(med);
+            if (photos.length > 0) {
+                const escapedName = escapeHtml(med.nama || '');
+                const escapedNameAttr = escapedName.replace(/'/g, "\\'");
+                const photosJson = JSON.stringify(photos).replace(/"/g, '&quot;');
+
+                const thumbMobile = document.getElementById(`med-thumb-mobile-${med.id}`);
+                const notaBtnMobile = document.getElementById(`med-nota-btn-mobile-${med.id}`);
+                const thumbDesktop = document.getElementById(`med-thumb-desktop-${med.id}`);
+                const notaBtnDesktop = document.getElementById(`med-nota-btn-desktop-${med.id}`);
+
+                if (thumbMobile) {
+                    thumbMobile.innerHTML = `
+                        <button type="button"
+                                onclick='openPhotoViewerModal(${photosJson}, "${escapedNameAttr}")'
+                                class="relative group shrink-0 cursor-pointer mt-0.5 focus:outline-none"
+                                title="Lihat Foto / Nota (${photos.length})">
+                            <img src="${photos[0]}" alt="${escapedName}" class="w-11 h-11 object-cover rounded-xl border border-amber-200 shadow-2xs">
+                            <span class="absolute -bottom-1 -right-1 flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-amber-600 text-white text-[9px] font-bold shadow-2xs">
+                                ${photos.length}
+                            </span>
+                        </button>
+                    `;
+                }
+                if (notaBtnMobile) {
+                    notaBtnMobile.innerHTML = `
+                        <button type="button"
+                                onclick='openPhotoViewerModal(${photosJson}, "${escapedNameAttr}")'
+                                class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-colors cursor-pointer whitespace-nowrap"
+                                title="Lihat Foto / Nota (${photos.length})">
+                            <svg class="w-3 h-3 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/>
+                            </svg>
+                            <span>Nota (${photos.length})</span>
+                        </button>
+                    `;
+                }
+                if (thumbDesktop) {
+                    thumbDesktop.innerHTML = `
+                        <button type="button"
+                                onclick='openPhotoViewerModal(${photosJson}, "${escapedNameAttr}")'
+                                class="relative group shrink-0 cursor-pointer focus:outline-none"
+                                title="Lihat foto / nota (${photos.length})">
+                            <img src="${photos[0]}" alt="${escapedName}" class="w-10 h-10 object-cover rounded-xl border border-amber-200 group-hover:scale-105 group-hover:border-amber-400 group-hover:shadow-xs transition-all shadow-2xs">
+                            <span class="absolute -bottom-1 -right-1 flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-amber-600 text-white text-[9px] font-bold shadow-2xs">
+                                ${photos.length}
+                            </span>
+                        </button>
+                    `;
+                }
+                if (notaBtnDesktop) {
+                    notaBtnDesktop.innerHTML = `
+                        <button type="button"
+                                onclick='openPhotoViewerModal(${photosJson}, "${escapedNameAttr}")'
+                                class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200/90 hover:bg-amber-100 transition-colors whitespace-nowrap cursor-pointer">
+                            <svg class="w-3 h-3 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/>
+                            </svg>
+                            <span>Nota (${photos.length})</span>
+                        </button>
+                    `;
+                }
+            }
+        }
+
+        // Update catalog in-memory jika ada
+        if (typeof allMedicinesCatalog !== 'undefined' && Array.isArray(allMedicinesCatalog)) {
+            const idx = allMedicinesCatalog.findIndex(m => Number(m.id) === Number(med.id));
+            if (idx !== -1) {
+                allMedicinesCatalog[idx] = Object.assign({}, allMedicinesCatalog[idx], med);
+            } else {
+                allMedicinesCatalog.push(med);
+            }
+        }
+
+        // Highlight flash effect pada card / row
+        if (card) {
+            card.classList.add('ring-2', 'ring-amber-500', 'bg-amber-50/40');
+            setTimeout(() => card.classList.remove('ring-2', 'ring-amber-500', 'bg-amber-50/40'), 2500);
+        }
+        if (row) {
+            row.classList.add('bg-amber-50/70');
+            setTimeout(() => row.classList.remove('bg-amber-50/70'), 2500);
+        }
+    }
+
     // Form pembelian obat disubmit via AJAX tanpa reload halaman
     ['general-purchase-form', 'quick-purchase-form'].forEach(formId => {
         const form = document.getElementById(formId);
@@ -1629,24 +2108,13 @@ document.addEventListener('DOMContentLoaded', () => {
             e.preventDefault();
             if (window.AgriFormHelper) AgriFormHelper.clearErrors(form);
 
-            const targetInput = document.getElementById(prefix + '-foto-nota');
-            const camInput = document.getElementById(prefix + '-foto-camera');
-            if (targetInput) {
-                targetInput.value = '';
-                targetInput.disabled = true;
-            }
-            if (camInput) {
-                camInput.value = '';
-                camInput.disabled = true;
-            }
-
             const submitBtn = form.querySelector('button[type="submit"]');
             if (window.AgriFormHelper) {
                 AgriFormHelper.setLoading(submitBtn, true, 'Menyimpan...');
             }
 
             const formData = new FormData(form);
-            const actionUrl = form.getAttribute('action') || window.location.href;
+            const actionUrl = form.action || form.getAttribute('action') || window.location.href;
 
             if (!navigator.onLine) {
                 const rawData = {};
@@ -1688,20 +2156,18 @@ document.addEventListener('DOMContentLoaded', () => {
                         closeQuickPurchaseModal();
                     }
                     form.reset();
+                    clearPurchasePhoto(prefix);
 
                     if (result.medicine) {
-                        const med = result.medicine;
-                        const stockBadges = document.querySelectorAll(`[data-med-id="${med.id}"] .stock-count, [data-stock-for="${med.id}"]`);
-                        stockBadges.forEach(el => {
-                            el.textContent = `${med.stok} ${med.kemasan_satuan || 'Btl'}`;
-                        });
+                        updateMedicineInDOM(result.medicine, result.stats, result.is_new);
                     }
                 } else if (response.status === 422 && result && result.errors) {
                     if (window.AgriFormHelper) {
                         AgriFormHelper.showErrors(form, result.errors);
                     }
                     if (window.AgriSwal) {
-                        window.AgriSwal.toastError('Mohon periksa input yang ditandai merah.');
+                        const firstMsg = Object.values(result.errors)[0]?.[0] || 'Validasi formulir gagal.';
+                        window.AgriSwal.toastError(firstMsg);
                     }
                 } else {
                     if (window.AgriSwal) {
@@ -1722,7 +2188,13 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     });
-});
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initStokPage);
+} else {
+    initStokPage();
+}
 
 document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {

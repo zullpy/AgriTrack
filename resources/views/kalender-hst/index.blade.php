@@ -381,7 +381,14 @@
                                         Sudah {{ $crop->harvest_count }}x Panen
                                     </span>
                                     @if ($crop->total_pendapatan_kotor > 0)
-                                        <span class="text-emerald-900 font-bold">Total Kotor: {{ $crop->formatted_total_pendapatan_kotor }}</span>
+                                        <div class="text-right">
+                                            <span class="text-emerald-900 font-bold block">Kotor: {{ $crop->formatted_total_pendapatan_kotor }}</span>
+                                            @if ($crop->total_biaya_panen > 0)
+                                                <span class="text-[10px] font-bold block {{ $crop->total_pendapatan_bersih >= 0 ? 'text-emerald-700' : 'text-rose-600' }}">
+                                                    Bersih: {{ $crop->formatted_total_pendapatan_bersih }}
+                                                </span>
+                                            @endif
+                                        </div>
                                     @elseif ($crop->total_panen)
                                         <span class="text-text-muted font-normal">Terakhir: {{ $crop->total_panen }}</span>
                                     @endif
@@ -509,6 +516,11 @@
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                                     </svg>
                                     Total Kotor: {{ $crop->formatted_total_pendapatan_kotor }}
+                                    @if ($crop->total_biaya_panen > 0)
+                                        <span class="opacity-90 font-bold text-[11px] bg-emerald-700/80 px-1.5 py-0.5 rounded ml-0.5">
+                                            Bersih: {{ $crop->formatted_total_pendapatan_bersih }}
+                                        </span>
+                                    @endif
                                 </span>
                             @endif
                             <a href="/kalender-hst/tanaman/{{ $crop->id }}"
@@ -533,6 +545,8 @@
                                     <th class="py-3 px-4 w-36">Total Panen</th>
                                     <th class="py-3 px-4 w-36">Harga Satuan</th>
                                     <th class="py-3 px-4 w-40">Total Harga Kotor</th>
+                                    <th class="py-3 px-4 w-44">Biaya (Ongkos, Benih, Obat)</th>
+                                    <th class="py-3 px-4 w-36">Pendapatan Bersih</th>
                                     <th class="py-3 px-4">Keterangan / Catatan</th>
                                 </tr>
                             </thead>
@@ -566,20 +580,47 @@
                                         <td class="py-3.5 px-4 font-extrabold text-emerald-800 whitespace-nowrap">
                                             {{ $hrv->formatted_harga_kotor }}
                                         </td>
+                                        <td class="py-3.5 px-4 text-gray-700 whitespace-nowrap">
+                                            @if ($hrv->numeric_total_biaya > 0)
+                                                <div class="font-bold text-rose-600">{{ $hrv->formatted_total_biaya }}</div>
+                                                <div class="text-[10px] text-gray-500 space-y-0.5 mt-0.5">
+                                                    @if ($hrv->numeric_ongkos_panen > 0) <div>Ongkos: {{ $hrv->formatted_ongkos_panen }}</div> @endif
+                                                    @if ($hrv->numeric_modal_benih > 0) <div>Benih: {{ $hrv->formatted_modal_benih }}</div> @endif
+                                                    @if ($hrv->numeric_biaya_obat > 0) <div>Obat: {{ $hrv->formatted_biaya_obat }}</div> @endif
+                                                </div>
+                                            @else
+                                                <span class="text-gray-400">—</span>
+                                            @endif
+                                        </td>
+                                        <td class="py-3.5 px-4 whitespace-nowrap">
+                                            @if ($hrv->numeric_pendapatan_bersih != 0 || $hrv->numeric_harga_kotor > 0)
+                                                <span class="font-extrabold {{ $hrv->numeric_pendapatan_bersih >= 0 ? 'text-emerald-700' : 'text-rose-600' }}">
+                                                    {{ $hrv->formatted_pendapatan_bersih }}
+                                                </span>
+                                            @else
+                                                <span class="text-gray-400">—</span>
+                                            @endif
+                                        </td>
                                         <td class="py-3.5 px-4 text-text-secondary italic">
                                             {{ $hrv->catatan ?: '—' }}
                                         </td>
                                     </tr>
                                 @endforeach
                             </tbody>
-                            @if ($crop->total_pendapatan_kotor > 0)
+                            @if ($crop->total_pendapatan_kotor > 0 || $crop->total_biaya_panen > 0)
                                 <tfoot class="bg-emerald-50/60 border-t-2 border-emerald-200/80 font-semibold text-xs">
                                     <tr>
                                         <td colspan="5" class="py-3 px-4 text-right text-gray-700 font-bold uppercase tracking-wider text-[11px]">
-                                            Total Akumulasi Harga Kotor:
+                                            Total Akumulasi:
                                         </td>
                                         <td class="py-3 px-4 font-black text-emerald-900 text-sm whitespace-nowrap">
                                             {{ $crop->formatted_total_pendapatan_kotor }}
+                                        </td>
+                                        <td class="py-3 px-4 font-bold text-rose-600 text-xs whitespace-nowrap">
+                                            {{ $crop->formatted_total_biaya_panen }}
+                                        </td>
+                                        <td class="py-3 px-4 font-black text-sm whitespace-nowrap {{ $crop->total_pendapatan_bersih >= 0 ? 'text-emerald-900' : 'text-rose-700' }}">
+                                            {{ $crop->formatted_total_pendapatan_bersih }}
                                         </td>
                                         <td class="py-3 px-4 text-text-muted text-[11px]">
                                             Dari {{ $crop->harvests->count() }}x petikan tercatat
@@ -1225,77 +1266,176 @@
 
 @if (!$isHss)
 {{-- 4. Modal Konfirmasi Panen --}}
-<div id="modal-panen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm hidden">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl animate-slide-up">
-        <div class="flex items-center justify-between pb-3 border-b border-gray-100 mb-4">
-            <div>
-                <h3 id="modal-panen-heading" class="text-lg font-bold text-text">Catat Hasil Panen</h3>
-                <p id="modal-panen-crop-title" class="text-xs text-primary font-semibold mt-0.5"></p>
+<div id="modal-panen" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/50 backdrop-blur-xs hidden">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[92vh] flex flex-col shadow-2xl animate-slide-up overflow-hidden">
+        {{-- Header --}}
+        <div class="flex items-center justify-between px-5 py-3.5 border-b border-gray-100 shrink-0 bg-white">
+            <div class="min-w-0">
+                <h3 id="modal-panen-heading" class="text-base font-bold text-text truncate">Catat Hasil Panen</h3>
+                <p id="modal-panen-crop-title" class="text-xs text-primary font-semibold truncate"></p>
             </div>
-            <button type="button" onclick="closeModal('modal-panen')" class="p-1.5 rounded-lg text-text-muted hover:bg-gray-100">
+            <button type="button" onclick="closeModal('modal-panen')" class="p-1.5 rounded-lg text-text-muted hover:bg-gray-100 shrink-0">
                 <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
         </div>
 
-        <form id="form-panen" method="POST" action="" class="space-y-4">
+        {{-- Form with scrollable body & fixed footer --}}
+        <form id="form-panen" method="POST" action="" class="flex flex-col flex-1 min-h-0 overflow-hidden">
             @csrf
-            <div>
-                <label for="panen-tanggal" class="block text-xs font-semibold text-text mb-1">Tanggal Panen Aktual <span class="text-red-500">*</span></label>
-                <input type="date" id="panen-tanggal" name="tanggal_panen" required value="{{ now()->toDateString() }}"
-                       class="field-input w-full px-3.5 py-2 rounded-xl border border-gray-200 text-sm">
-                <p class="text-[11px] text-text-muted mt-1">Hasil panen akan dicatat pada riwayat panen dan HST tanaman tetap berjalan aktif.</p>
-            </div>
-
-            {{-- Total Panen, Harga Satuan, & Total Harga Kotor --}}
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                    <label for="panen-total" class="block text-xs font-semibold text-text mb-1">Total Panen <span class="text-text-muted font-normal">(opsional)</span></label>
-                    <input type="text" id="panen-total" name="total_panen" placeholder="Contoh: 100 kg"
-                           class="field-input w-full px-3.5 py-2 rounded-xl border border-gray-200 text-sm">
-                </div>
-                <div>
-                    <label for="panen-harga" class="block text-xs font-semibold text-text mb-1">Harga Satuan Hari Ini <span class="text-text-muted font-normal">(opsional)</span></label>
-                    <div class="flex items-center rounded-xl border border-gray-200 bg-white overflow-hidden focus-within:border-primary focus-within:ring-1 focus-within:ring-primary transition-all">
-                        <span class="px-3 py-2 text-xs font-bold text-gray-500 bg-gray-50 border-r border-gray-200 select-none shrink-0">
-                            Rp
-                        </span>
-                        <input type="text"
-                               id="panen-harga"
-                               name="harga_panen"
-                               placeholder="3.000"
-                               inputmode="numeric"
-                               class="w-full px-3 py-2 text-sm border-0 focus:outline-none focus:ring-0 text-gray-900 font-semibold bg-transparent">
+            <div class="p-4 sm:p-5 overflow-y-auto space-y-3 flex-1">
+                {{-- Tanggal & Total Panen --}}
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                        <label for="panen-tanggal" class="block text-xs font-semibold text-text mb-1">Tanggal Panen <span class="text-red-500">*</span></label>
+                        <input type="date" id="panen-tanggal" name="tanggal_panen" required value="{{ now()->toDateString() }}"
+                               class="field-input w-full px-3 py-1.5 rounded-xl border border-gray-200 text-sm">
+                    </div>
+                    <div>
+                        <label for="panen-total" class="block text-xs font-semibold text-text mb-1">Total Panen <span class="text-text-muted font-normal">(opsional)</span></label>
+                        <input type="text" id="panen-total" name="total_panen" placeholder="Contoh: 100 kg"
+                               class="field-input w-full px-3 py-1.5 rounded-xl border border-gray-200 text-sm">
                     </div>
                 </div>
-            </div>
 
-            <div>
-                <div class="flex items-center justify-between mb-1">
-                    <label for="panen-total-kotor" class="block text-xs font-semibold text-text">Total Harga Kotor <span class="text-text-muted font-normal">(opsional)</span></label>
-                    <span class="text-[11px] text-emerald-700 font-medium bg-emerald-50 px-2 py-0.5 rounded-md">Otomatis dihitung (Total Panen × Harga)</span>
+                {{-- Harga Satuan & Total Kotor --}}
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                        <label for="panen-harga" class="block text-xs font-semibold text-text mb-1">Harga Satuan <span class="text-text-muted font-normal">(opsional)</span></label>
+                        <div class="flex items-center rounded-xl border border-gray-200 bg-white overflow-hidden focus-within:border-primary focus-within:ring-1 focus-within:ring-primary transition-all">
+                            <span class="px-2.5 py-1.5 text-xs font-bold text-gray-500 bg-gray-50 border-r border-gray-200 select-none shrink-0">
+                                Rp
+                            </span>
+                            <input type="text"
+                                   id="panen-harga"
+                                   name="harga_panen"
+                                   placeholder="3.000"
+                                   inputmode="numeric"
+                                   class="w-full px-2.5 py-1.5 text-sm border-0 focus:outline-none focus:ring-0 text-gray-900 font-semibold bg-transparent">
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label for="panen-total-kotor" class="block text-xs font-semibold text-text truncate">Total Kotor</label>
+                            <span class="text-[10px] text-emerald-700 font-medium bg-emerald-50 px-1.5 py-0.2 rounded">Otomatis</span>
+                        </div>
+                        <div class="flex items-center rounded-xl border border-emerald-300 bg-emerald-50/30 overflow-hidden focus-within:border-emerald-600 focus-within:ring-1 focus-within:ring-emerald-600 transition-all">
+                            <span class="px-2.5 py-1.5 text-xs font-bold text-emerald-800 bg-emerald-100/70 border-r border-emerald-200 select-none shrink-0">
+                                Rp
+                            </span>
+                            <input type="text"
+                                   id="panen-total-kotor"
+                                   name="total_harga_kotor"
+                                   placeholder="0"
+                                   inputmode="numeric"
+                                   class="w-full px-2.5 py-1.5 text-sm border-0 focus:outline-none focus:ring-0 text-emerald-950 font-bold bg-transparent">
+                        </div>
+                    </div>
                 </div>
-                <div class="flex items-center rounded-xl border border-emerald-300 bg-emerald-50/25 overflow-hidden focus-within:border-emerald-600 focus-within:ring-1 focus-within:ring-emerald-600 transition-all">
-                    <span class="px-3.5 py-2 text-xs font-bold text-emerald-800 bg-emerald-100/70 border-r border-emerald-200 select-none shrink-0">
-                        Rp
-                    </span>
-                    <input type="text"
-                           id="panen-total-kotor"
-                           name="total_harga_kotor"
-                           placeholder="300.000"
-                           inputmode="numeric"
-                           class="w-full px-3.5 py-2 text-sm border-0 focus:outline-none focus:ring-0 text-emerald-950 font-bold bg-transparent">
+
+                {{-- Rincian Biaya & Modal Panen --}}
+                <div class="pt-2 border-t border-gray-100 space-y-2.5">
+                    <div class="flex items-center gap-1.5 text-xs font-bold text-gray-800">
+                        <svg class="w-3.5 h-3.5 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                        </svg>
+                        <span>Biaya & Modal Panen</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label for="panen-ongkos" class="block text-xs font-semibold text-text mb-1">
+                                Ongkos Panen <span class="text-text-muted font-normal">(opsional)</span>
+                            </label>
+                            <div class="flex items-center rounded-xl border border-gray-200 bg-white overflow-hidden focus-within:border-primary focus-within:ring-1 focus-within:ring-primary transition-all">
+                                <span class="px-2.5 py-1.5 text-xs font-bold text-gray-500 bg-gray-50 border-r border-gray-200 select-none shrink-0">
+                                    Rp
+                                </span>
+                                <input type="text"
+                                       id="panen-ongkos"
+                                       name="ongkos_panen"
+                                       placeholder="0"
+                                       inputmode="numeric"
+                                       class="w-full px-2.5 py-1.5 text-sm border-0 focus:outline-none focus:ring-0 text-gray-900 font-semibold bg-transparent">
+                            </div>
+                        </div>
+                        <div>
+                            <label for="panen-modal-benih" class="block text-xs font-semibold text-text mb-1">
+                                Modal Benih <span class="text-text-muted font-normal">(opsional)</span>
+                            </label>
+                            <div class="flex items-center rounded-xl border border-gray-200 bg-white overflow-hidden focus-within:border-primary focus-within:ring-1 focus-within:ring-primary transition-all">
+                                <span class="px-2.5 py-1.5 text-xs font-bold text-gray-500 bg-gray-50 border-r border-gray-200 select-none shrink-0">
+                                    Rp
+                                </span>
+                                <input type="text"
+                                       id="panen-modal-benih"
+                                       name="modal_benih"
+                                       placeholder="0"
+                                       inputmode="numeric"
+                                       class="w-full px-2.5 py-1.5 text-sm border-0 focus:outline-none focus:ring-0 text-gray-900 font-semibold bg-transparent">
+                            </div>
+                            <p id="panen-benih-hint" class="text-[10px] text-text-muted mt-0.5 truncate">Biaya benih / bibit awal.</p>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label for="panen-biaya-obat" class="block text-xs font-semibold text-text">
+                                Biaya Obat s/d Panen
+                            </label>
+                            <span id="panen-obat-auto-badge" class="text-[10px] text-emerald-800 font-medium bg-emerald-50 px-1.5 py-0.2 rounded flex items-center gap-1">
+                                <svg class="w-2.5 h-2.5 text-emerald-600 animate-pulse" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                                </svg>
+                                <span>Dari kegiatan</span>
+                            </span>
+                        </div>
+                        <div class="flex items-center rounded-xl border border-gray-200 bg-white overflow-hidden focus-within:border-primary focus-within:ring-1 focus-within:ring-primary transition-all">
+                            <span class="px-2.5 py-1.5 text-xs font-bold text-gray-500 bg-gray-50 border-r border-gray-200 select-none shrink-0">
+                                Rp
+                            </span>
+                            <input type="text"
+                                   id="panen-biaya-obat"
+                                   name="biaya_obat"
+                                   placeholder="0"
+                                   inputmode="numeric"
+                                   class="w-full px-2.5 py-1.5 text-sm border-0 focus:outline-none focus:ring-0 text-gray-900 font-semibold bg-transparent">
+                        </div>
+                        <div id="panen-obat-status-wrap" class="mt-1 flex items-center justify-between text-[10.5px] text-text-muted">
+                            <span id="panen-obat-status-text" class="truncate pr-1">Memuat kalkulasi obat dari kegiatan...</span>
+                            <button type="button" id="btn-recalc-biaya-obat" class="text-[10.5px] text-primary font-bold hover:underline cursor-pointer shrink-0">
+                                Hitung Ulang
+                            </button>
+                        </div>
+                    </div>
+
+                    {{-- Live Summary Strip (Horizontal 3-column) --}}
+                    <div class="p-2 rounded-xl bg-slate-50 border border-slate-200/90 grid grid-cols-3 gap-1 text-center">
+                        <div class="min-w-0">
+                            <span class="text-[10px] text-gray-500 font-medium block">Total Kotor</span>
+                            <span id="summary-panen-kotor" class="text-xs font-bold text-gray-900 truncate block">Rp 0</span>
+                        </div>
+                        <div class="min-w-0 border-x border-gray-200 px-1">
+                            <span class="text-[10px] text-gray-500 font-medium block">Total Biaya</span>
+                            <span id="summary-panen-biaya" class="text-xs font-bold text-rose-600 truncate block">Rp 0</span>
+                        </div>
+                        <div class="min-w-0">
+                            <span class="text-[10px] text-gray-500 font-medium block">Est. Bersih</span>
+                            <span id="summary-panen-bersih" class="text-xs font-black text-emerald-700 truncate block">Rp 0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="panen-catatan" class="block text-xs font-semibold text-text mb-1">Catatan Panen <span class="text-text-muted font-normal">(opsional)</span></label>
+                    <textarea id="panen-catatan" name="catatan" rows="1" placeholder="Misal: Kualitas buah grade A, dijual langsung ke pedagang..."
+                              class="field-input w-full px-3 py-1.5 rounded-xl border border-gray-200 text-xs sm:text-sm resize-none"></textarea>
                 </div>
             </div>
 
-            <div>
-                <label for="panen-catatan" class="block text-xs font-semibold text-text mb-1">Keterangan / Catatan Panen <span class="text-text-muted font-normal">(opsional)</span></label>
-                <textarea id="panen-catatan" name="catatan" rows="2" placeholder="Contoh: Kualitas buah grade A, dijual langsung ke pedagang..."
-                          class="field-input w-full px-3.5 py-2 rounded-xl border border-gray-200 text-sm resize-none"></textarea>
-            </div>
-
-            <div class="flex items-center justify-end gap-2 pt-2">
+            {{-- Sticky Footer --}}
+            <div class="flex items-center justify-end gap-2 px-5 py-3 border-t border-gray-100 shrink-0 bg-gray-50/70">
                 <button type="button" onclick="closeModal('modal-panen')"
-                        class="px-4 py-2 rounded-xl border border-gray-200 text-xs font-medium text-text-secondary hover:bg-gray-50">
+                        class="px-4 py-2 rounded-xl border border-gray-200 text-xs font-medium text-text-secondary hover:bg-white transition-all">
                     Batal
                 </button>
                 <button type="submit" id="modal-panen-submit-btn"
@@ -1598,25 +1738,127 @@
     }
 
     @if (!$isHss)
+    let currentHarvestCropId = null;
+    let isFetchingObatIndex = false;
+
+    async function fetchBiayaObatIndex(cropId, harvestDate) {
+        if (!cropId || isFetchingObatIndex) return;
+        const statusText = document.getElementById('panen-obat-status-text');
+        const obatInput = document.getElementById('panen-biaya-obat');
+        const benihInput = document.getElementById('panen-modal-benih');
+        const benihHint = document.getElementById('panen-benih-hint');
+
+        if (statusText) statusText.innerText = 'Menghitung total biaya obat dari kegiatan...';
+        isFetchingObatIndex = true;
+
+        try {
+            const url = `/kalender-hst/tanaman/${cropId}/biaya-obat?tanggal_panen=${encodeURIComponent(harvestDate || '')}`;
+            const res = await fetch(url, {
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+            const data = await res.json();
+            if (data && data.success) {
+                if (obatInput) {
+                    obatInput.value = data.formatted_biaya_obat || (data.total_biaya_obat ? data.total_biaya_obat.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '0');
+                }
+                if (statusText) {
+                    statusText.innerText = `Otomatis dihitung s/d ${data.label_code || 'HST'} ${data.hst_saat_panen ?? 0} (${data.formatted_biaya_obat || 'Rp 0'}).`;
+                }
+                if (benihInput && !benihInput.value && data.modal_benih_saran) {
+                    benihInput.value = data.modal_benih_saran.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+                    if (benihHint) benihHint.innerText = 'Diisi otomatis dari modal benih sebelumnya / awal.';
+                }
+                calcLiveHarvestSummaryIndex();
+            } else if (statusText) {
+                statusText.innerText = 'Gagal memuat otomatis biaya obat.';
+            }
+        } catch (err) {
+            console.warn('Error fetching biaya obat:', err);
+            if (statusText) statusText.innerText = 'Offline/Gagal terhubung, Anda dapat mengisi manual.';
+        } finally {
+            isFetchingObatIndex = false;
+        }
+    }
+
+    function calcLiveHarvestSummaryIndex() {
+        const kotorEl = document.getElementById('panen-total-kotor');
+        const ongkosEl = document.getElementById('panen-ongkos');
+        const benihEl = document.getElementById('panen-modal-benih');
+        const obatEl = document.getElementById('panen-biaya-obat');
+
+        const parseDigits = (el) => {
+            if (!el || !el.value) return 0;
+            const digits = el.value.replace(/[^0-9]/g, '');
+            return digits ? parseInt(digits, 10) : 0;
+        };
+
+        const kotor = parseDigits(kotorEl);
+        const ongkos = parseDigits(ongkosEl);
+        const benih = parseDigits(benihEl);
+        const obat = parseDigits(obatEl);
+        const totalBiaya = ongkos + benih + obat;
+        const bersih = kotor - totalBiaya;
+
+        const formatRp = (num) => {
+            const isNeg = num < 0;
+            const absFormatted = Math.abs(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            return (isNeg ? '-Rp ' : 'Rp ') + absFormatted;
+        };
+
+        const sumKotor = document.getElementById('summary-panen-kotor');
+        const sumBiaya = document.getElementById('summary-panen-biaya');
+        const sumBersih = document.getElementById('summary-panen-bersih');
+
+        if (sumKotor) sumKotor.innerText = formatRp(kotor);
+        if (sumBiaya) sumBiaya.innerText = formatRp(totalBiaya);
+        if (sumBersih) {
+            sumBersih.innerText = formatRp(bersih);
+            if (bersih < 0) {
+                sumBersih.className = 'font-black text-rose-600 text-sm';
+            } else if (bersih > 0) {
+                sumBersih.className = 'font-black text-emerald-700 text-sm';
+            } else {
+                sumBersih.className = 'font-black text-gray-800 text-sm';
+            }
+        }
+    }
+
     // Harvest Modal
     function openHarvestModal(cropId, cropName, tanggalTanam, nextNumber) {
+        currentHarvestCropId = cropId;
         const form = document.getElementById('form-panen');
         form.action = '/kalender-hst/tanaman/' + cropId + '/panen';
         const num = nextNumber || 1;
         const titleHeading = document.getElementById('modal-panen-heading');
         if (titleHeading) titleHeading.innerText = 'Catat Panen ke-' + num;
         document.getElementById('modal-panen-crop-title').innerText = 'Tanaman: ' + cropName;
-        document.getElementById('panen-tanggal').min = tanggalTanam;
+        const tglInput = document.getElementById('panen-tanggal');
+        if (tglInput) {
+            tglInput.min = tanggalTanam;
+            tglInput.value = '{{ now()->toDateString() }}';
+        }
         const totalEl = document.getElementById('panen-total');
         if (totalEl) totalEl.value = '';
         const hargaEl = document.getElementById('panen-harga');
         if (hargaEl) hargaEl.value = '';
         const kotorEl = document.getElementById('panen-total-kotor');
         if (kotorEl) kotorEl.value = '';
+        const ongkosEl = document.getElementById('panen-ongkos');
+        if (ongkosEl) ongkosEl.value = '';
+        const benihEl = document.getElementById('panen-modal-benih');
+        if (benihEl) benihEl.value = '';
+        const obatEl = document.getElementById('panen-biaya-obat');
+        if (obatEl) obatEl.value = '';
         document.getElementById('panen-catatan').value = '';
         const submitBtn = document.getElementById('modal-panen-submit-btn');
         if (submitBtn) submitBtn.innerText = 'Simpan Panen ke-' + num;
+
         openModal('modal-panen');
+        calcLiveHarvestSummaryIndex();
+        fetchBiayaObatIndex(cropId, tglInput ? tglInput.value : '');
     }
     @endif
 
@@ -1697,9 +1939,17 @@
         const totalEl = document.getElementById('panen-total');
         const hargaEl = document.getElementById('panen-harga');
         const kotorEl = document.getElementById('panen-total-kotor');
+        const ongkosEl = document.getElementById('panen-ongkos');
+        const benihEl = document.getElementById('panen-modal-benih');
+        const obatEl = document.getElementById('panen-biaya-obat');
+        const tglEl = document.getElementById('panen-tanggal');
+        const recalcBtn = document.getElementById('btn-recalc-biaya-obat');
 
         bindPriceAutoDot(hargaEl);
         bindPriceAutoDot(kotorEl);
+        bindPriceAutoDot(ongkosEl);
+        bindPriceAutoDot(benihEl);
+        bindPriceAutoDot(obatEl);
 
         const autoCalcGross = () => {
             if (!totalEl || !hargaEl || !kotorEl) return;
@@ -1714,11 +1964,41 @@
                 const gross = Math.round(qty * unitPrice);
                 kotorEl.value = gross.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
             }
+            if (typeof calcLiveHarvestSummaryIndex === 'function') {
+                calcLiveHarvestSummaryIndex();
+            }
         };
 
         if (totalEl && hargaEl) {
             totalEl.addEventListener('input', autoCalcGross);
             hargaEl.addEventListener('input', autoCalcGross);
+        }
+
+        [kotorEl, ongkosEl, benihEl, obatEl].forEach(inp => {
+            if (inp) {
+                inp.addEventListener('input', () => {
+                    if (typeof calcLiveHarvestSummaryIndex === 'function') {
+                        calcLiveHarvestSummaryIndex();
+                    }
+                });
+            }
+        });
+
+        if (tglEl) {
+            tglEl.addEventListener('change', () => {
+                if (typeof fetchBiayaObatIndex === 'function' && currentHarvestCropId) {
+                    fetchBiayaObatIndex(currentHarvestCropId, tglEl.value);
+                }
+            });
+        }
+
+        if (recalcBtn) {
+            recalcBtn.addEventListener('click', () => {
+                if (typeof fetchBiayaObatIndex === 'function' && currentHarvestCropId) {
+                    const dt = tglEl ? tglEl.value : '';
+                    fetchBiayaObatIndex(currentHarvestCropId, dt);
+                }
+            });
         }
 
         const urlParams = new URLSearchParams(window.location.search);

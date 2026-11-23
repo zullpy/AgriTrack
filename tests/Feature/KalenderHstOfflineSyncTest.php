@@ -215,6 +215,10 @@ class KalenderHstOfflineSyncTest extends TestCase
                         'tanggal_panen' => now()->toDateString(),
                         'total_panen' => '50 kg',
                         'harga_panen' => '10000',
+                        'total_harga_kotor' => '500.000',
+                        'ongkos_panen' => '50.000',
+                        'modal_benih' => '75.000',
+                        'biaya_obat' => '60.000',
                         'catatan' => 'Petikan perdana',
                     ],
                 ],
@@ -232,6 +236,10 @@ class KalenderHstOfflineSyncTest extends TestCase
         $this->assertDatabaseHas('crop_harvests', [
             'crop_id' => $crop->id,
             'total_panen' => '50 kg',
+            'total_harga_kotor' => '500.000',
+            'ongkos_panen' => '50.000',
+            'modal_benih' => '75.000',
+            'biaya_obat' => '60.000',
             'catatan' => 'Petikan perdana',
         ]);
     }

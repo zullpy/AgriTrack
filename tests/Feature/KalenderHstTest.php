@@ -699,4 +699,199 @@ class KalenderHstTest extends TestCase
         $response->assertSessionHas('success');
         $this->assertEquals('🍅', $crop->fresh()->emoji);
     }
+
+    public function test_can_get_biaya_obat_panen_endpoint_until_harvest_date(): void
+    {
+        $plantDate = Carbon::now()->subDays(30)->toDateString();
+        $crop = Crop::create([
+            'nama_tanaman' => 'Cabai Rawit Merah',
+            'tanggal_tanam' => $plantDate,
+            'status' => 'Sedang Ditanam',
+            'modal_benih' => '75.000',
+        ]);
+
+        // Kegiatan pada HST 10 (biaya 25.000)
+        CropActivity::create([
+            'crop_id' => $crop->id,
+            'target_hst' => 10,
+            'nama_kegiatan' => 'Insektisida Kutu Daun',
+            'total_biaya_obat' => 25000,
+            'status' => 'Selesai',
+        ]);
+
+        // Kegiatan pada HST 20 (biaya 35.000)
+        CropActivity::create([
+            'crop_id' => $crop->id,
+            'target_hst' => 20,
+            'nama_kegiatan' => 'Fungisida Antraknosa',
+            'total_biaya_obat' => 35000,
+            'status' => 'Selesai',
+        ]);
+
+        // Kegiatan pada HST 30 (biaya 50.000)
+        CropActivity::create([
+            'crop_id' => $crop->id,
+            'target_hst' => 30,
+            'nama_kegiatan' => 'Booster Buah',
+            'total_biaya_obat' => 50000,
+            'status' => 'Belum',
+        ]);
+
+        // Panen pada HST 22 (subDays(8)) -> Kegiatan HST 30 tidak boleh dihitung
+        $harvestDate = Carbon::parse($plantDate)->addDays(22)->toDateString();
+
+        $response = $this->getJson("/kalender-hst/tanaman/{$crop->id}/biaya-obat?tanggal_panen={$harvestDate}");
+
+        $response->assertStatus(200);
+        $response->assertJson([
+            'success' => true,
+            'crop_id' => $crop->id,
+            'hst_saat_panen' => 22,
+            'total_biaya_obat' => 60000,
+            'formatted_biaya_obat' => '60.000',
+            'modal_benih_saran' => '75000',
+        ]);
+    }
+
+    public function test_record_harvest_with_ongkos_modal_benih_and_biaya_obat(): void
+    {
+        $crop = Crop::create([
+            'nama_tanaman' => 'Cabai Rawit Premium',
+            'tanggal_tanam' => Carbon::now()->subDays(60)->toDateString(),
+            'status' => 'Sedang Ditanam',
+            'modal_benih' => '100.000',
+        ]);
+
+        $harvestDate = Carbon::now()->toDateString();
+
+        $response = $this->post("/kalender-hst/tanaman/{$crop->id}/panen", [
+            'tanggal_panen' => $harvestDate,
+            'total_panen' => '120 kg',
+            'harga_panen' => '25.000',
+            'total_harga_kotor' => '3.000.000',
+            'ongkos_panen' => '200.000',
+            'modal_benih' => '100.000',
+            'biaya_obat' => '300.000',
+            'catatan' => 'Panen raya kualitas A',
+        ]);
+
+        $response->assertRedirect('/kalender-hst?tab=panen');
+
+        $this->assertDatabaseHas('crop_harvests', [
+            'crop_id' => $crop->id,
+            'panen_ke' => 1,
+            'total_panen' => '120 kg',
+            'total_harga_kotor' => '3.000.000',
+            'ongkos_panen' => '200.000',
+            'modal_benih' => '100.000',
+            'biaya_obat' => '300.000',
+        ]);
+
+        $harvest = $crop->harvests()->first();
+        $this->assertNotNull($harvest);
+        $this->assertEquals(3000000, $harvest->numeric_harga_kotor);
+        $this->assertEquals(200000, $harvest->numeric_ongkos_panen);
+        $this->assertEquals(100000, $harvest->numeric_modal_benih);
+        $this->assertEquals(300000, $harvest->numeric_biaya_obat);
+        $this->assertEquals(600000, $harvest->numeric_total_biaya);
+        $this->assertEquals(2400000, $harvest->numeric_pendapatan_bersih);
+        $this->assertEquals('Rp 2.400.000', $harvest->formatted_pendapatan_bersih);
+
+        // Periksa tampilan di tab Riwayat Panen
+        $panenTabResponse = $this->get('/kalender-hst?tab=panen');
+        $panenTabResponse->assertStatus(200);
+        $panenTabResponse->assertSee('Cabai Rawit Premium');
+        $panenTabResponse->assertSee('Rp 3.000.000');
+        $panenTabResponse->assertSee('Rp 2.400.000');
+        $panenTabResponse->assertSee('Ongkos: Rp 200.000');
+        $panenTabResponse->assertSee('Benih: Rp 100.000');
+        $panenTabResponse->assertSee('Obat: Rp 300.000');
+    }
+
+    public function test_can_store_activity_with_zero_or_null_population_and_tank_without_validation_min_numeric_error(): void
+    {
+        $crop = Crop::create([
+            'nama_tanaman' => 'Tomat Mawar',
+            'tanggal_tanam' => Carbon::today()->toDateString(),
+            'status' => 'Sedang Ditanam',
+            'numeric_populasi' => 0,
+        ]);
+
+        $response = $this->postJson("/kalender-hst/tanaman/{$crop->id}/kegiatan", [
+            'nama_kegiatan' => 'Penyemprotan Pestisida Ringan',
+            'target_hst' => 3,
+            'populasi_target' => 0,
+            'jumlah_tank' => 0,
+            'dosis_per_tanaman' => 0,
+            'total_biaya_obat' => 0,
+        ]);
+
+        $response->assertStatus(201);
+        $response->assertJson([
+            'success' => true,
+        ]);
+
+        $this->assertDatabaseHas('crop_activities', [
+            'crop_id' => $crop->id,
+            'nama_kegiatan' => 'Penyemprotan Pestisida Ringan',
+            'target_hst' => 3,
+        ]);
+    }
+
+    public function test_can_update_activity_with_zero_or_null_population_and_tank_without_validation_min_numeric_error(): void
+    {
+        $crop = Crop::create([
+            'nama_tanaman' => 'Melon Madu',
+            'tanggal_tanam' => Carbon::today()->toDateString(),
+            'status' => 'Sedang Ditanam',
+            'numeric_populasi' => 0,
+        ]);
+
+        $activity = CropActivity::create([
+            'crop_id' => $crop->id,
+            'target_hst' => 4,
+            'nama_kegiatan' => 'Kegiatan Awal',
+            'status' => 'Belum',
+        ]);
+
+        $response = $this->putJson("/kalender-hst/kegiatan/{$activity->id}", [
+            'nama_kegiatan' => 'Kegiatan Diperbarui Bebas Error',
+            'target_hst' => 5,
+            'populasi_target' => 0,
+            'jumlah_tank' => 0,
+            'dosis_per_tanaman' => 0,
+            'total_biaya_obat' => 0,
+        ]);
+
+        $response->assertStatus(200);
+        $response->assertJson([
+            'success' => true,
+        ]);
+
+        $this->assertDatabaseHas('crop_activities', [
+            'id' => $activity->id,
+            'nama_kegiatan' => 'Kegiatan Diperbarui Bebas Error',
+            'target_hst' => 5,
+        ]);
+    }
+
+    public function test_activity_validation_shows_indonesian_message_when_negative(): void
+    {
+        $crop = Crop::create([
+            'nama_tanaman' => 'Cabai Rawit Merah',
+            'tanggal_tanam' => Carbon::today()->toDateString(),
+            'status' => 'Sedang Ditanam',
+        ]);
+
+        $response = $this->postJson("/kalender-hst/tanaman/{$crop->id}/kegiatan", [
+            'nama_kegiatan' => 'Penyiraman',
+            'populasi_target' => -1,
+        ]);
+
+        $response->assertStatus(422);
+        $response->assertJsonValidationErrors(['populasi_target']);
+        $errorMsg = $response->json('errors.populasi_target.0');
+        $this->assertStringNotContainsString('validation.min.numeric', $errorMsg);
+        $this->assertStringContainsString('tidak boleh kurang dari 0', $errorMsg);
+    }
 }

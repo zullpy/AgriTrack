@@ -914,7 +914,7 @@
                  class="absolute w-3 h-3 bg-white border-b border-r border-gray-200/90 pointer-events-none transition-all"
                  style="bottom: -6px; width: 12px; height: 12px; transform: rotate(45deg); z-index: 99991;"></div>
             <div class="px-2.5 py-1 text-[10px] font-bold text-gray-400 uppercase tracking-wider border-b border-gray-100 mb-1 flex items-center justify-between">
-                <span>Tanaman &amp; Schedule</span>
+                <span>Tanaman Aktif &amp; Schedule</span>
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
             </div>
             <div class="space-y-0.5">

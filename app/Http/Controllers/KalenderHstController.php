@@ -301,6 +301,27 @@ class KalenderHstController extends Controller
         return redirect("{$base}?tab={$tab}")->with('success', "Tanaman {$nama} berhasil dihapus.");
     }
 
+    public function getBiayaObatPanen(Request $request, Crop $crop): JsonResponse
+    {
+        $tanggalPanen = $request->input('tanggal_panen', now()->toDateString());
+        $calculated = $crop->calculateBiayaObatUntilDate($tanggalPanen);
+
+        $latestBenih = $crop->latest_modal_benih;
+        $formattedBenih = $latestBenih ? (str_starts_with($latestBenih, 'Rp') ? $latestBenih : 'Rp '.$latestBenih) : null;
+
+        return response()->json([
+            'success' => true,
+            'crop_id' => $crop->id,
+            'tanggal_panen' => $tanggalPanen,
+            'hst_saat_panen' => $calculated['max_hst'],
+            'total_biaya_obat' => $calculated['total_biaya'],
+            'formatted_biaya_obat' => $calculated['total_biaya'] > 0 ? number_format($calculated['total_biaya'], 0, ',', '.') : '0',
+            'total_aplikasi_count' => $calculated['total_aplikasi_count'],
+            'modal_benih_saran' => $latestBenih ? preg_replace('/[^0-9]/', '', (string) $latestBenih) : null,
+            'formatted_modal_benih_saran' => $formattedBenih,
+        ]);
+    }
+
     public function markAsHarvested(Request $request, Crop $crop): RedirectResponse|JsonResponse
     {
         $validated = $request->validate([
@@ -308,6 +329,9 @@ class KalenderHstController extends Controller
             'total_panen' => 'nullable|string|max:255',
             'harga_panen' => 'nullable|string|max:255',
             'total_harga_kotor' => 'nullable|string|max:255',
+            'ongkos_panen' => 'nullable|string|max:255',
+            'modal_benih' => 'nullable|string|max:255',
+            'biaya_obat' => 'nullable|string|max:255',
             'catatan' => 'nullable|string|max:1000',
         ]);
 
@@ -335,6 +359,9 @@ class KalenderHstController extends Controller
             'total_panen' => $validated['total_panen'] ?? null,
             'harga_panen' => $validated['harga_panen'] ?? null,
             'total_harga_kotor' => $totalHargaKotor,
+            'ongkos_panen' => $validated['ongkos_panen'] ?? null,
+            'modal_benih' => $validated['modal_benih'] ?? null,
+            'biaya_obat' => $validated['biaya_obat'] ?? null,
             'catatan' => $validated['catatan'] ?? null,
         ]);
 
@@ -348,20 +375,33 @@ class KalenderHstController extends Controller
         if (! empty($totalHargaKotor)) {
             $panenNotes[] = 'Kotor: '.(str_starts_with($totalHargaKotor, 'Rp') ? $totalHargaKotor : 'Rp '.$totalHargaKotor);
         }
+        if (! empty($validated['ongkos_panen'])) {
+            $panenNotes[] = 'Ongkos Panen: '.(str_starts_with($validated['ongkos_panen'], 'Rp') ? $validated['ongkos_panen'] : 'Rp '.$validated['ongkos_panen']);
+        }
+        if (! empty($validated['modal_benih'])) {
+            $panenNotes[] = 'Modal Benih: '.(str_starts_with($validated['modal_benih'], 'Rp') ? $validated['modal_benih'] : 'Rp '.$validated['modal_benih']);
+        }
+        if (! empty($validated['biaya_obat'])) {
+            $panenNotes[] = 'Biaya Obat: '.(str_starts_with($validated['biaya_obat'], 'Rp') ? $validated['biaya_obat'] : 'Rp '.$validated['biaya_obat']);
+        }
         if (! empty($validated['catatan'])) {
             $panenNotes[] = $validated['catatan'];
         }
         $panenCatatanStr = ! empty($panenNotes) ? implode(' • ', $panenNotes) : null;
 
+        $lbl = $crop->is_hss ? 'HSS' : 'HST';
         $newCatatan = $crop->catatan;
         if ($panenCatatanStr) {
-            $newCatatan = $newCatatan ? ($newCatatan."\n[Panen ke-{$panenKe} - HST {$hstSaatPanen}]: ".$panenCatatanStr) : "[Panen ke-{$panenKe} - HST {$hstSaatPanen}]: ".$panenCatatanStr;
+            $newCatatan = $newCatatan ? ($newCatatan."\n[Panen ke-{$panenKe} - {$lbl} {$hstSaatPanen}]: ".$panenCatatanStr) : "[Panen ke-{$panenKe} - {$lbl} {$hstSaatPanen}]: ".$panenCatatanStr;
         }
 
         $crop->update([
             'total_panen' => $validated['total_panen'] ?? $crop->total_panen,
             'harga_panen' => $validated['harga_panen'] ?? $crop->harga_panen,
             'total_harga_kotor' => $totalHargaKotor ?? $crop->total_harga_kotor,
+            'ongkos_panen' => $validated['ongkos_panen'] ?? $crop->ongkos_panen,
+            'modal_benih' => $validated['modal_benih'] ?? $crop->modal_benih,
+            'biaya_obat' => $validated['biaya_obat'] ?? $crop->biaya_obat,
             'catatan' => $newCatatan,
         ]);
 
@@ -605,10 +645,10 @@ class KalenderHstController extends Controller
         $validated = $request->validate([
             'nama_kegiatan' => 'required|string|max:255',
             'metode_aplikasi' => 'nullable|string|in:Semprot,Kocor,Tabur',
-            'populasi_target' => 'nullable|numeric|min:0.1|max:9999999',
-            'dosis_per_tanaman' => 'nullable|numeric|min:0.01|max:99999',
+            'populasi_target' => 'nullable|numeric|min:0|max:9999999',
+            'dosis_per_tanaman' => 'nullable|numeric|min:0|max:99999',
             'aplikasi_obat' => 'nullable|string|max:2000',
-            'jumlah_tank' => 'nullable|numeric|min:0.1|max:999',
+            'jumlah_tank' => 'nullable|numeric|min:0|max:999',
             'total_biaya_obat' => 'nullable|numeric|min:0',
             'sasaran' => 'nullable|string|max:500',
             'keterangan' => 'nullable|string|max:1000',
@@ -620,6 +660,18 @@ class KalenderHstController extends Controller
             'foto_kegiatan.*' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:10240',
             'other_crop_ids' => 'nullable|array',
             'other_crop_ids.*' => 'integer|exists:crops,id',
+        ], [
+            'nama_kegiatan.required' => 'Nama kegiatan wajib diisi.',
+            'populasi_target.numeric' => 'Populasi target harus berupa angka.',
+            'populasi_target.min' => 'Populasi target tidak boleh kurang dari :min.',
+            'dosis_per_tanaman.numeric' => 'Dosis per tanaman harus berupa angka.',
+            'dosis_per_tanaman.min' => 'Dosis per tanaman tidak boleh kurang dari :min.',
+            'jumlah_tank.numeric' => 'Jumlah tangki harus berupa angka.',
+            'jumlah_tank.min' => 'Jumlah tangki tidak boleh kurang dari :min.',
+            'total_biaya_obat.numeric' => 'Total biaya obat harus berupa angka.',
+            'total_biaya_obat.min' => 'Total biaya obat tidak boleh kurang dari :min.',
+            'target_hst.integer' => 'Target HST harus berupa angka bulat.',
+            'target_hst.min' => 'Target HST tidak boleh kurang dari :min.',
         ]);
 
         $plantDate = Carbon::parse($crop->tanggal_tanam)->startOfDay();
@@ -635,10 +687,15 @@ class KalenderHstController extends Controller
         }
 
         $metodeAplikasi = $request->input('metode_aplikasi', 'Semprot');
-        $populasiTarget = $request->filled('populasi_target') ? (float) $request->input('populasi_target') : ($crop->numeric_populasi ?: null);
-        $dosisPerTanaman = $request->filled('dosis_per_tanaman') ? (float) $request->input('dosis_per_tanaman') : null;
+        $rawPopulasi = $request->filled('populasi_target') ? (float) $request->input('populasi_target') : null;
+        $populasiTarget = ($rawPopulasi !== null && $rawPopulasi > 0)
+            ? $rawPopulasi
+            : ($crop->numeric_populasi ?: null);
+        $rawDosis = $request->filled('dosis_per_tanaman') ? (float) $request->input('dosis_per_tanaman') : null;
+        $dosisPerTanaman = ($rawDosis !== null && $rawDosis > 0) ? $rawDosis : null;
         $keteranganFinal = $validated['keterangan'] ?? $validated['catatan'] ?? null;
-        $jumlahTank = $request->filled('jumlah_tank') ? (float) $request->input('jumlah_tank') : 1.0;
+        $rawTank = $request->filled('jumlah_tank') ? (float) $request->input('jumlah_tank') : null;
+        $jumlahTank = ($rawTank !== null && $rawTank > 0) ? $rawTank : 1.0;
         $totalBiayaObat = $request->filled('total_biaya_obat') ? (float) $request->input('total_biaya_obat') : null;
 
         // Ambil dan validasi jumlah file foto (maksimal 5 foto)
@@ -793,10 +850,10 @@ class KalenderHstController extends Controller
         $validated = $request->validate([
             'nama_kegiatan' => 'required|string|max:255',
             'metode_aplikasi' => 'nullable|string|in:Semprot,Kocor,Tabur',
-            'populasi_target' => 'nullable|numeric|min:0.1|max:9999999',
-            'dosis_per_tanaman' => 'nullable|numeric|min:0.01|max:99999',
+            'populasi_target' => 'nullable|numeric|min:0|max:9999999',
+            'dosis_per_tanaman' => 'nullable|numeric|min:0|max:99999',
             'aplikasi_obat' => 'nullable|string|max:2000',
-            'jumlah_tank' => 'nullable|numeric|min:0.1|max:999',
+            'jumlah_tank' => 'nullable|numeric|min:0|max:999',
             'total_biaya_obat' => 'nullable|numeric|min:0',
             'sasaran' => 'nullable|string|max:500',
             'keterangan' => 'nullable|string|max:1000',
@@ -806,17 +863,33 @@ class KalenderHstController extends Controller
             'foto_kegiatan.*' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:10240',
             'deleted_photos' => 'nullable|array',
             'deleted_photos.*' => 'string',
+        ], [
+            'nama_kegiatan.required' => 'Nama kegiatan wajib diisi.',
+            'populasi_target.numeric' => 'Populasi target harus berupa angka.',
+            'populasi_target.min' => 'Populasi target tidak boleh kurang dari :min.',
+            'dosis_per_tanaman.numeric' => 'Dosis per tanaman harus berupa angka.',
+            'dosis_per_tanaman.min' => 'Dosis per tanaman tidak boleh kurang dari :min.',
+            'jumlah_tank.numeric' => 'Jumlah tangki harus berupa angka.',
+            'jumlah_tank.min' => 'Jumlah tangki tidak boleh kurang dari :min.',
+            'total_biaya_obat.numeric' => 'Total biaya obat harus berupa angka.',
+            'total_biaya_obat.min' => 'Total biaya obat tidak boleh kurang dari :min.',
+            'target_hst.required' => 'Target HST wajib diisi.',
+            'target_hst.integer' => 'Target HST harus berupa angka bulat.',
+            'target_hst.min' => 'Target HST tidak boleh kurang dari :min.',
         ]);
 
         $metodeAplikasi = $request->input('metode_aplikasi', $activity->metode_aplikasi ?? 'Semprot');
-        $populasiTarget = $request->filled('populasi_target')
-            ? (float) $request->input('populasi_target')
+        $rawPopulasi = $request->filled('populasi_target') ? (float) $request->input('populasi_target') : null;
+        $populasiTarget = ($rawPopulasi !== null && $rawPopulasi > 0)
+            ? $rawPopulasi
             : ($activity->populasi_target ?? ($activity->crop?->numeric_populasi ?: null));
-        $dosisPerTanaman = $request->filled('dosis_per_tanaman')
-            ? (float) $request->input('dosis_per_tanaman')
+        $rawDosis = $request->filled('dosis_per_tanaman') ? (float) $request->input('dosis_per_tanaman') : null;
+        $dosisPerTanaman = ($rawDosis !== null && $rawDosis > 0)
+            ? $rawDosis
             : $activity->dosis_per_tanaman;
         $keteranganFinal = $validated['keterangan'] ?? $validated['catatan'] ?? null;
-        $jumlahTank = $request->filled('jumlah_tank') ? (float) $request->input('jumlah_tank') : ($activity->jumlah_tank ?? 1.0);
+        $rawTank = $request->filled('jumlah_tank') ? (float) $request->input('jumlah_tank') : null;
+        $jumlahTank = ($rawTank !== null && $rawTank > 0) ? $rawTank : ($activity->jumlah_tank ?? 1.0);
         $totalBiayaObat = $request->filled('total_biaya_obat') ? (float) $request->input('total_biaya_obat') : $activity->total_biaya_obat;
 
         // Tangani foto yang ditandai untuk dihapus dan hapus file fisiknya
