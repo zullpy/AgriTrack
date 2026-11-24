@@ -48,10 +48,15 @@
         .animate-slide-up { animation: slideUp 0.35s ease both; }
 
         /* SweetAlert2 AgriTrack Design System */
+        .swal2-container {
+            z-index: 100010 !important;
+        }
+
         /* Modal Backdrop ONLY (never for toasts) */
         body:not(.swal2-toast-shown) .swal2-container.swal2-backdrop-show {
             backdrop-filter: blur(4px) !important;
             background: rgba(18, 38, 26, 0.45) !important;
+            z-index: 100010 !important;
         }
 
         /* Toast Container must be completely transparent without backdrop */
@@ -60,6 +65,7 @@
             background: transparent !important;
             backdrop-filter: none !important;
             pointer-events: none !important;
+            z-index: 100010 !important;
         }
 
         /* Toast Container Positioning */
@@ -70,7 +76,7 @@
             left: auto !important;
             bottom: auto !important;
             padding: 0 !important;
-            z-index: 99999 !important;
+            z-index: 100010 !important;
         }
 
         @media (max-width: 640px) {
@@ -82,6 +88,7 @@
                 width: calc(100% - 24px) !important;
                 display: flex !important;
                 justify-content: center !important;
+                z-index: 100010 !important;
             }
         }
 

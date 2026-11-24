@@ -977,10 +977,15 @@
 {{-- ══════════════════════════════════════════════════════════════ --}}
 {{-- MODAL: TAMBAH KEGIATAN (KEGIATAN, OBAT, SASARAN, KETERANGAN) --}}
 {{-- ══════════════════════════════════════════════════════════════ --}}
-<div id="modal-add-activity" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-slate-900/50 backdrop-blur-xs">
-    <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-gray-200 max-h-[92vh] flex flex-col overflow-hidden">
+<div id="modal-add-activity"
+     onclick="if(event.target === this) closeModal('modal-add-activity')"
+     class="fixed inset-0 z-[99995] hidden items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs">
+    <div class="bg-white rounded-t-[28px] sm:rounded-2xl max-w-xl w-full shadow-2xl border border-gray-200 max-h-[90dvh] sm:max-h-[90vh] flex flex-col overflow-hidden animate-slide-up">
+        {{-- Drag Pill for Mobile --}}
+        <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto my-2.5 sm:hidden shrink-0"></div>
+
         {{-- Header Modal (Fixed / Diam tidak ikut ter-scroll) --}}
-        <div class="flex items-center justify-between px-5 sm:px-6 py-3.5 sm:py-4 border-b border-gray-100 bg-white shrink-0">
+        <div class="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-100 bg-white shrink-0">
             <div>
                 <h3 class="text-base font-bold text-gray-900">Catat Log Kegiatan Perawatan</h3>
                 <p class="text-xs text-text-muted mt-0.5">Komoditas: {{ $crop->nama_tanaman }} ({{ $crop->varietas ?? 'Tanpa Varietas' }})</p>
@@ -998,7 +1003,7 @@
             <input type="hidden" name="redirect_to" value="show">
 
             {{-- Area Scrollable Konten Form --}}
-            <div class="flex-1 overflow-y-auto px-5 sm:px-6 py-4 space-y-4">
+            <div class="flex-1 overflow-y-auto overscroll-contain px-4 sm:px-6 py-4 space-y-4">
 
             {{-- Synchronized HST and Date --}}
             <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-2">
@@ -1289,14 +1294,14 @@
             </div>
 
             {{-- Footer Modal (Fixed / Pinned di bawah) --}}
-            <div class="flex items-center justify-end gap-2 px-5 sm:px-6 py-3 border-t border-gray-100 bg-gray-50/90 shrink-0">
+            <div class="flex items-center justify-end gap-2.5 px-4 sm:px-6 py-3 border-t border-gray-100 bg-gray-50/95 shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                 <button type="button"
                         onclick="closeModal('modal-add-activity')"
-                        class="px-4 py-2 rounded-xl border border-gray-200 text-text-secondary hover:bg-gray-100 text-xs font-semibold transition-colors cursor-pointer">
+                        class="flex-1 sm:flex-none px-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 rounded-xl border border-gray-200 text-text-secondary hover:bg-gray-100 text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center">
                     Batal
                 </button>
                 <button type="submit"
-                        class="px-5 py-2 rounded-xl bg-primary hover:bg-primary-dark text-white text-xs font-bold shadow-xs hover:shadow-sm transition-all cursor-pointer">
+                        class="flex-1 sm:flex-none px-5 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 rounded-xl bg-primary hover:bg-primary-dark text-white text-xs font-bold shadow-xs hover:shadow-sm transition-all cursor-pointer flex items-center justify-center gap-1.5">
                     Simpan Kegiatan
                 </button>
             </div>
@@ -1307,10 +1312,15 @@
 {{-- ══════════════════════════════════════════════════════════════ --}}
 {{-- MODAL: EDIT KEGIATAN                                         --}}
 {{-- ══════════════════════════════════════════════════════════════ --}}
-<div id="modal-edit-activity" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-slate-900/50 backdrop-blur-xs">
-    <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-gray-200 max-h-[92vh] flex flex-col overflow-hidden">
+<div id="modal-edit-activity"
+     onclick="if(event.target === this) closeModal('modal-edit-activity')"
+     class="fixed inset-0 z-[99995] hidden items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs">
+    <div class="bg-white rounded-t-[28px] sm:rounded-2xl max-w-xl w-full shadow-2xl border border-gray-200 max-h-[90dvh] sm:max-h-[90vh] flex flex-col overflow-hidden animate-slide-up">
+        {{-- Drag Pill for Mobile --}}
+        <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto my-2.5 sm:hidden shrink-0"></div>
+
         {{-- Header Modal (Fixed / Diam tidak ikut ter-scroll) --}}
-        <div class="flex items-center justify-between px-5 sm:px-6 py-3.5 sm:py-4 border-b border-gray-100 bg-white shrink-0">
+        <div class="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-100 bg-white shrink-0">
             <div>
                 <h3 class="text-base font-bold text-gray-900">Edit Kegiatan Perawatan</h3>
                 <p class="text-xs text-text-muted mt-0.5">Perbarui jadwal atau rincian aplikasi obat</p>
@@ -1328,7 +1338,7 @@
             @method('PUT')
 
             {{-- Area Scrollable Konten Form --}}
-            <div class="flex-1 overflow-y-auto px-5 sm:px-6 py-4 space-y-4">
+            <div class="flex-1 overflow-y-auto overscroll-contain px-4 sm:px-6 py-4 space-y-4">
 
             {{-- Synchronized HST and Date --}}
             <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-2">
@@ -1591,14 +1601,14 @@
             </div>
 
             {{-- Footer Modal (Fixed / Pinned di bawah) --}}
-            <div class="flex items-center justify-end gap-2 px-5 sm:px-6 py-3 border-t border-gray-100 bg-gray-50/90 shrink-0">
+            <div class="flex items-center justify-end gap-2.5 px-4 sm:px-6 py-3 border-t border-gray-100 bg-gray-50/95 shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                 <button type="button"
                         onclick="closeModal('modal-edit-activity')"
-                        class="px-4 py-2 rounded-xl border border-gray-200 text-text-secondary hover:bg-gray-100 text-xs font-semibold transition-colors cursor-pointer">
+                        class="flex-1 sm:flex-none px-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 rounded-xl border border-gray-200 text-text-secondary hover:bg-gray-100 text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center">
                     Batal
                 </button>
                 <button type="submit"
-                        class="px-5 py-2 rounded-xl bg-primary hover:bg-primary-dark text-white text-xs font-bold shadow-xs hover:shadow-sm transition-all cursor-pointer">
+                        class="flex-1 sm:flex-none px-5 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 rounded-xl bg-primary hover:bg-primary-dark text-white text-xs font-bold shadow-xs hover:shadow-sm transition-all cursor-pointer flex items-center justify-center gap-1.5">
                     Simpan Perubahan
                 </button>
             </div>
@@ -1611,7 +1621,7 @@
 {{-- ══════════════════════════════════════════════════════════════ --}}
 <div id="modal-image-lightbox"
      onclick="if(event.target === this) closeImageLightbox()"
-     class="fixed inset-0 z-60 hidden items-center justify-center p-2 sm:p-4 bg-slate-950/85 backdrop-blur-md select-none transition-all">
+     class="fixed inset-0 z-[99995] hidden items-center justify-center p-2 sm:p-4 bg-slate-950/85 backdrop-blur-md select-none transition-all">
     <div class="relative max-w-4xl w-full flex flex-col items-center">
         <!-- Header Lightbox: Judul, Counter, Tombol Buka/Tutup -->
         <div class="w-full flex items-center justify-between text-white pb-2.5 px-2">
@@ -1683,121 +1693,128 @@
 {{-- ══════════════════════════════════════════════════════════════ --}}
 {{-- MODAL: EDIT DATA TANAMAN (TERMASUK POPULASI & VARIETAS)      --}}
 {{-- ══════════════════════════════════════════════════════════════ --}}
-<div id="modal-edit-crop" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-gray-100 max-h-[92vh] overflow-y-auto">
-        <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+<div id="modal-edit-crop"
+     onclick="if(event.target === this) closeModal('modal-edit-crop')"
+     class="fixed inset-0 z-[99995] hidden items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs">
+    <div class="bg-white rounded-t-[28px] sm:rounded-2xl max-w-lg w-full shadow-2xl border border-gray-100 max-h-[90dvh] sm:max-h-[90vh] flex flex-col overflow-hidden animate-slide-up">
+        {{-- Drag Pill for Mobile --}}
+        <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto my-2.5 sm:hidden shrink-0"></div>
+
+        <div class="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-100 shrink-0 bg-white">
             <div>
                 <h3 class="text-base font-bold text-gray-900">Edit Profil {{ $crop->is_hss ? 'Tanaman Semai' : 'Tanaman' }}</h3>
                 <p class="text-xs text-text-muted mt-0.5">Perbarui icon, benih, populasi, dan {{ strtolower($labelTanggal) }}</p>
             </div>
-            <button type="button" onclick="closeModal('modal-edit-crop')" class="text-gray-400 hover:text-gray-600">
+            <button type="button" onclick="closeModal('modal-edit-crop')" class="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer" title="Tutup">
                 <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
                 </svg>
             </button>
         </div>
 
-        <form id="form-edit-crop" method="POST" action="{{ $cropRoute }}" class="mt-4 space-y-4">
+        <form id="form-edit-crop" method="POST" action="{{ $cropRoute }}" class="flex-1 flex flex-col min-h-0 overflow-hidden">
             @csrf
             @method('PUT')
             <input type="hidden" name="tipe" value="{{ $crop->tipe ?? 'hst' }}">
 
-            {{-- Icon / Emoji Tanaman Picker --}}
-            <div>
-                <label class="block text-xs font-semibold text-gray-900 mb-1.5">Icon / Emoji Tanaman</label>
-                <div class="flex items-center gap-3">
-                    <div id="edit-crop-emoji-preview" class="w-12 h-12 rounded-2xl bg-emerald-100 border border-emerald-200 text-emerald-800 flex items-center justify-center font-bold text-2xl shadow-inner shrink-0 select-none">
-                        {{ $crop->emoji }}
+            <div class="flex-1 overflow-y-auto overscroll-contain px-4 sm:px-6 py-4 space-y-4">
+                {{-- Icon / Emoji Tanaman Picker --}}
+                <div>
+                    <label class="block text-xs font-semibold text-gray-900 mb-1.5">Icon / Emoji Tanaman</label>
+                    <div class="flex items-center gap-3">
+                        <div id="edit-crop-emoji-preview" class="w-12 h-12 rounded-2xl bg-emerald-100 border border-emerald-200 text-emerald-800 flex items-center justify-center font-bold text-2xl shadow-inner shrink-0 select-none">
+                            {{ $crop->emoji }}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <input type="text" id="edit-crop-emoji" name="emoji" value="{{ $crop->emoji }}"
+                                   oninput="updateEmojiPreview('edit-crop-emoji', 'edit-crop-emoji-preview')"
+                                   placeholder="e.g. 🍅, 🌶️, 🥒, 🌱"
+                                   class="field-input w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:border-primary">
+                            <p class="text-[11px] text-text-muted mt-1">Pilih dari tombol di bawah atau ketik emoji pilihan Anda.</p>
+                        </div>
                     </div>
-                    <div class="flex-1 min-w-0">
-                        <input type="text" id="edit-crop-emoji" name="emoji" value="{{ $crop->emoji }}"
-                               oninput="updateEmojiPreview('edit-crop-emoji', 'edit-crop-emoji-preview')"
-                               placeholder="e.g. 🍅, 🌶️, 🥒, 🌱"
+
+                    {{-- Quick Emoji Palettes --}}
+                    <div class="mt-2.5 flex flex-wrap gap-1.5 p-2 bg-gray-50 rounded-xl border border-gray-200 max-h-24 overflow-y-auto">
+                        @foreach(['🌱', '🌿', '🌾', '🌽', '🌶️', '🍅', '🥒', '🍆', '🍉', '🍈', '🥕', '🥔', '🧅', '🥬', '🫑', '🥦', '🍓', '🍇', '🥜', '🪴', '🌻', '🫘', '🌴', '☕'] as $emo)
+                            <button type="button"
+                                    onclick="selectEmojiForInput('{{ $emo }}', 'edit-crop-emoji', 'edit-crop-emoji-preview')"
+                                    class="w-8 h-8 rounded-lg bg-white hover:bg-emerald-100 hover:scale-110 active:scale-95 border border-gray-200 text-lg flex items-center justify-center transition-all cursor-pointer shadow-2xs">
+                                {{ $emo }}
+                            </button>
+                        @endforeach
+                    </div>
+                </div>
+
+                <div>
+                    <label for="edit-crop-nama" class="block text-xs font-semibold text-gray-900 mb-1">
+                        Nama Tanaman / Komoditas <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text"
+                           id="edit-crop-nama"
+                           name="nama_tanaman"
+                           value="{{ $crop->nama_tanaman }}"
+                           required
+                           class="field-input w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:border-primary">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="edit-crop-varietas" class="block text-xs font-semibold text-gray-900 mb-1">
+                            Benih yang {{ $crop->is_hss ? 'Disemai' : 'Ditanam' }} / Varietas
+                        </label>
+                        <input type="text"
+                               id="edit-crop-varietas"
+                               name="varietas"
+                               value="{{ $crop->varietas }}"
+                               placeholder="Contoh: Talenta F1, Ori 212"
                                class="field-input w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:border-primary">
-                        <p class="text-[11px] text-text-muted mt-1">Pilih dari tombol di bawah atau ketik emoji pilihan Anda.</p>
+                    </div>
+
+                    <div>
+                        <label for="edit-crop-populasi" class="block text-xs font-semibold text-gray-900 mb-1">
+                            Populasi
+                        </label>
+                        <input type="text"
+                               id="edit-crop-populasi"
+                               name="populasi"
+                               value="{{ $crop->populasi }}"
+                               placeholder="Contoh: 2.000 Pohon / 1 Ha"
+                               class="field-input w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:border-primary">
                     </div>
                 </div>
 
-                {{-- Quick Emoji Palettes --}}
-                <div class="mt-2.5 flex flex-wrap gap-1.5 p-2 bg-gray-50 rounded-xl border border-gray-200 max-h-24 overflow-y-auto">
-                    @foreach(['🌱', '🌿', '🌾', '🌽', '🌶️', '🍅', '🥒', '🍆', '🍉', '🍈', '🥕', '🥔', '🧅', '🥬', '🫑', '🥦', '🍓', '🍇', '🥜', '🪴', '🌻', '🫘', '🌴', '☕'] as $emo)
-                        <button type="button"
-                                onclick="selectEmojiForInput('{{ $emo }}', 'edit-crop-emoji', 'edit-crop-emoji-preview')"
-                                class="w-8 h-8 rounded-lg bg-white hover:bg-emerald-100 hover:scale-110 active:scale-95 border border-gray-200 text-lg flex items-center justify-center transition-all cursor-pointer shadow-2xs">
-                            {{ $emo }}
-                        </button>
-                    @endforeach
-                </div>
-            </div>
-
-            <div>
-                <label for="edit-crop-nama" class="block text-xs font-semibold text-gray-900 mb-1">
-                    Nama Tanaman / Komoditas <span class="text-red-500">*</span>
-                </label>
-                <input type="text"
-                       id="edit-crop-nama"
-                       name="nama_tanaman"
-                       value="{{ $crop->nama_tanaman }}"
-                       required
-                       class="field-input w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:border-primary">
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                    <label for="edit-crop-varietas" class="block text-xs font-semibold text-gray-900 mb-1">
-                        Benih yang {{ $crop->is_hss ? 'Disemai' : 'Ditanam' }} / Varietas
+                    <label for="edit-crop-tanggal" class="block text-xs font-semibold text-gray-900 mb-1">
+                        {{ $labelTanggal }} (0 {{ $labelCode }}) <span class="text-red-500">*</span>
                     </label>
-                    <input type="text"
-                           id="edit-crop-varietas"
-                           name="varietas"
-                           value="{{ $crop->varietas }}"
-                           placeholder="Contoh: Talenta F1, Ori 212"
+                    <input type="date"
+                           id="edit-crop-tanggal"
+                           name="tanggal_tanam"
+                           value="{{ $crop->tanggal_tanam->toDateString() }}"
+                           required
                            class="field-input w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:border-primary">
                 </div>
 
                 <div>
-                    <label for="edit-crop-populasi" class="block text-xs font-semibold text-gray-900 mb-1">
-                        Populasi
+                    <label for="edit-crop-catatan" class="block text-xs font-semibold text-gray-900 mb-1">
+                        Catatan Tambahan (Opsional)
                     </label>
-                    <input type="text"
-                           id="edit-crop-populasi"
-                           name="populasi"
-                           value="{{ $crop->populasi }}"
-                           placeholder="Contoh: 2.000 Pohon / 1 Ha"
-                           class="field-input w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:border-primary">
+                    <textarea id="edit-crop-catatan"
+                              name="catatan"
+                              rows="2"
+                              class="field-input w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:border-primary">{{ $crop->catatan }}</textarea>
                 </div>
             </div>
 
-            <div>
-                <label for="edit-crop-tanggal" class="block text-xs font-semibold text-gray-900 mb-1">
-                    {{ $labelTanggal }} (0 {{ $labelCode }}) <span class="text-red-500">*</span>
-                </label>
-                <input type="date"
-                       id="edit-crop-tanggal"
-                       name="tanggal_tanam"
-                       value="{{ $crop->tanggal_tanam->toDateString() }}"
-                       required
-                       class="field-input w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:border-primary">
-            </div>
-
-            <div>
-                <label for="edit-crop-catatan" class="block text-xs font-semibold text-gray-900 mb-1">
-                    Catatan Tambahan (Opsional)
-                </label>
-                <textarea id="edit-crop-catatan"
-                          name="catatan"
-                          rows="2"
-                          class="field-input w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:border-primary">{{ $crop->catatan }}</textarea>
-            </div>
-
-            <div class="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
+            <div class="flex items-center justify-end gap-2.5 px-4 sm:px-6 py-3 border-t border-gray-100 bg-gray-50/95 shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                 <button type="button"
                         onclick="closeModal('modal-edit-crop')"
-                        class="px-4 py-2 rounded-xl border border-gray-200 text-text-secondary hover:bg-gray-50 text-xs font-semibold">
+                        class="flex-1 sm:flex-none px-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 rounded-xl border border-gray-200 text-text-secondary hover:bg-gray-100 text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center">
                     Batal
                 </button>
                 <button type="submit"
-                        class="px-5 py-2 rounded-xl bg-primary hover:bg-primary-dark text-white text-xs font-semibold shadow-sm">
+                        class="flex-1 sm:flex-none px-5 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 rounded-xl bg-primary hover:bg-primary-dark text-white text-xs font-bold shadow-xs hover:shadow-sm transition-all cursor-pointer flex items-center justify-center gap-1.5">
                     Simpan Perubahan
                 </button>
             </div>
@@ -1809,15 +1826,20 @@
 {{-- ══════════════════════════════════════════════════════════════ --}}
 {{-- MODAL: TANDAI SUDAH DIPANEN                                  --}}
 {{-- ══════════════════════════════════════════════════════════════ --}}
-<div id="modal-harvest" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-slate-900/50 backdrop-blur-xs">
-    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[92vh] flex flex-col shadow-2xl animate-slide-up border border-gray-100 overflow-hidden">
+<div id="modal-harvest"
+     onclick="if(event.target === this) closeModal('modal-harvest')"
+     class="fixed inset-0 z-[99995] hidden items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs">
+    <div class="bg-white rounded-t-[28px] sm:rounded-2xl max-w-lg w-full max-h-[90dvh] sm:max-h-[90vh] flex flex-col shadow-2xl animate-slide-up border border-gray-100 overflow-hidden">
+        {{-- Drag Pill for Mobile --}}
+        <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto my-2.5 sm:hidden shrink-0"></div>
+
         {{-- Header --}}
-        <div class="flex items-center justify-between px-5 py-3.5 border-b border-gray-100 shrink-0 bg-white">
+        <div class="flex items-center justify-between px-4 sm:px-5 py-3 sm:py-3.5 border-b border-gray-100 shrink-0 bg-white">
             <div class="min-w-0">
                 <h3 id="harvest-modal-heading" class="text-base font-bold text-gray-900 truncate">Catat Panen ke-{{ $crop->next_harvest_number }}</h3>
                 <p class="text-xs text-text-muted mt-0.5 truncate">{{ $crop->nama_tanaman }}</p>
             </div>
-            <button type="button" onclick="closeModal('modal-harvest')" class="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 shrink-0">
+            <button type="button" onclick="closeModal('modal-harvest')" class="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 shrink-0 transition-colors cursor-pointer" title="Tutup">
                 <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
                 </svg>
@@ -1827,7 +1849,7 @@
         {{-- Form with scrollable body & fixed footer --}}
         <form id="form-harvest" method="POST" action="{{ $cropRoute }}/panen" class="flex flex-col flex-1 min-h-0 overflow-hidden">
             @csrf
-            <div class="p-4 sm:p-5 overflow-y-auto space-y-3 flex-1">
+            <div class="p-4 sm:p-5 overflow-y-auto overscroll-contain space-y-3 flex-1">
                 {{-- Tanggal & Total Panen --}}
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div>
@@ -1998,15 +2020,15 @@
             </div>
 
             {{-- Sticky Footer --}}
-            <div class="flex items-center justify-end gap-2 px-5 py-3 border-t border-gray-100 shrink-0 bg-gray-50/70">
+            <div class="flex items-center justify-end gap-2.5 px-4 sm:px-5 py-3 border-t border-gray-100 shrink-0 bg-gray-50/95 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                 <button type="button"
                         onclick="closeModal('modal-harvest')"
-                        class="px-4 py-2 rounded-xl border border-gray-200 text-text-secondary hover:bg-white text-xs font-semibold transition-all">
+                        class="flex-1 sm:flex-none px-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 rounded-xl border border-gray-200 text-text-secondary hover:bg-white text-xs font-semibold transition-all cursor-pointer flex items-center justify-center">
                     Batal
                 </button>
                 <button type="submit"
                         id="harvest-modal-submit-btn"
-                        class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition-all">
+                        class="flex-1 sm:flex-none px-5 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition-all cursor-pointer flex items-center justify-center">
                     Simpan Panen ke-{{ $crop->next_harvest_number }}
                 </button>
             </div>
@@ -2018,70 +2040,77 @@
 {{-- ══════════════════════════════════════════════════════════════ --}}
 {{-- MODAL: AKHIRI TANAMAN INI                                      --}}
 {{-- ══════════════════════════════════════════════════════════════ --}}
-<div id="modal-end-crop" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-gray-100">
-        <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+<div id="modal-end-crop"
+     onclick="if(event.target === this) closeModal('modal-end-crop')"
+     class="fixed inset-0 z-[99995] hidden items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs">
+    <div class="bg-white rounded-t-[28px] sm:rounded-2xl max-w-md w-full shadow-2xl border border-gray-100 max-h-[90dvh] sm:max-h-[90vh] flex flex-col overflow-hidden animate-slide-up">
+        {{-- Drag Pill for Mobile --}}
+        <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto my-2.5 sm:hidden shrink-0"></div>
+
+        <div class="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-100 shrink-0 bg-white">
             <div>
                 <h3 class="text-base font-bold text-gray-900">{{ $crop->is_hss ? 'Akhiri Semai Ini' : 'Akhiri Tanaman Ini' }}</h3>
                 <p class="text-xs text-amber-700 font-semibold mt-0.5">{{ $crop->nama_tanaman }}</p>
             </div>
-            <button type="button" onclick="closeModal('modal-end-crop')" class="text-gray-400 hover:text-gray-600">
+            <button type="button" onclick="closeModal('modal-end-crop')" class="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer" title="Tutup">
                 <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
                 </svg>
             </button>
         </div>
 
-        <form id="form-end-crop" method="POST" action="{{ $cropRoute }}/akhiri" class="mt-4 space-y-4">
+        <form id="form-end-crop" method="POST" action="{{ $cropRoute }}/akhiri" class="flex-1 flex flex-col min-h-0 overflow-hidden">
             @csrf
-            <div>
-                <label for="end-date" class="block text-xs font-semibold text-gray-900 mb-1">
-                    Tanggal Diakhiri <span class="text-red-500">*</span>
-                </label>
-                <input type="date"
-                       id="end-date"
-                       name="tanggal_akhir"
-                       value="{{ now()->toDateString() }}"
-                       required
-                       class="field-input w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:border-primary">
-                <p class="text-[11px] text-text-muted mt-1">
-                    {{ $labelCode }} akan dikunci pada tanggal ini dan tanaman dipindahkan ke {{ $crop->is_hss ? 'Riwayat Semai' : 'Riwayat Tanam' }}.
-                </p>
+            <div class="flex-1 overflow-y-auto overscroll-contain px-4 sm:px-6 py-4 space-y-4">
+                <div>
+                    <label for="end-date" class="block text-xs font-semibold text-gray-900 mb-1">
+                        Tanggal Diakhiri <span class="text-red-500">*</span>
+                    </label>
+                    <input type="date"
+                           id="end-date"
+                           name="tanggal_akhir"
+                           value="{{ now()->toDateString() }}"
+                           required
+                           class="field-input w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:border-primary">
+                    <p class="text-[11px] text-text-muted mt-1">
+                        {{ $labelCode }} akan dikunci pada tanggal ini dan tanaman dipindahkan ke {{ $crop->is_hss ? 'Riwayat Semai' : 'Riwayat Tanam' }}.
+                    </p>
+                </div>
+
+                <div>
+                    <label for="end-reason" class="block text-xs font-semibold text-gray-900 mb-1">
+                        Alasan Diakhiri <span class="text-text-muted font-normal">(opsional)</span>
+                    </label>
+                    <select id="end-reason" name="alasan" class="field-input w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:border-primary">
+                        <option value="">-- Pilih Alasan (Opsional) --</option>
+                        <option value="Gagal Panen (Hama / Penyakit)">Gagal Panen (Hama / Penyakit)</option>
+                        <option value="Gagal Panen (Cuaca / Bencana)">Gagal Panen (Cuaca / Bencana)</option>
+                        <option value="Dibongkar / Ganti Tanaman">Dibongkar / Ganti Tanaman</option>
+                        <option value="Masa Produktif Selesai">Masa Produktif Selesai</option>
+                        <option value="Lainnya">Lainnya</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="end-notes" class="block text-xs font-semibold text-gray-900 mb-1">
+                        Keterangan Tambahan <span class="text-text-muted font-normal">(opsional)</span>
+                    </label>
+                    <textarea id="end-notes"
+                              name="catatan"
+                              rows="2"
+                              placeholder="Tuliskan catatan kondisi akhir tanaman..."
+                              class="field-input w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:border-primary resize-none"></textarea>
+                </div>
             </div>
 
-            <div>
-                <label for="end-reason" class="block text-xs font-semibold text-gray-900 mb-1">
-                    Alasan Diakhiri <span class="text-text-muted font-normal">(opsional)</span>
-                </label>
-                <select id="end-reason" name="alasan" class="field-input w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:border-primary">
-                    <option value="">-- Pilih Alasan (Opsional) --</option>
-                    <option value="Gagal Panen (Hama / Penyakit)">Gagal Panen (Hama / Penyakit)</option>
-                    <option value="Gagal Panen (Cuaca / Bencana)">Gagal Panen (Cuaca / Bencana)</option>
-                    <option value="Dibongkar / Ganti Tanaman">Dibongkar / Ganti Tanaman</option>
-                    <option value="Masa Produktif Selesai">Masa Produktif Selesai</option>
-                    <option value="Lainnya">Lainnya</option>
-                </select>
-            </div>
-
-            <div>
-                <label for="end-notes" class="block text-xs font-semibold text-gray-900 mb-1">
-                    Keterangan Tambahan <span class="text-text-muted font-normal">(opsional)</span>
-                </label>
-                <textarea id="end-notes"
-                          name="catatan"
-                          rows="2"
-                          placeholder="Tuliskan catatan kondisi akhir tanaman..."
-                          class="field-input w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:border-primary resize-none"></textarea>
-            </div>
-
-            <div class="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
+            <div class="flex items-center justify-end gap-2.5 px-4 sm:px-6 py-3 border-t border-gray-100 bg-gray-50/95 shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                 <button type="button"
                         onclick="closeModal('modal-end-crop')"
-                        class="px-4 py-2 rounded-xl border border-gray-200 text-text-secondary hover:bg-gray-50 text-xs font-semibold">
+                        class="flex-1 sm:flex-none px-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 rounded-xl border border-gray-200 text-text-secondary hover:bg-gray-100 text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center">
                     Batal
                 </button>
                 <button type="submit"
-                        class="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-sm">
+                        class="flex-1 sm:flex-none px-5 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-xs hover:shadow-sm transition-all cursor-pointer flex items-center justify-center">
                     Ya, {{ $crop->is_hss ? 'Akhiri Semai' : 'Akhiri Tanaman' }}
                 </button>
             </div>
@@ -2093,69 +2122,76 @@
 {{-- ══════════════════════════════════════════════════════════════ --}}
 {{-- MODAL: PINDAH TANAM KE LAHAN (HST)                           --}}
 {{-- ══════════════════════════════════════════════════════════════ --}}
-<div id="modal-pindah-tanam" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-gray-100">
-        <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+<div id="modal-pindah-tanam"
+     onclick="if(event.target === this) closeModal('modal-pindah-tanam')"
+     class="fixed inset-0 z-[99995] hidden items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs">
+    <div class="bg-white rounded-t-[28px] sm:rounded-2xl max-w-lg w-full shadow-2xl border border-gray-100 max-h-[90dvh] sm:max-h-[90vh] flex flex-col overflow-hidden animate-slide-up">
+        {{-- Drag Pill for Mobile --}}
+        <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto my-2.5 sm:hidden shrink-0"></div>
+
+        <div class="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-100 shrink-0 bg-white">
             <div>
                 <h3 class="text-base font-bold text-gray-900">Pindah Tanam ke Lahan (HST)</h3>
                 <p class="text-xs text-text-muted mt-0.5">Bibit semai siap dipindahkan ke tahap Kalender HST</p>
             </div>
-            <button type="button" onclick="closeModal('modal-pindah-tanam')" class="text-gray-400 hover:text-gray-600">
+            <button type="button" onclick="closeModal('modal-pindah-tanam')" class="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer" title="Tutup">
                 <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
                 </svg>
             </button>
         </div>
 
-        <form id="form-pindah-tanam" method="POST" action="/kalender-hss/tanaman/{{ $crop->id }}/pindah-tanam" class="mt-4 space-y-4">
+        <form id="form-pindah-tanam" method="POST" action="/kalender-hss/tanaman/{{ $crop->id }}/pindah-tanam" class="flex-1 flex flex-col min-h-0 overflow-hidden">
             @csrf
-            <div class="p-3 bg-emerald-50 rounded-xl border border-emerald-200 text-xs text-emerald-800">
-                Bibit semai <strong>{{ $crop->nama_tanaman }}</strong> akan ditandai <em>Sudah Pindah Tanam</em> pada Kalender HSS, dan otomatis dibuatkan data tanaman baru di <strong>Kalender HST</strong> mulai dari tanggal tanam yang dipilih di bawah.
+            <div class="flex-1 overflow-y-auto overscroll-contain px-4 sm:px-6 py-4 space-y-4">
+                <div class="p-3 bg-emerald-50 rounded-xl border border-emerald-200 text-xs text-emerald-800">
+                    Bibit semai <strong>{{ $crop->nama_tanaman }}</strong> akan ditandai <em>Sudah Pindah Tanam</em> pada Kalender HSS, dan otomatis dibuatkan data tanaman baru di <strong>Kalender HST</strong> mulai dari tanggal tanam yang dipilih di bawah.
+                </div>
+
+                <div>
+                    <label for="pindah-tanggal" class="block text-xs font-semibold text-gray-900 mb-1">
+                        Tanggal Pindah Tanam ke Lahan (0 HST) <span class="text-red-500">*</span>
+                    </label>
+                    <input type="date"
+                           id="pindah-tanggal"
+                           name="tanggal_tanam"
+                           value="{{ now()->toDateString() }}"
+                           required
+                           class="field-input w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:border-primary">
+                </div>
+
+                <div>
+                    <label for="pindah-populasi" class="block text-xs font-semibold text-gray-900 mb-1">
+                        Populasi di Lahan <span class="text-text-muted font-normal">(opsional)</span>
+                    </label>
+                    <input type="text"
+                           id="pindah-populasi"
+                           name="populasi"
+                           value="{{ $crop->populasi }}"
+                           placeholder="Contoh: 2.000 Pohon / 1 Ha"
+                           class="field-input w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:border-primary">
+                </div>
+
+                <div>
+                    <label for="pindah-catatan" class="block text-xs font-semibold text-gray-900 mb-1">
+                        Catatan Pindah Tanam <span class="text-text-muted font-normal">(opsional)</span>
+                    </label>
+                    <textarea id="pindah-catatan"
+                              name="catatan"
+                              rows="2"
+                              placeholder="Kondisi bibit saat pindah tanam, bedengan, dll..."
+                              class="field-input w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:border-primary resize-none"></textarea>
+                </div>
             </div>
 
-            <div>
-                <label for="pindah-tanggal" class="block text-xs font-semibold text-gray-900 mb-1">
-                    Tanggal Pindah Tanam ke Lahan (0 HST) <span class="text-red-500">*</span>
-                </label>
-                <input type="date"
-                       id="pindah-tanggal"
-                       name="tanggal_tanam"
-                       value="{{ now()->toDateString() }}"
-                       required
-                       class="field-input w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:border-primary">
-            </div>
-
-            <div>
-                <label for="pindah-populasi" class="block text-xs font-semibold text-gray-900 mb-1">
-                    Populasi di Lahan <span class="text-text-muted font-normal">(opsional)</span>
-                </label>
-                <input type="text"
-                       id="pindah-populasi"
-                       name="populasi"
-                       value="{{ $crop->populasi }}"
-                       placeholder="Contoh: 2.000 Pohon / 1 Ha"
-                       class="field-input w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:border-primary">
-            </div>
-
-            <div>
-                <label for="pindah-catatan" class="block text-xs font-semibold text-gray-900 mb-1">
-                    Catatan Pindah Tanam <span class="text-text-muted font-normal">(opsional)</span>
-                </label>
-                <textarea id="pindah-catatan"
-                          name="catatan"
-                          rows="2"
-                          placeholder="Kondisi bibit saat pindah tanam, bedengan, dll..."
-                          class="field-input w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:border-primary resize-none"></textarea>
-            </div>
-
-            <div class="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
+            <div class="flex items-center justify-end gap-2.5 px-4 sm:px-6 py-3 border-t border-gray-100 bg-gray-50/95 shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                 <button type="button"
                         onclick="closeModal('modal-pindah-tanam')"
-                        class="px-4 py-2 rounded-xl border border-gray-200 text-text-secondary hover:bg-gray-50 text-xs font-semibold">
+                        class="flex-1 sm:flex-none px-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 rounded-xl border border-gray-200 text-text-secondary hover:bg-gray-100 text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center">
                     Batal
                 </button>
                 <button type="submit"
-                        class="px-5 py-2 rounded-xl bg-primary hover:bg-primary-dark text-white text-xs font-semibold shadow-sm inline-flex items-center gap-1.5 cursor-pointer">
+                        class="flex-1 sm:flex-none px-5 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 rounded-xl bg-primary hover:bg-primary-dark text-white text-xs font-bold shadow-xs hover:shadow-sm transition-all cursor-pointer flex items-center justify-center gap-1.5">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/>
                     </svg>
@@ -2204,6 +2240,7 @@
         if (m) {
             m.classList.remove('hidden');
             m.classList.add('flex');
+            document.body.classList.add('overflow-hidden');
             const scrollBody = m.querySelector('.overflow-y-auto');
             if (scrollBody) {
                 scrollBody.scrollTop = 0;
@@ -2216,6 +2253,10 @@
         if (m) {
             m.classList.add('hidden');
             m.classList.remove('flex');
+            const openModals = document.querySelectorAll('[id^="modal-"]:not(.hidden)');
+            if (openModals.length === 0) {
+                document.body.classList.remove('overflow-hidden');
+            }
         }
     }
 

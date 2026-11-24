@@ -256,147 +256,152 @@
 {{-- ══════════════════════════════════════════════════════════════ --}}
 {{-- MODAL 1: TAMBAH TAHAPAN / NOMOR BARU                           --}}
 {{-- ══════════════════════════════════════════════════════════════ --}}
-<div id="modal-add-step" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
-    <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-gray-200 max-h-[92vh] overflow-y-auto">
-        <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+<div id="modal-add-step" class="fixed inset-0 z-[99995] hidden items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs">
+    <div class="bg-white rounded-t-[28px] sm:rounded-2xl max-w-xl w-full shadow-2xl border border-gray-200 max-h-[90dvh] sm:max-h-[90vh] flex flex-col overflow-hidden animate-slide-up sm:animate-scale-up">
+        <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto my-2.5 sm:hidden shrink-0"></div>
+        <div class="px-5 sm:px-6 py-4 border-b border-gray-100 flex items-center justify-between shrink-0 bg-gray-50/50">
             <div>
                 <h3 class="text-base sm:text-lg font-bold text-gray-900">Tambah Tahapan / Nomor Pengolahan Tanah</h3>
                 <p class="text-xs text-gray-500 mt-0.5">Buat langkah operasional baru lengkap dengan nomor urut & dokumentasi foto.</p>
             </div>
-            <button type="button" onclick="closeModal('modal-add-step')" class="text-gray-400 hover:text-gray-600 text-lg font-bold p-1">✕</button>
+            <button type="button" onclick="closeModal('modal-add-step')" class="w-8 h-8 rounded-full hover:bg-gray-200 text-gray-400 hover:text-gray-700 flex items-center justify-center transition-colors min-h-[44px] min-w-[44px]">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
         </div>
 
         <form id="form-add-step"
               action="{{ route('steps.pengolahan-tanah.store') }}"
               method="POST"
               enctype="multipart/form-data"
-              class="mt-4 space-y-4">
+              class="flex-1 flex flex-col min-h-0 overflow-hidden">
             @csrf
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {{-- Nomor Langkah --}}
-                <div class="sm:col-span-1">
-                    <label for="add-nomor" class="block text-xs font-bold text-gray-700 mb-1">
-                        Nomor Langkah <span class="text-rose-500">*</span>
-                    </label>
-                    <input type="text"
-                           id="add-nomor"
-                           name="nomor"
-                           required
-                           value="{{ count($steps) + 1 }}"
-                           placeholder="Misal: 7"
-                           class="field-input w-full px-3 py-2 rounded-xl border border-gray-300 text-xs font-bold text-amber-900 bg-amber-50/50 focus:bg-white focus:border-amber-500">
+            <div class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1 overscroll-contain">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    {{-- Nomor Langkah --}}
+                    <div class="sm:col-span-1">
+                        <label for="add-nomor" class="block text-xs font-bold text-gray-700 mb-1">
+                            Nomor Langkah <span class="text-rose-500">*</span>
+                        </label>
+                        <input type="text"
+                               id="add-nomor"
+                               name="nomor"
+                               required
+                               value="{{ count($steps) + 1 }}"
+                               placeholder="Misal: 7"
+                               class="field-input w-full px-3 py-2 rounded-xl border border-gray-300 text-xs font-bold text-amber-900 bg-amber-50/50 focus:bg-white focus:border-amber-500">
+                    </div>
+
+                    {{-- Waktu / Estimasi --}}
+                    <div class="sm:col-span-2">
+                        <label for="add-waktu" class="block text-xs font-semibold text-gray-700 mb-1">
+                            Estimasi Waktu Pelaksanaan
+                        </label>
+                        <input type="text"
+                               id="add-waktu"
+                               name="waktu"
+                               placeholder="Misal: H-5 s/d H-3 Sebelum Tanam"
+                               class="field-input w-full px-3 py-2 rounded-xl border border-gray-300 text-xs">
+                    </div>
                 </div>
 
-                {{-- Waktu / Estimasi --}}
-                <div class="sm:col-span-2">
-                    <label for="add-waktu" class="block text-xs font-semibold text-gray-700 mb-1">
-                        Estimasi Waktu Pelaksanaan
+                {{-- Judul Langkah --}}
+                <div>
+                    <label for="add-judul" class="block text-xs font-bold text-gray-700 mb-1">
+                        Judul Tahapan <span class="text-rose-500">*</span>
                     </label>
                     <input type="text"
-                           id="add-waktu"
-                           name="waktu"
-                           placeholder="Misal: H-5 s/d H-3 Sebelum Tanam"
+                           id="add-judul"
+                           name="judul"
+                           required
+                           placeholder="Misal: Pemasangan Selang Drip Irigasi Tetes"
                            class="field-input w-full px-3 py-2 rounded-xl border border-gray-300 text-xs">
                 </div>
-            </div>
 
-            {{-- Judul Langkah --}}
-            <div>
-                <label for="add-judul" class="block text-xs font-bold text-gray-700 mb-1">
-                    Judul Tahapan <span class="text-rose-500">*</span>
-                </label>
-                <input type="text"
-                       id="add-judul"
-                       name="judul"
-                       required
-                       placeholder="Misal: Pemasangan Selang Drip Irigasi Tetes"
-                       class="field-input w-full px-3 py-2 rounded-xl border border-gray-300 text-xs">
-            </div>
-
-            {{-- Deskripsi --}}
-            <div>
-                <label for="add-deskripsi" class="block text-xs font-bold text-gray-700 mb-1">
-                    Deskripsi Lengkap Langkah <span class="text-rose-500">*</span>
-                </label>
-                <textarea id="add-deskripsi"
-                          name="deskripsi"
-                          rows="3"
-                          required
-                          placeholder="Jelaskan secara rinci tindakan pengolahan tanah yang dilakukan..."
-                          class="field-input w-full px-3 py-2 rounded-xl border border-gray-300 text-xs"></textarea>
-            </div>
-
-            {{-- Tips Praktisi --}}
-            <div>
-                <label for="add-tips" class="block text-xs font-semibold text-gray-700 mb-1">
-                    Tips Praktisi Lapangan (Opsional)
-                </label>
-                <textarea id="add-tips"
-                          name="tips"
-                          rows="2"
-                          placeholder="Tips tambahan, anjuran cuaca, atau catatan kehati-hatian..."
-                          class="field-input w-full px-3 py-2 rounded-xl border border-gray-300 text-xs"></textarea>
-            </div>
-
-            {{-- Upload & Ambil Kamera Foto --}}
-            <div class="pt-2 border-t border-gray-100">
-                <label class="block text-xs font-bold text-gray-700 mb-1.5">
-                    Dokumentasi Foto (Kamera HP Langsung / Unggah Galeri)
-                </label>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {{-- Opsi 1: Jepret Kamera Langsung di HP --}}
-                    <label class="flex items-center justify-center gap-2 p-3 border-2 border-dashed border-amber-300 hover:border-amber-500 bg-amber-50/50 hover:bg-amber-50 rounded-xl cursor-pointer transition-colors text-center">
-                        <svg class="w-5 h-5 text-amber-700 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/>
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0zM18.75 10.5h.008v.008h-.008V10.5z"/>
-                        </svg>
-                        <span class="text-xs font-bold text-amber-900">Jepret Kamera HP Langsung</span>
-                        <input type="file"
-                               name="foto_kamera[]"
-                               accept="image/*"
-                               capture="environment"
-                               onchange="previewFiles(this, 'add-photo-preview')"
-                               class="hidden">
+                {{-- Deskripsi --}}
+                <div>
+                    <label for="add-deskripsi" class="block text-xs font-bold text-gray-700 mb-1">
+                        Deskripsi Lengkap Langkah <span class="text-rose-500">*</span>
                     </label>
-
-                    {{-- Opsi 2: Unggah dari Galeri / Berkas --}}
-                    <label class="flex items-center justify-center gap-2 p-3 border-2 border-dashed border-gray-300 hover:border-emerald-500 bg-gray-50 hover:bg-emerald-50/40 rounded-xl cursor-pointer transition-colors text-center">
-                        <svg class="w-5 h-5 text-gray-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/>
-                        </svg>
-                        <span class="text-xs font-bold text-gray-700">Pilih dari Galeri / File</span>
-                        <input type="file"
-                               name="foto[]"
-                               multiple
-                               accept="image/jpeg,image/png,image/jpg,image/webp"
-                               onchange="previewFiles(this, 'add-photo-preview')"
-                               class="hidden">
-                    </label>
+                    <textarea id="add-deskripsi"
+                              name="deskripsi"
+                              rows="3"
+                              required
+                              placeholder="Jelaskan secara rinci tindakan pengolahan tanah yang dilakukan..."
+                              class="field-input w-full px-3 py-2 rounded-xl border border-gray-300 text-xs"></textarea>
                 </div>
 
-                {{-- Pratinjau Foto --}}
-                <div id="add-photo-preview-wrap" class="hidden pt-2">
-                    <div class="flex items-center justify-between text-xs text-gray-500 mb-1.5 px-0.5">
-                        <span id="add-photo-preview-count" class="font-semibold text-gray-700">Foto Terpilih:</span>
-                        <button type="button" onclick="clearAllPreviewFiles('add-photo-preview')" class="text-rose-600 hover:text-rose-700 hover:underline font-semibold text-[11px] cursor-pointer">
-                            Hapus Semua
-                        </button>
+                {{-- Tips Praktisi --}}
+                <div>
+                    <label for="add-tips" class="block text-xs font-semibold text-gray-700 mb-1">
+                        Tips Praktisi Lapangan (Opsional)
+                    </label>
+                    <textarea id="add-tips"
+                              name="tips"
+                              rows="2"
+                              placeholder="Tips tambahan, anjuran cuaca, atau catatan kehati-hatian..."
+                              class="field-input w-full px-3 py-2 rounded-xl border border-gray-300 text-xs"></textarea>
+                </div>
+
+                {{-- Upload & Ambil Kamera Foto --}}
+                <div class="pt-2 border-t border-gray-100">
+                    <label class="block text-xs font-bold text-gray-700 mb-1.5">
+                        Dokumentasi Foto (Kamera HP Langsung / Unggah Galeri)
+                    </label>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {{-- Opsi 1: Jepret Kamera Langsung di HP --}}
+                        <label class="flex items-center justify-center gap-2 p-3 border-2 border-dashed border-amber-300 hover:border-amber-500 bg-amber-50/50 hover:bg-amber-50 rounded-xl cursor-pointer transition-colors text-center">
+                            <svg class="w-5 h-5 text-amber-700 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0zM18.75 10.5h.008v.008h-.008V10.5z"/>
+                            </svg>
+                            <span class="text-xs font-bold text-amber-900">Jepret Kamera HP Langsung</span>
+                            <input type="file"
+                                   name="foto_kamera[]"
+                                   accept="image/*"
+                                   capture="environment"
+                                   onchange="previewFiles(this, 'add-photo-preview')"
+                                   class="hidden">
+                        </label>
+
+                        {{-- Opsi 2: Unggah dari Galeri / Berkas --}}
+                        <label class="flex items-center justify-center gap-2 p-3 border-2 border-dashed border-gray-300 hover:border-emerald-500 bg-gray-50 hover:bg-emerald-50/40 rounded-xl cursor-pointer transition-colors text-center">
+                            <svg class="w-5 h-5 text-gray-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/>
+                            </svg>
+                            <span class="text-xs font-bold text-gray-700">Pilih dari Galeri / File</span>
+                            <input type="file"
+                                   name="foto[]"
+                                   multiple
+                                   accept="image/jpeg,image/png,image/jpg,image/webp"
+                                   onchange="previewFiles(this, 'add-photo-preview')"
+                                   class="hidden">
+                        </label>
                     </div>
-                    <div id="add-photo-preview" class="grid grid-cols-4 gap-2"></div>
+
+                    {{-- Pratinjau Foto --}}
+                    <div id="add-photo-preview-wrap" class="hidden pt-2">
+                        <div class="flex items-center justify-between text-xs text-gray-500 mb-1.5 px-0.5">
+                            <span id="add-photo-preview-count" class="font-semibold text-gray-700">Foto Terpilih:</span>
+                            <button type="button" onclick="clearAllPreviewFiles('add-photo-preview')" class="text-rose-600 hover:text-rose-700 hover:underline font-semibold text-[11px] cursor-pointer">
+                                Hapus Semua
+                            </button>
+                        </div>
+                        <div id="add-photo-preview" class="grid grid-cols-4 gap-2"></div>
+                    </div>
                 </div>
             </div>
 
             {{-- Footer Tombol --}}
-            <div class="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
+            <div class="px-5 sm:px-6 py-3.5 border-t border-gray-100 bg-gray-50/90 flex items-center justify-end gap-2.5 shrink-0 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
                 <button type="button"
                         onclick="closeModal('modal-add-step')"
-                        class="px-4 py-2 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-50 text-xs font-semibold">
+                        class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-100 text-xs font-semibold min-h-[44px] flex items-center justify-center transition-colors">
                     Batal
                 </button>
                 <button type="submit"
-                        class="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-xs">
+                        class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-xs min-h-[44px] flex items-center justify-center transition-all">
                     Simpan Tahapan
                 </button>
             </div>
@@ -407,152 +412,157 @@
 {{-- ══════════════════════════════════════════════════════════════ --}}
 {{-- MODAL 2: EDIT SEMUA ISI PENGOLAHAN TANAH                       --}}
 {{-- ══════════════════════════════════════════════════════════════ --}}
-<div id="modal-edit-step" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
-    <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-gray-200 max-h-[92vh] overflow-y-auto">
-        <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+<div id="modal-edit-step" class="fixed inset-0 z-[99995] hidden items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs">
+    <div class="bg-white rounded-t-[28px] sm:rounded-2xl max-w-xl w-full shadow-2xl border border-gray-200 max-h-[90dvh] sm:max-h-[90vh] flex flex-col overflow-hidden animate-slide-up sm:animate-scale-up">
+        <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto my-2.5 sm:hidden shrink-0"></div>
+        <div class="px-5 sm:px-6 py-4 border-b border-gray-100 flex items-center justify-between shrink-0 bg-gray-50/50">
             <div>
                 <h3 class="text-base sm:text-lg font-bold text-gray-900">Edit Tahapan Pengolahan Tanah</h3>
                 <p class="text-xs text-gray-500 mt-0.5">Ubah nomor langkah, judul, estimasi waktu, deskripsi, tips, dan foto.</p>
             </div>
-            <button type="button" onclick="closeModal('modal-edit-step')" class="text-gray-400 hover:text-gray-600 text-lg font-bold p-1">✕</button>
+            <button type="button" onclick="closeModal('modal-edit-step')" class="w-8 h-8 rounded-full hover:bg-gray-200 text-gray-400 hover:text-gray-700 flex items-center justify-center transition-colors min-h-[44px] min-w-[44px]">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
         </div>
 
         <form id="form-edit-step"
               method="POST"
               enctype="multipart/form-data"
-              class="mt-4 space-y-4">
+              class="flex-1 flex flex-col min-h-0 overflow-hidden">
             @csrf
             @method('PUT')
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {{-- Nomor Langkah --}}
-                <div class="sm:col-span-1">
-                    <label for="edit-nomor" class="block text-xs font-bold text-gray-700 mb-1">
-                        Nomor Langkah <span class="text-rose-500">*</span>
-                    </label>
-                    <input type="text"
-                           id="edit-nomor"
-                           name="nomor"
-                           required
-                           placeholder="Misal: 1"
-                           class="field-input w-full px-3 py-2 rounded-xl border border-gray-300 text-xs font-bold text-amber-900 bg-amber-50/50 focus:bg-white focus:border-amber-500">
+            <div class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1 overscroll-contain">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    {{-- Nomor Langkah --}}
+                    <div class="sm:col-span-1">
+                        <label for="edit-nomor" class="block text-xs font-bold text-gray-700 mb-1">
+                            Nomor Langkah <span class="text-rose-500">*</span>
+                        </label>
+                        <input type="text"
+                               id="edit-nomor"
+                               name="nomor"
+                               required
+                               placeholder="Misal: 1"
+                               class="field-input w-full px-3 py-2 rounded-xl border border-gray-300 text-xs font-bold text-amber-900 bg-amber-50/50 focus:bg-white focus:border-amber-500">
+                    </div>
+
+                    {{-- Waktu / Estimasi --}}
+                    <div class="sm:col-span-2">
+                        <label for="edit-waktu" class="block text-xs font-semibold text-gray-700 mb-1">
+                            Estimasi Waktu Pelaksanaan
+                        </label>
+                        <input type="text"
+                               id="edit-waktu"
+                               name="waktu"
+                               placeholder="Misal: H-30 s/d H-21 Sebelum Tanam"
+                               class="field-input w-full px-3 py-2 rounded-xl border border-gray-300 text-xs">
+                    </div>
                 </div>
 
-                {{-- Waktu / Estimasi --}}
-                <div class="sm:col-span-2">
-                    <label for="edit-waktu" class="block text-xs font-semibold text-gray-700 mb-1">
-                        Estimasi Waktu Pelaksanaan
+                {{-- Judul Langkah --}}
+                <div>
+                    <label for="edit-judul" class="block text-xs font-bold text-gray-700 mb-1">
+                        Judul Tahapan <span class="text-rose-500">*</span>
                     </label>
                     <input type="text"
-                           id="edit-waktu"
-                           name="waktu"
-                           placeholder="Misal: H-30 s/d H-21 Sebelum Tanam"
+                           id="edit-judul"
+                           name="judul"
+                           required
                            class="field-input w-full px-3 py-2 rounded-xl border border-gray-300 text-xs">
                 </div>
-            </div>
 
-            {{-- Judul Langkah --}}
-            <div>
-                <label for="edit-judul" class="block text-xs font-bold text-gray-700 mb-1">
-                    Judul Tahapan <span class="text-rose-500">*</span>
-                </label>
-                <input type="text"
-                       id="edit-judul"
-                       name="judul"
-                       required
-                       class="field-input w-full px-3 py-2 rounded-xl border border-gray-300 text-xs">
-            </div>
-
-            {{-- Deskripsi --}}
-            <div>
-                <label for="edit-deskripsi" class="block text-xs font-bold text-gray-700 mb-1">
-                    Deskripsi Lengkap Langkah <span class="text-rose-500">*</span>
-                </label>
-                <textarea id="edit-deskripsi"
-                          name="deskripsi"
-                          rows="4"
-                          required
-                          class="field-input w-full px-3 py-2 rounded-xl border border-gray-300 text-xs"></textarea>
-            </div>
-
-            {{-- Tips Praktisi --}}
-            <div>
-                <label for="edit-tips" class="block text-xs font-semibold text-gray-700 mb-1">
-                    Tips Praktisi Lapangan (Opsional)
-                </label>
-                <textarea id="edit-tips"
-                          name="tips"
-                          rows="2"
-                          class="field-input w-full px-3 py-2 rounded-xl border border-gray-300 text-xs"></textarea>
-            </div>
-
-            {{-- Foto yang sudah ada --}}
-            <div id="edit-existing-photos-section" class="pt-2 border-t border-gray-100 hidden">
-                <label class="block text-xs font-bold text-gray-700 mb-1.5">
-                    Foto yang Tersimpan (Centang merah untuk menghapus):
-                </label>
-                <div id="edit-existing-photos-grid" class="grid grid-cols-4 gap-2"></div>
-                <div id="edit-deleted-photos-container"></div>
-            </div>
-
-            {{-- Tambah Foto Baru (Kamera / Galeri) --}}
-            <div class="pt-2 border-t border-gray-100">
-                <label class="block text-xs font-bold text-gray-700 mb-1.5">
-                    Tambah Foto Baru (Kamera Langsung atau Galeri)
-                </label>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {{-- Opsi 1: Jepret Kamera Langsung di HP --}}
-                    <label class="flex items-center justify-center gap-2 p-3 border-2 border-dashed border-amber-300 hover:border-amber-500 bg-amber-50/50 hover:bg-amber-50 rounded-xl cursor-pointer transition-colors text-center">
-                        <svg class="w-5 h-5 text-amber-700 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/>
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0zM18.75 10.5h.008v.008h-.008V10.5z"/>
-                        </svg>
-                        <span class="text-xs font-bold text-amber-900">Jepret Kamera HP Langsung</span>
-                        <input type="file"
-                               name="foto_kamera[]"
-                               accept="image/*"
-                               capture="environment"
-                               onchange="previewFiles(this, 'edit-photo-preview')"
-                               class="hidden">
+                {{-- Deskripsi --}}
+                <div>
+                    <label for="edit-deskripsi" class="block text-xs font-bold text-gray-700 mb-1">
+                        Deskripsi Lengkap Langkah <span class="text-rose-500">*</span>
                     </label>
-
-                    {{-- Opsi 2: Unggah dari Galeri / Berkas --}}
-                    <label class="flex items-center justify-center gap-2 p-3 border-2 border-dashed border-gray-300 hover:border-emerald-500 bg-gray-50 hover:bg-emerald-50/40 rounded-xl cursor-pointer transition-colors text-center">
-                        <svg class="w-5 h-5 text-gray-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/>
-                        </svg>
-                        <span class="text-xs font-bold text-gray-700">Pilih dari Galeri / File</span>
-                        <input type="file"
-                               name="foto[]"
-                               multiple
-                               accept="image/jpeg,image/png,image/jpg,image/webp"
-                               onchange="previewFiles(this, 'edit-photo-preview')"
-                               class="hidden">
-                    </label>
+                    <textarea id="edit-deskripsi"
+                              name="deskripsi"
+                              rows="4"
+                              required
+                              class="field-input w-full px-3 py-2 rounded-xl border border-gray-300 text-xs"></textarea>
                 </div>
 
-                {{-- Pratinjau Foto Baru --}}
-                <div id="edit-photo-preview-wrap" class="hidden pt-2">
-                    <div class="flex items-center justify-between text-xs text-gray-500 mb-1.5 px-0.5">
-                        <span id="edit-photo-preview-count" class="font-semibold text-gray-700">Foto Baru Terpilih:</span>
-                        <button type="button" onclick="clearAllPreviewFiles('edit-photo-preview')" class="text-rose-600 hover:text-rose-700 hover:underline font-semibold text-[11px] cursor-pointer">
-                            Hapus Semua
-                        </button>
+                {{-- Tips Praktisi --}}
+                <div>
+                    <label for="edit-tips" class="block text-xs font-semibold text-gray-700 mb-1">
+                        Tips Praktisi Lapangan (Opsional)
+                    </label>
+                    <textarea id="edit-tips"
+                              name="tips"
+                              rows="2"
+                              class="field-input w-full px-3 py-2 rounded-xl border border-gray-300 text-xs"></textarea>
+                </div>
+
+                {{-- Foto yang sudah ada --}}
+                <div id="edit-existing-photos-section" class="pt-2 border-t border-gray-100 hidden">
+                    <label class="block text-xs font-bold text-gray-700 mb-1.5">
+                        Foto yang Tersimpan (Centang merah untuk menghapus):
+                    </label>
+                    <div id="edit-existing-photos-grid" class="grid grid-cols-4 gap-2"></div>
+                    <div id="edit-deleted-photos-container"></div>
+                </div>
+
+                {{-- Tambah Foto Baru (Kamera / Galeri) --}}
+                <div class="pt-2 border-t border-gray-100">
+                    <label class="block text-xs font-bold text-gray-700 mb-1.5">
+                        Tambah Foto Baru (Kamera Langsung atau Galeri)
+                    </label>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {{-- Opsi 1: Jepret Kamera Langsung di HP --}}
+                        <label class="flex items-center justify-center gap-2 p-3 border-2 border-dashed border-amber-300 hover:border-amber-500 bg-amber-50/50 hover:bg-amber-50 rounded-xl cursor-pointer transition-colors text-center">
+                            <svg class="w-5 h-5 text-amber-700 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0zM18.75 10.5h.008v.008h-.008V10.5z"/>
+                            </svg>
+                            <span class="text-xs font-bold text-amber-900">Jepret Kamera HP Langsung</span>
+                            <input type="file"
+                                   name="foto_kamera[]"
+                                   accept="image/*"
+                                   capture="environment"
+                                   onchange="previewFiles(this, 'edit-photo-preview')"
+                                   class="hidden">
+                        </label>
+
+                        {{-- Opsi 2: Unggah dari Galeri / Berkas --}}
+                        <label class="flex items-center justify-center gap-2 p-3 border-2 border-dashed border-gray-300 hover:border-emerald-500 bg-gray-50 hover:bg-emerald-50/40 rounded-xl cursor-pointer transition-colors text-center">
+                            <svg class="w-5 h-5 text-gray-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/>
+                            </svg>
+                            <span class="text-xs font-bold text-gray-700">Pilih dari Galeri / File</span>
+                            <input type="file"
+                                   name="foto[]"
+                                   multiple
+                                   accept="image/jpeg,image/png,image/jpg,image/webp"
+                                   onchange="previewFiles(this, 'edit-photo-preview')"
+                                   class="hidden">
+                        </label>
                     </div>
-                    <div id="edit-photo-preview" class="grid grid-cols-4 gap-2"></div>
+
+                    {{-- Pratinjau Foto Baru --}}
+                    <div id="edit-photo-preview-wrap" class="hidden pt-2">
+                        <div class="flex items-center justify-between text-xs text-gray-500 mb-1.5 px-0.5">
+                            <span id="edit-photo-preview-count" class="font-semibold text-gray-700">Foto Baru Terpilih:</span>
+                            <button type="button" onclick="clearAllPreviewFiles('edit-photo-preview')" class="text-rose-600 hover:text-rose-700 hover:underline font-semibold text-[11px] cursor-pointer">
+                                Hapus Semua
+                            </button>
+                        </div>
+                        <div id="edit-photo-preview" class="grid grid-cols-4 gap-2"></div>
+                    </div>
                 </div>
             </div>
 
             {{-- Footer Tombol --}}
-            <div class="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
+            <div class="px-5 sm:px-6 py-3.5 border-t border-gray-100 bg-gray-50/90 flex items-center justify-end gap-2.5 shrink-0 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
                 <button type="button"
                         onclick="closeModal('modal-edit-step')"
-                        class="px-4 py-2 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-50 text-xs font-semibold">
+                        class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-100 text-xs font-semibold min-h-[44px] flex items-center justify-center transition-colors">
                     Batal
                 </button>
                 <button type="submit"
-                        class="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-xs">
+                        class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-xs min-h-[44px] flex items-center justify-center transition-all">
                     Simpan Perubahan
                 </button>
             </div>
@@ -563,76 +573,81 @@
 {{-- ══════════════════════════════════════════════════════════════ --}}
 {{-- MODAL 3: JEPRET KAMERA / UPLOAD FOTO CEPAT                     --}}
 {{-- ══════════════════════════════════════════════════════════════ --}}
-<div id="modal-quick-photo" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-200">
-        <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+<div id="modal-quick-photo" class="fixed inset-0 z-[99995] hidden items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs">
+    <div class="bg-white rounded-t-[28px] sm:rounded-2xl max-w-md w-full shadow-2xl border border-gray-200 max-h-[90dvh] sm:max-h-[90vh] flex flex-col overflow-hidden animate-slide-up sm:animate-scale-up">
+        <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto my-2.5 sm:hidden shrink-0"></div>
+        <div class="px-5 sm:px-6 py-4 border-b border-gray-100 flex items-center justify-between shrink-0 bg-gray-50/50">
             <div>
                 <h3 class="text-base font-bold text-gray-900">Tambah Foto Dokumentasi</h3>
                 <p id="quick-photo-subtitle" class="text-xs text-gray-500 mt-0.5">Jepret langsung atau pilih foto</p>
             </div>
-            <button type="button" onclick="closeModal('modal-quick-photo')" class="text-gray-400 hover:text-gray-600 text-lg font-bold p-1">✕</button>
+            <button type="button" onclick="closeModal('modal-quick-photo')" class="w-8 h-8 rounded-full hover:bg-gray-200 text-gray-400 hover:text-gray-700 flex items-center justify-center transition-colors min-h-[44px] min-w-[44px]">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
         </div>
 
         <form id="form-quick-photo"
               method="POST"
               enctype="multipart/form-data"
               onsubmit="return validateQuickPhotoSubmit()"
-              class="mt-4 space-y-4">
+              class="flex-1 flex flex-col min-h-0 overflow-hidden">
             @csrf
 
-            <div class="space-y-2.5">
-                {{-- Opsi 1: Jepret Kamera Langsung di HP --}}
-                <label class="flex flex-col items-center justify-center p-4 border-2 border-dashed border-amber-300 hover:border-amber-500 bg-amber-50/60 hover:bg-amber-50 rounded-2xl cursor-pointer transition-colors text-center group">
-                    <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mb-2 group-hover:scale-105 transition-transform">
-                        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/>
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0zM18.75 10.5h.008v.008h-.008V10.5z"/>
+            <div class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1 overscroll-contain">
+                <div class="space-y-2.5">
+                    {{-- Opsi 1: Jepret Kamera Langsung di HP --}}
+                    <label class="flex flex-col items-center justify-center p-4 border-2 border-dashed border-amber-300 hover:border-amber-500 bg-amber-50/60 hover:bg-amber-50 rounded-2xl cursor-pointer transition-colors text-center group">
+                        <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mb-2 group-hover:scale-105 transition-transform">
+                            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0zM18.75 10.5h.008v.008h-.008V10.5z"/>
+                            </svg>
+                        </div>
+                        <span class="text-xs font-bold text-amber-950">Ambil Foto Pakai Kamera HP</span>
+                        <span class="text-[11px] text-amber-700 mt-0.5">Langsung membuka kamera belakang perangkat</span>
+                        <input type="file"
+                               name="foto_kamera[]"
+                               accept="image/*"
+                               capture="environment"
+                               onchange="previewFiles(this, 'quick-photo-preview')"
+                               class="hidden">
+                    </label>
+
+                    {{-- Opsi 2: Unggah dari Galeri --}}
+                    <label class="flex items-center justify-center gap-2 p-3 border border-gray-200 hover:border-gray-300 bg-gray-50 hover:bg-gray-100 rounded-xl cursor-pointer transition-colors text-center">
+                        <svg class="w-4 h-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/>
                         </svg>
-                    </div>
-                    <span class="text-xs font-bold text-amber-950">Ambil Foto Pakai Kamera HP</span>
-                    <span class="text-[11px] text-amber-700 mt-0.5">Langsung membuka kamera belakang perangkat</span>
-                    <input type="file"
-                           name="foto_kamera[]"
-                           accept="image/*"
-                           capture="environment"
-                           onchange="previewFiles(this, 'quick-photo-preview')"
-                           class="hidden">
-                </label>
-
-                {{-- Opsi 2: Unggah dari Galeri --}}
-                <label class="flex items-center justify-center gap-2 p-3 border border-gray-200 hover:border-gray-300 bg-gray-50 hover:bg-gray-100 rounded-xl cursor-pointer transition-colors text-center">
-                    <svg class="w-4 h-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/>
-                    </svg>
-                    <span class="text-xs font-semibold text-gray-700">Atau Pilih dari Galeri HP / Komputer</span>
-                    <input type="file"
-                           name="foto[]"
-                           multiple
-                           accept="image/jpeg,image/png,image/jpg,image/webp"
-                           onchange="previewFiles(this, 'quick-photo-preview')"
-                           class="hidden">
-                </label>
-            </div>
-
-            {{-- Pratinjau Foto --}}
-            <div id="quick-photo-preview-wrap" class="hidden pt-2">
-                <div class="flex items-center justify-between text-xs text-gray-500 mb-1.5 px-0.5">
-                    <span id="quick-photo-preview-count" class="font-semibold text-gray-700">Foto Terpilih:</span>
-                    <button type="button" onclick="clearAllPreviewFiles('quick-photo-preview')" class="text-rose-600 hover:text-rose-700 hover:underline font-semibold text-[11px] cursor-pointer">
-                        Hapus Semua
-                    </button>
+                        <span class="text-xs font-semibold text-gray-700">Atau Pilih dari Galeri HP / Komputer</span>
+                        <input type="file"
+                               name="foto[]"
+                               multiple
+                               accept="image/jpeg,image/png,image/jpg,image/webp"
+                               onchange="previewFiles(this, 'quick-photo-preview')"
+                               class="hidden">
+                    </label>
                 </div>
-                <div id="quick-photo-preview" class="grid grid-cols-3 gap-2"></div>
+
+                {{-- Pratinjau Foto --}}
+                <div id="quick-photo-preview-wrap" class="hidden pt-2">
+                    <div class="flex items-center justify-between text-xs text-gray-500 mb-1.5 px-0.5">
+                        <span id="quick-photo-preview-count" class="font-semibold text-gray-700">Foto Terpilih:</span>
+                        <button type="button" onclick="clearAllPreviewFiles('quick-photo-preview')" class="text-rose-600 hover:text-rose-700 hover:underline font-semibold text-[11px] cursor-pointer">
+                            Hapus Semua
+                        </button>
+                    </div>
+                    <div id="quick-photo-preview" class="grid grid-cols-3 gap-2"></div>
+                </div>
             </div>
 
-            <div class="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
+            <div class="px-5 sm:px-6 py-3.5 border-t border-gray-100 bg-gray-50/90 flex items-center justify-end gap-2.5 shrink-0 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
                 <button type="button"
                         onclick="closeModal('modal-quick-photo')"
-                        class="px-4 py-2 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-50 text-xs font-semibold">
+                        class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-100 text-xs font-semibold min-h-[44px] flex items-center justify-center transition-colors">
                     Batal
                 </button>
                 <button type="submit"
-                        class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs">
+                        class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs min-h-[44px] flex items-center justify-center transition-all">
                     Simpan Foto
                 </button>
             </div>
@@ -643,32 +658,37 @@
 {{-- ══════════════════════════════════════════════════════════════ --}}
 {{-- MODAL 4: LIHAT FOTO TAHAPAN                                   --}}
 {{-- ══════════════════════════════════════════════════════════════ --}}
-<div id="modal-view-step-photos" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-    <div class="bg-white rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border border-gray-200 max-h-[92vh] flex flex-col">
-        <div class="flex items-center justify-between pb-3 border-b border-gray-100 shrink-0">
+<div id="modal-view-step-photos" class="fixed inset-0 z-[99995] hidden items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs">
+    <div class="bg-white rounded-t-[28px] sm:rounded-2xl max-w-2xl w-full shadow-2xl border border-gray-200 max-h-[90dvh] sm:max-h-[90vh] flex flex-col overflow-hidden animate-slide-up sm:animate-scale-up">
+        <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto my-2.5 sm:hidden shrink-0"></div>
+        <div class="px-5 sm:px-6 py-4 border-b border-gray-100 flex items-center justify-between shrink-0 bg-gray-50/50">
             <div>
                 <h3 id="view-photos-title" class="text-base sm:text-lg font-bold text-gray-900">Foto Dokumentasi</h3>
                 <p id="view-photos-subtitle" class="text-xs text-gray-500 mt-0.5"></p>
             </div>
-            <button type="button" onclick="closeModal('modal-view-step-photos')" class="text-gray-400 hover:text-gray-600 text-lg font-bold p-1">✕</button>
+            <button type="button" onclick="closeModal('modal-view-step-photos')" class="w-8 h-8 rounded-full hover:bg-gray-200 text-gray-400 hover:text-gray-700 flex items-center justify-center transition-colors min-h-[44px] min-w-[44px]">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
         </div>
 
         {{-- Grid Foto --}}
-        <div id="view-photos-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 my-4 overflow-y-auto max-h-[60vh] p-1">
-            {{-- Dimuat melalui JavaScript openStepPhotosModal --}}
+        <div class="p-5 sm:p-6 overflow-y-auto flex-1 overscroll-contain">
+            <div id="view-photos-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 p-1">
+                {{-- Dimuat melalui JavaScript openStepPhotosModal --}}
+            </div>
         </div>
 
         {{-- Footer --}}
-        <div class="flex items-center justify-between pt-3 border-t border-gray-100 shrink-0">
+        <div class="px-5 sm:px-6 py-3.5 border-t border-gray-100 bg-gray-50/90 flex items-center justify-between gap-2.5 shrink-0 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
             <button type="button"
                     id="view-photos-add-btn"
-                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-xs transition-colors">
+                    class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-xs transition-colors min-h-[44px]">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
                 <span>Tambah / Jepret Foto</span>
             </button>
             <button type="button"
                     onclick="closeModal('modal-view-step-photos')"
-                    class="px-4 py-2 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-50 text-xs font-semibold">
+                    class="px-4 py-2.5 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-100 text-xs font-semibold min-h-[44px] flex items-center justify-center transition-colors">
                 Tutup
             </button>
         </div>
@@ -678,8 +698,9 @@
 {{-- ══════════════════════════════════════════════════════════════ --}}
 {{-- MODAL 5: KONFIRMASI HAPUS TAHAPAN                             --}}
 {{-- ══════════════════════════════════════════════════════════════ --}}
-<div id="modal-delete-step" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-gray-200 text-center">
+<div id="modal-delete-step" class="fixed inset-0 z-[99995] hidden items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs">
+    <div class="bg-white rounded-t-[28px] sm:rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-gray-200 text-center animate-slide-up sm:animate-scale-up pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto -mt-3 mb-3 sm:hidden"></div>
         <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-3">
             <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/>
@@ -688,16 +709,16 @@
         <h3 class="text-base font-bold text-gray-900">Hapus Tahapan Ini?</h3>
         <p id="delete-step-message" class="text-xs text-gray-500 mt-1">Langkah yang dihapus tidak dapat dipulihkan kembali.</p>
 
-        <form id="form-delete-step" method="POST" class="mt-5 flex items-center justify-center gap-2">
+        <form id="form-delete-step" method="POST" class="mt-5 flex items-center justify-center gap-2.5">
             @csrf
             @method('DELETE')
             <button type="button"
                     onclick="closeModal('modal-delete-step')"
-                    class="px-4 py-2 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-50 text-xs font-semibold flex-1">
+                    class="px-4 py-2.5 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-50 text-xs font-semibold flex-1 min-h-[44px] flex items-center justify-center">
                 Batal
             </button>
             <button type="submit"
-                    class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs flex-1">
+                    class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs flex-1 min-h-[44px] flex items-center justify-center">
                 Ya, Hapus
             </button>
         </form>
@@ -705,20 +726,20 @@
 </div>
 
 {{-- ══════════════════════════════════════════════════════════════ --}}
-{{-- MODAL 5: LIGHTBOX PRATINJAU FOTO BESAR                         --}}
+{{-- MODAL 6: LIGHTBOX PRATINJAU FOTO BESAR                         --}}
 {{-- ══════════════════════════════════════════════════════════════ --}}
-<div id="modal-lightbox" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm" onclick="closeLightbox(event)">
-    <div class="relative max-w-4xl w-full max-h-[90vh] flex flex-col items-center">
+<div id="modal-lightbox" class="fixed inset-0 z-[100000] hidden items-center justify-center p-3 sm:p-4 bg-black/90 backdrop-blur-md" onclick="closeLightbox(event)">
+    <div class="relative max-w-4xl w-full max-h-[90dvh] sm:max-h-[90vh] flex flex-col items-center">
         <button type="button"
                 onclick="closeModal('modal-lightbox')"
-                class="absolute -top-10 right-0 text-white hover:text-gray-300 text-2xl font-bold p-1">
+                class="absolute -top-10 right-0 text-white hover:text-gray-300 text-2xl font-bold p-2 min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer">
             ✕
         </button>
         <img id="lightbox-image"
              src=""
              alt="Foto Dokumentasi"
-             class="max-w-full max-h-[80vh] rounded-2xl object-contain shadow-2xl border border-white/20">
-        <p id="lightbox-title" class="text-white text-xs sm:text-sm font-semibold mt-3 text-center"></p>
+             class="max-w-full max-h-[75dvh] sm:max-h-[80vh] rounded-2xl object-contain shadow-2xl border border-white/20">
+        <p id="lightbox-title" class="text-white text-xs sm:text-sm font-semibold mt-3 text-center px-4"></p>
     </div>
 </div>
 
@@ -737,7 +758,10 @@
         if (el) {
             el.classList.add('hidden');
             el.classList.remove('flex');
-            document.body.classList.remove('overflow-hidden');
+            const openModals = document.querySelectorAll('#modal-add-step.flex, #modal-edit-step.flex, #modal-quick-photo.flex, #modal-view-step-photos.flex, #modal-delete-step.flex, #modal-lightbox.flex');
+            if (openModals.length === 0) {
+                document.body.classList.remove('overflow-hidden');
+            }
         }
         if (id === 'modal-quick-photo') clearAllPreviewFiles('quick-photo-preview');
         if (id === 'modal-add-step') clearAllPreviewFiles('add-photo-preview');

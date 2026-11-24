@@ -759,47 +759,50 @@
 </div>
 
 {{-- ── MODAL QUICK TAMBAH KATEGORI OBAT ── --}}
-<div id="quick-add-category-modal" 
-     class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs items-center justify-center p-3 sm:p-4 transition-opacity duration-200"
+<div id="quick-add-category-modal"
+     class="fixed inset-0 z-[99995] hidden bg-black/60 backdrop-blur-xs items-end sm:items-center justify-center p-0 sm:p-4 transition-opacity duration-200"
      onclick="if(event.target === this) closeAddCategoryModal()">
-    <div class="bg-surface rounded-2xl border border-gray-200 shadow-2xl max-w-md w-full max-h-[90vh] flex flex-col overflow-hidden animate-slide-up"
+    <div class="bg-surface rounded-t-[28px] sm:rounded-2xl border border-gray-200 shadow-2xl max-w-md w-full max-h-[90dvh] sm:max-h-[90vh] flex flex-col overflow-hidden animate-slide-up sm:animate-scale-up"
          onclick="event.stopPropagation()">
-        
-        <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50/80 shrink-0">
+        <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto my-2.5 sm:hidden shrink-0"></div>
+
+        <div class="px-5 sm:px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50/80 shrink-0">
             <div class="flex items-center gap-2">
                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
                 <h3 class="text-base font-bold text-gray-900">Tambah Kategori Obat Baru</h3>
             </div>
-            <button type="button" 
+            <button type="button"
                     onclick="closeAddCategoryModal()"
-                    class="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer">
+                    class="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center">
                 <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
                 </svg>
             </button>
         </div>
 
-        <form id="form-quick-add-category" onsubmit="handleQuickAddCategorySubmit(event)" class="p-4 sm:p-5 space-y-4">
-            <div>
-                <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
-                    Nama Kategori <span class="text-red-500">*</span>
-                </label>
-                <input type="text"
-                       id="quick-cat-nama"
-                       required
-                       placeholder="Contoh: Herbisida, Akarisida, Perekat..."
-                       class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-xs sm:text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all">
+        <form id="form-quick-add-category" onsubmit="handleQuickAddCategorySubmit(event)" class="flex-1 flex flex-col min-h-0 overflow-hidden">
+            <div class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1 overscroll-contain">
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
+                        Nama Kategori <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text"
+                           id="quick-cat-nama"
+                           required
+                           placeholder="Contoh: Herbisida, Akarisida, Perekat..."
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-xs sm:text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all">
+                </div>
             </div>
 
-            <div class="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
-                <button type="button" 
+            <div class="px-5 sm:px-6 py-3.5 border-t border-gray-100 bg-gray-50/90 flex items-center justify-end gap-2.5 shrink-0 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
+                <button type="button"
                         onclick="closeAddCategoryModal()"
-                        class="px-3.5 py-2 rounded-xl border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer">
+                        class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer min-h-[44px] flex items-center justify-center">
                     Batal
                 </button>
-                <button type="submit" 
+                <button type="submit"
                         id="btn-quick-cat-submit"
-                        class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-xs active:scale-95 cursor-pointer flex items-center gap-1.5">
+                        class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-xs active:scale-95 cursor-pointer flex items-center justify-center gap-1.5 min-h-[44px]">
                     <span>Simpan & Terapkan</span>
                 </button>
             </div>
@@ -1890,6 +1893,7 @@ function openAddCategoryModal() {
     if (!modal) return;
     modal.classList.remove('hidden');
     modal.classList.add('flex');
+    document.body.classList.add('overflow-hidden');
     setTimeout(() => {
         const input = document.getElementById('quick-cat-nama');
         if (input) input.focus();
@@ -1901,6 +1905,7 @@ function closeAddCategoryModal() {
     if (!modal) return;
     modal.classList.add('hidden');
     modal.classList.remove('flex');
+    document.body.classList.remove('overflow-hidden');
     document.getElementById('quick-cat-nama').value = '';
     const desc = document.getElementById('quick-cat-deskripsi');
     if (desc) desc.value = '';

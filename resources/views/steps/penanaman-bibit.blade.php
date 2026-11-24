@@ -381,64 +381,67 @@
 {{-- ══════════════════════════════════════════════════════════════ --}}
 {{-- MODAL: TAMBAH JENIS BIBIT BARU                                --}}
 {{-- ══════════════════════════════════════════════════════════════ --}}
-<div id="modal-add-seed" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-200">
-        <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+<div id="modal-add-seed" class="fixed inset-0 z-[99995] hidden items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs">
+    <div class="bg-white rounded-t-[28px] sm:rounded-2xl max-w-md w-full shadow-2xl border border-gray-200 max-h-[90dvh] sm:max-h-[90vh] flex flex-col overflow-hidden animate-slide-up sm:animate-scale-up">
+        <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto my-2.5 sm:hidden shrink-0"></div>
+        <div class="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-gray-100 shrink-0">
             <div>
                 <h3 class="text-base font-bold text-gray-900">Tambah Jenis Bibit / Komoditas</h3>
                 <p class="text-xs text-gray-500 mt-0.5">Buat kartu tahapan baru untuk komoditas benih tanaman tertentu.</p>
             </div>
-            <button type="button" onclick="closeModal('modal-add-seed')" class="text-gray-400 hover:text-gray-600 text-lg font-bold p-1 cursor-pointer">✕</button>
+            <button type="button" onclick="closeModal('modal-add-seed')" class="p-2 text-gray-400 hover:text-gray-600 rounded-lg min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer">✕</button>
         </div>
 
         <form id="form-add-seed"
               action="{{ route('steps.penanaman-bibit.seeds.store') }}"
               method="POST"
-              class="mt-4 space-y-3.5">
+              class="flex-1 flex flex-col min-h-0 overflow-hidden">
             @csrf
 
-            <div>
-                <label for="add-seed-nama" class="block text-xs font-bold text-gray-700 mb-1">
-                    Nama Komoditas Bibit <span class="text-rose-500">*</span>
-                </label>
-                <input type="text"
-                       id="add-seed-nama"
-                       name="nama_bibit"
-                       required
-                       placeholder="Misal: Bibit Wortel, Bibit Bawang Merah, Bibit Jagung"
-                       class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs font-bold text-gray-900 focus:bg-white focus:border-emerald-500">
+            <div class="flex-1 overflow-y-auto px-5 sm:px-6 py-4 space-y-3.5 overscroll-contain">
+                <div>
+                    <label for="add-seed-nama" class="block text-xs font-bold text-gray-700 mb-1">
+                        Nama Komoditas Bibit <span class="text-rose-500">*</span>
+                    </label>
+                    <input type="text"
+                           id="add-seed-nama"
+                           name="nama_bibit"
+                           required
+                           placeholder="Misal: Bibit Wortel, Bibit Bawang Merah, Bibit Jagung"
+                           class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs font-bold text-gray-900 focus:bg-white focus:border-emerald-500">
+                </div>
+
+                <div>
+                    <label for="add-seed-varietas" class="block text-xs font-semibold text-gray-700 mb-1">
+                        Varietas / Kultivar (Opsional)
+                    </label>
+                    <input type="text"
+                           id="add-seed-varietas"
+                           name="varietas"
+                           placeholder="Misal: Kuroda, Chantenay, Ori 212, Servo F1"
+                           class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs">
+                </div>
+
+                <div>
+                    <label for="add-seed-deskripsi" class="block text-xs font-semibold text-gray-700 mb-1">
+                        Catatan / Karakteristik Pembibitan (Opsional)
+                    </label>
+                    <textarea id="add-seed-deskripsi"
+                              name="deskripsi"
+                              rows="3"
+                              placeholder="Jelaskan karakteristik benih atau catatan penting (misal: disemai tray atau ditabur langsung)..."
+                              class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs"></textarea>
+                </div>
             </div>
 
-            <div>
-                <label for="add-seed-varietas" class="block text-xs font-semibold text-gray-700 mb-1">
-                    Varietas / Kultivar (Opsional)
-                </label>
-                <input type="text"
-                       id="add-seed-varietas"
-                       name="varietas"
-                       placeholder="Misal: Kuroda, Chantenay, Ori 212, Servo F1"
-                       class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs">
-            </div>
-
-            <div>
-                <label for="add-seed-deskripsi" class="block text-xs font-semibold text-gray-700 mb-1">
-                    Catatan / Karakteristik Pembibitan (Opsional)
-                </label>
-                <textarea id="add-seed-deskripsi"
-                          name="deskripsi"
-                          rows="3"
-                          placeholder="Jelaskan karakteristik benih atau catatan penting (misal: disemai tray atau ditabur langsung)..."
-                          class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs"></textarea>
-            </div>
-
-            <div class="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
+            <div class="flex items-center justify-end gap-2.5 px-5 sm:px-6 py-3.5 border-t border-gray-100 bg-gray-50/90 shrink-0 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
                 <button type="button"
                         onclick="closeModal('modal-add-seed')"
-                        class="px-4 py-2 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-50 text-xs font-semibold cursor-pointer">
+                        class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-100 text-xs font-semibold cursor-pointer min-h-[44px] flex items-center justify-center">
                     Batal
                 </button>
                 <button type="submit"
-                        class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs cursor-pointer">
+                        class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs cursor-pointer min-h-[44px] flex items-center justify-center">
                     Simpan Bibit
                 </button>
             </div>
@@ -449,61 +452,64 @@
 {{-- ══════════════════════════════════════════════════════════════ --}}
 {{-- MODAL: EDIT JENIS BIBIT                                       --}}
 {{-- ══════════════════════════════════════════════════════════════ --}}
-<div id="modal-edit-seed" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-200">
-        <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+<div id="modal-edit-seed" class="fixed inset-0 z-[99995] hidden items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs">
+    <div class="bg-white rounded-t-[28px] sm:rounded-2xl max-w-md w-full shadow-2xl border border-gray-200 max-h-[90dvh] sm:max-h-[90vh] flex flex-col overflow-hidden animate-slide-up sm:animate-scale-up">
+        <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto my-2.5 sm:hidden shrink-0"></div>
+        <div class="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-gray-100 shrink-0">
             <div>
                 <h3 class="text-base font-bold text-gray-900">Edit Informasi Bibit</h3>
                 <p class="text-xs text-gray-500 mt-0.5">Perbarui nama bibit, varietas, atau catatan pembibitan.</p>
             </div>
-            <button type="button" onclick="closeModal('modal-edit-seed')" class="text-gray-400 hover:text-gray-600 text-lg font-bold p-1 cursor-pointer">✕</button>
+            <button type="button" onclick="closeModal('modal-edit-seed')" class="p-2 text-gray-400 hover:text-gray-600 rounded-lg min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer">✕</button>
         </div>
 
         <form id="form-edit-seed"
               method="POST"
-              class="mt-4 space-y-3.5">
+              class="flex-1 flex flex-col min-h-0 overflow-hidden">
             @csrf
             @method('PUT')
 
-            <div>
-                <label for="edit-seed-nama" class="block text-xs font-bold text-gray-700 mb-1">
-                    Nama Komoditas Bibit <span class="text-rose-500">*</span>
-                </label>
-                <input type="text"
-                       id="edit-seed-nama"
-                       name="nama_bibit"
-                       required
-                       class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs font-bold text-gray-900 focus:bg-white focus:border-emerald-500">
+            <div class="flex-1 overflow-y-auto px-5 sm:px-6 py-4 space-y-3.5 overscroll-contain">
+                <div>
+                    <label for="edit-seed-nama" class="block text-xs font-bold text-gray-700 mb-1">
+                        Nama Komoditas Bibit <span class="text-rose-500">*</span>
+                    </label>
+                    <input type="text"
+                           id="edit-seed-nama"
+                           name="nama_bibit"
+                           required
+                           class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs font-bold text-gray-900 focus:bg-white focus:border-emerald-500">
+                </div>
+
+                <div>
+                    <label for="edit-seed-varietas" class="block text-xs font-semibold text-gray-700 mb-1">
+                        Varietas / Kultivar (Opsional)
+                    </label>
+                    <input type="text"
+                           id="edit-seed-varietas"
+                           name="varietas"
+                           class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs">
+                </div>
+
+                <div>
+                    <label for="edit-seed-deskripsi" class="block text-xs font-semibold text-gray-700 mb-1">
+                        Catatan / Karakteristik Pembibitan (Opsional)
+                    </label>
+                    <textarea id="edit-seed-deskripsi"
+                              name="deskripsi"
+                              rows="3"
+                              class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs"></textarea>
+                </div>
             </div>
 
-            <div>
-                <label for="edit-seed-varietas" class="block text-xs font-semibold text-gray-700 mb-1">
-                    Varietas / Kultivar (Opsional)
-                </label>
-                <input type="text"
-                       id="edit-seed-varietas"
-                       name="varietas"
-                       class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs">
-            </div>
-
-            <div>
-                <label for="edit-seed-deskripsi" class="block text-xs font-semibold text-gray-700 mb-1">
-                    Catatan / Karakteristik Pembibitan (Opsional)
-                </label>
-                <textarea id="edit-seed-deskripsi"
-                          name="deskripsi"
-                          rows="3"
-                          class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs"></textarea>
-            </div>
-
-            <div class="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
+            <div class="flex items-center justify-end gap-2.5 px-5 sm:px-6 py-3.5 border-t border-gray-100 bg-gray-50/90 shrink-0 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
                 <button type="button"
                         onclick="closeModal('modal-edit-seed')"
-                        class="px-4 py-2 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-50 text-xs font-semibold cursor-pointer">
+                        class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-100 text-xs font-semibold cursor-pointer min-h-[44px] flex items-center justify-center">
                     Batal
                 </button>
                 <button type="submit"
-                        class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs cursor-pointer">
+                        class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs cursor-pointer min-h-[44px] flex items-center justify-center">
                     Simpan Perubahan
                 </button>
             </div>
@@ -514,22 +520,24 @@
 {{-- ══════════════════════════════════════════════════════════════ --}}
 {{-- MODAL: TAMBAH LANGKAH PENANAMAN BIBIT                         --}}
 {{-- ══════════════════════════════════════════════════════════════ --}}
-<div id="modal-add-step" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
-    <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-gray-200 max-h-[92vh] overflow-y-auto">
-        <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+<div id="modal-add-step" class="fixed inset-0 z-[99995] hidden items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs">
+    <div class="bg-white rounded-t-[28px] sm:rounded-2xl max-w-xl w-full shadow-2xl border border-gray-200 max-h-[90dvh] sm:max-h-[90vh] flex flex-col overflow-hidden animate-slide-up sm:animate-scale-up">
+        <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto my-2.5 sm:hidden shrink-0"></div>
+        <div class="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-gray-100 shrink-0">
             <div>
                 <h3 class="text-base sm:text-lg font-bold text-gray-900">Tambah Langkah Penanaman Bibit</h3>
                 <p id="add-step-subtitle" class="text-xs text-gray-500 mt-0.5">Tambahkan urutan tahapan SOP untuk bibit.</p>
             </div>
-            <button type="button" onclick="closeModal('modal-add-step')" class="text-gray-400 hover:text-gray-600 text-lg font-bold p-1 cursor-pointer">✕</button>
+            <button type="button" onclick="closeModal('modal-add-step')" class="p-2 text-gray-400 hover:text-gray-600 rounded-lg min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer">✕</button>
         </div>
 
         <form id="form-add-step"
               method="POST"
               enctype="multipart/form-data"
-              class="mt-4 space-y-4">
+              class="flex-1 flex flex-col min-h-0 overflow-hidden">
             @csrf
 
+            <div class="flex-1 overflow-y-auto px-5 sm:px-6 py-4 space-y-4 overscroll-contain">
             {{-- Pilihan Bibit --}}
             <div>
                 <label for="add-step-seed-id" class="block text-xs font-bold text-gray-700 mb-1">
@@ -658,14 +666,14 @@
                 </div>
             </div>
 
-            <div class="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
+            <div class="flex items-center justify-end gap-2.5 px-5 sm:px-6 py-3.5 border-t border-gray-100 bg-gray-50/90 shrink-0 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
                 <button type="button"
                         onclick="closeModal('modal-add-step')"
-                        class="px-4 py-2 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-50 text-xs font-semibold cursor-pointer">
+                        class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-100 text-xs font-semibold cursor-pointer min-h-[44px] flex items-center justify-center">
                     Batal
                 </button>
                 <button type="submit"
-                        class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs cursor-pointer">
+                        class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs cursor-pointer min-h-[44px] flex items-center justify-center">
                     Simpan Tahapan
                 </button>
             </div>
@@ -676,23 +684,25 @@
 {{-- ══════════════════════════════════════════════════════════════ --}}
 {{-- MODAL: EDIT LANGKAH PENANAMAN BIBIT                           --}}
 {{-- ══════════════════════════════════════════════════════════════ --}}
-<div id="modal-edit-step" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
-    <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-gray-200 max-h-[92vh] overflow-y-auto">
-        <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+<div id="modal-edit-step" class="fixed inset-0 z-[99995] hidden items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs">
+    <div class="bg-white rounded-t-[28px] sm:rounded-2xl max-w-xl w-full shadow-2xl border border-gray-200 max-h-[90dvh] sm:max-h-[90vh] flex flex-col overflow-hidden animate-slide-up sm:animate-scale-up">
+        <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto my-2.5 sm:hidden shrink-0"></div>
+        <div class="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-gray-100 shrink-0">
             <div>
                 <h3 class="text-base sm:text-lg font-bold text-gray-900">Edit Tahapan Penanaman</h3>
                 <p class="text-xs text-gray-500 mt-0.5">Ubah nomor langkah, judul, estimasi waktu, deskripsi, tips, dan foto.</p>
             </div>
-            <button type="button" onclick="closeModal('modal-edit-step')" class="text-gray-400 hover:text-gray-600 text-lg font-bold p-1 cursor-pointer">✕</button>
+            <button type="button" onclick="closeModal('modal-edit-step')" class="p-2 text-gray-400 hover:text-gray-600 rounded-lg min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer">✕</button>
         </div>
 
         <form id="form-edit-step"
               method="POST"
               enctype="multipart/form-data"
-              class="mt-4 space-y-4">
+              class="flex-1 flex flex-col min-h-0 overflow-hidden">
             @csrf
             @method('PUT')
 
+            <div class="flex-1 overflow-y-auto px-5 sm:px-6 py-4 space-y-4 overscroll-contain">
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {{-- Nomor Langkah --}}
                 <div class="sm:col-span-1">
@@ -809,14 +819,14 @@
                 </div>
             </div>
 
-            <div class="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
+            <div class="flex items-center justify-end gap-2.5 px-5 sm:px-6 py-3.5 border-t border-gray-100 bg-gray-50/90 shrink-0 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
                 <button type="button"
                         onclick="closeModal('modal-edit-step')"
-                        class="px-4 py-2 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-50 text-xs font-semibold cursor-pointer">
+                        class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-100 text-xs font-semibold cursor-pointer min-h-[44px] flex items-center justify-center">
                     Batal
                 </button>
                 <button type="submit"
-                        class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs cursor-pointer">
+                        class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs cursor-pointer min-h-[44px] flex items-center justify-center">
                     Simpan Perubahan
                 </button>
             </div>
@@ -827,76 +837,79 @@
 {{-- ══════════════════════════════════════════════════════════════ --}}
 {{-- MODAL: JEPRET / UNGGAH FOTO CEPAT                             --}}
 {{-- ══════════════════════════════════════════════════════════════ --}}
-<div id="modal-quick-photo" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-200">
-        <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+<div id="modal-quick-photo" class="fixed inset-0 z-[99995] hidden items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs">
+    <div class="bg-white rounded-t-[28px] sm:rounded-2xl max-w-md w-full shadow-2xl border border-gray-200 max-h-[90dvh] sm:max-h-[90vh] flex flex-col overflow-hidden animate-slide-up sm:animate-scale-up">
+        <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto my-2.5 sm:hidden shrink-0"></div>
+        <div class="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-gray-100 shrink-0">
             <div>
                 <h3 class="text-base font-bold text-gray-900">Tambah Foto Dokumentasi</h3>
                 <p id="quick-photo-subtitle" class="text-xs text-gray-500 mt-0.5">Jepret langsung atau pilih foto</p>
             </div>
-            <button type="button" onclick="closeModal('modal-quick-photo')" class="text-gray-400 hover:text-gray-600 text-lg font-bold p-1 cursor-pointer">✕</button>
+            <button type="button" onclick="closeModal('modal-quick-photo')" class="p-2 text-gray-400 hover:text-gray-600 rounded-lg min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer">✕</button>
         </div>
 
         <form id="form-quick-photo"
               method="POST"
               enctype="multipart/form-data"
               onsubmit="return validateQuickPhotoSubmit()"
-              class="mt-4 space-y-4">
+              class="flex-1 flex flex-col min-h-0 overflow-hidden">
             @csrf
 
-            <div class="space-y-2.5">
-                {{-- Opsi 1: Kamera HP Langsung --}}
-                <label class="flex flex-col items-center justify-center p-4 border-2 border-dashed border-amber-300 hover:border-amber-500 bg-amber-50/60 hover:bg-amber-50 rounded-2xl cursor-pointer transition-colors text-center group">
-                    <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mb-2 group-hover:scale-105 transition-transform">
-                        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/>
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0zM18.75 10.5h.008v.008h-.008V10.5z"/>
+            <div class="flex-1 overflow-y-auto px-5 sm:px-6 py-4 space-y-4 overscroll-contain">
+                <div class="space-y-2.5">
+                    {{-- Opsi 1: Kamera HP Langsung --}}
+                    <label class="flex flex-col items-center justify-center p-4 border-2 border-dashed border-amber-300 hover:border-amber-500 bg-amber-50/60 hover:bg-amber-50 rounded-2xl cursor-pointer transition-colors text-center group">
+                        <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mb-2 group-hover:scale-105 transition-transform">
+                            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0zM18.75 10.5h.008v.008h-.008V10.5z"/>
+                            </svg>
+                        </div>
+                        <span class="text-xs font-bold text-amber-950">Ambil Foto Pakai Kamera HP</span>
+                        <span class="text-[11px] text-amber-700 mt-0.5">Langsung membuka kamera belakang perangkat</span>
+                        <input type="file"
+                               name="foto_kamera[]"
+                               accept="image/*"
+                               capture="environment"
+                               onchange="previewFiles(this, 'quick-photo-preview')"
+                               class="hidden">
+                    </label>
+
+                    {{-- Opsi 2: Dari Galeri --}}
+                    <label class="flex items-center justify-center gap-2 p-3 border border-gray-200 hover:border-gray-300 bg-gray-50 hover:bg-gray-100 rounded-xl cursor-pointer transition-colors text-center">
+                        <svg class="w-4 h-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/>
                         </svg>
-                    </div>
-                    <span class="text-xs font-bold text-amber-950">Ambil Foto Pakai Kamera HP</span>
-                    <span class="text-[11px] text-amber-700 mt-0.5">Langsung membuka kamera belakang perangkat</span>
-                    <input type="file"
-                           name="foto_kamera[]"
-                           accept="image/*"
-                           capture="environment"
-                           onchange="previewFiles(this, 'quick-photo-preview')"
-                           class="hidden">
-                </label>
-
-                {{-- Opsi 2: Dari Galeri --}}
-                <label class="flex items-center justify-center gap-2 p-3 border border-gray-200 hover:border-gray-300 bg-gray-50 hover:bg-gray-100 rounded-xl cursor-pointer transition-colors text-center">
-                    <svg class="w-4 h-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/>
-                    </svg>
-                    <span class="text-xs font-semibold text-gray-700">Atau Pilih dari Galeri HP / Komputer</span>
-                    <input type="file"
-                           name="foto[]"
-                           multiple
-                           accept="image/jpeg,image/png,image/jpg,image/webp"
-                           onchange="previewFiles(this, 'quick-photo-preview')"
-                           class="hidden">
-                </label>
-            </div>
-
-            {{-- Pratinjau Foto --}}
-            <div id="quick-photo-preview-wrap" class="hidden pt-2">
-                <div class="flex items-center justify-between text-xs text-gray-500 mb-1.5 px-0.5">
-                    <span id="quick-photo-preview-count" class="font-semibold text-gray-700">Foto Terpilih:</span>
-                    <button type="button" onclick="clearAllPreviewFiles('quick-photo-preview')" class="text-rose-600 hover:text-rose-700 hover:underline font-semibold text-[11px] cursor-pointer">
-                        Hapus Semua
-                    </button>
+                        <span class="text-xs font-semibold text-gray-700">Atau Pilih dari Galeri HP / Komputer</span>
+                        <input type="file"
+                               name="foto[]"
+                               multiple
+                               accept="image/jpeg,image/png,image/jpg,image/webp"
+                               onchange="previewFiles(this, 'quick-photo-preview')"
+                               class="hidden">
+                    </label>
                 </div>
-                <div id="quick-photo-preview" class="grid grid-cols-3 gap-2"></div>
+
+                {{-- Pratinjau Foto --}}
+                <div id="quick-photo-preview-wrap" class="hidden pt-2">
+                    <div class="flex items-center justify-between text-xs text-gray-500 mb-1.5 px-0.5">
+                        <span id="quick-photo-preview-count" class="font-semibold text-gray-700">Foto Terpilih:</span>
+                        <button type="button" onclick="clearAllPreviewFiles('quick-photo-preview')" class="text-rose-600 hover:text-rose-700 hover:underline font-semibold text-[11px] cursor-pointer">
+                            Hapus Semua
+                        </button>
+                    </div>
+                    <div id="quick-photo-preview" class="grid grid-cols-3 gap-2"></div>
+                </div>
             </div>
 
-            <div class="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
+            <div class="flex items-center justify-end gap-2.5 px-5 sm:px-6 py-3.5 border-t border-gray-100 bg-gray-50/90 shrink-0 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
                 <button type="button"
                         onclick="closeModal('modal-quick-photo')"
-                        class="px-4 py-2 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-50 text-xs font-semibold cursor-pointer">
+                        class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-100 text-xs font-semibold cursor-pointer min-h-[44px] flex items-center justify-center">
                     Batal
                 </button>
                 <button type="submit"
-                        class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs cursor-pointer">
+                        class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs cursor-pointer min-h-[44px] flex items-center justify-center">
                     Simpan Foto
                 </button>
             </div>
@@ -907,30 +920,31 @@
 {{-- ══════════════════════════════════════════════════════════════ --}}
 {{-- MODAL: LIHAT FOTO TAHAPAN                                     --}}
 {{-- ══════════════════════════════════════════════════════════════ --}}
-<div id="modal-view-step-photos" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-    <div class="bg-white rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border border-gray-200 max-h-[92vh] flex flex-col">
-        <div class="flex items-center justify-between pb-3 border-b border-gray-100 shrink-0">
+<div id="modal-view-step-photos" class="fixed inset-0 z-[99995] hidden items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs">
+    <div class="bg-white rounded-t-[28px] sm:rounded-2xl max-w-2xl w-full shadow-2xl border border-gray-200 max-h-[90dvh] sm:max-h-[90vh] flex flex-col overflow-hidden animate-slide-up sm:animate-scale-up">
+        <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto my-2.5 sm:hidden shrink-0"></div>
+        <div class="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-gray-100 shrink-0">
             <div>
                 <h3 id="view-photos-title" class="text-base sm:text-lg font-bold text-gray-900">Foto Dokumentasi</h3>
                 <p id="view-photos-subtitle" class="text-xs text-gray-500 mt-0.5"></p>
             </div>
-            <button type="button" onclick="closeModal('modal-view-step-photos')" class="text-gray-400 hover:text-gray-600 text-lg font-bold p-1 cursor-pointer">✕</button>
+            <button type="button" onclick="closeModal('modal-view-step-photos')" class="p-2 text-gray-400 hover:text-gray-600 rounded-lg min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer">✕</button>
         </div>
 
         {{-- Grid Foto --}}
-        <div id="view-photos-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 my-4 overflow-y-auto max-h-[60vh] p-1"></div>
+        <div id="view-photos-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 p-5 sm:p-6 overflow-y-auto flex-1 min-h-0 overscroll-contain"></div>
 
         {{-- Footer --}}
-        <div class="flex items-center justify-between pt-3 border-t border-gray-100 shrink-0">
+        <div class="flex items-center justify-between gap-2.5 px-5 sm:px-6 py-3.5 border-t border-gray-100 bg-gray-50/90 shrink-0 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
             <button type="button"
                     id="view-photos-add-btn"
-                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer">
+                    class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer min-h-[44px]">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
                 <span>Tambah / Jepret Foto</span>
             </button>
             <button type="button"
                     onclick="closeModal('modal-view-step-photos')"
-                    class="px-4 py-2 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-50 text-xs font-semibold cursor-pointer">
+                    class="px-4 py-2.5 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-100 text-xs font-semibold cursor-pointer min-h-[44px] flex items-center justify-center">
                 Tutup
             </button>
         </div>
@@ -940,17 +954,17 @@
 {{-- ══════════════════════════════════════════════════════════════ --}}
 {{-- MODAL: LIGHTBOX PRATINJAU FOTO BESAR                          --}}
 {{-- ══════════════════════════════════════════════════════════════ --}}
-<div id="modal-lightbox" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/85 backdrop-blur-sm" onclick="closeLightbox(event)">
-    <div class="relative max-w-4xl w-full max-h-[90vh] flex flex-col items-center">
+<div id="modal-lightbox" class="fixed inset-0 z-[100000] hidden items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-sm" onclick="closeLightbox(event)">
+    <div class="relative max-w-4xl w-full max-h-[90dvh] sm:max-h-[90vh] flex flex-col items-center">
         <button type="button"
                 onclick="closeModal('modal-lightbox')"
-                class="absolute -top-10 right-0 text-white hover:text-gray-300 text-2xl font-bold p-1 cursor-pointer">
+                class="absolute -top-12 right-0 text-white hover:text-gray-300 text-2xl font-bold p-2 min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer">
             ✕
         </button>
         <img id="lightbox-image"
              src=""
              alt="Foto Dokumentasi"
-             class="max-w-full max-h-[80vh] rounded-2xl object-contain shadow-2xl border border-white/20">
+             class="max-w-full max-h-[75dvh] sm:max-h-[80vh] rounded-2xl object-contain shadow-2xl border border-white/20">
         <p id="lightbox-title" class="text-white text-xs sm:text-sm font-semibold mt-3 text-center"></p>
     </div>
 </div>

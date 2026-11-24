@@ -250,76 +250,79 @@
 {{-- ══════════════════════════════════════════════════════════════════════
      MODAL TAMBAH LANGKAH FERMENTASI
 ══════════════════════════════════════════════════════════════════════ --}}
-<div id="modal-add-step" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-    <div class="bg-surface w-full max-w-xl rounded-2xl shadow-2xl border border-gray-100 overflow-hidden my-8 max-h-[90vh] flex flex-col">
-        <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between shrink-0 bg-gray-50/50">
+<div id="modal-add-step" class="fixed inset-0 z-[99995] hidden bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-surface w-full max-w-xl rounded-t-[28px] sm:rounded-2xl shadow-2xl border border-gray-100 overflow-hidden max-h-[90dvh] sm:max-h-[90vh] flex flex-col animate-slide-up sm:animate-scale-up">
+        <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto my-2.5 sm:hidden shrink-0"></div>
+        <div class="px-5 sm:px-6 py-4 border-b border-gray-100 flex items-center justify-between shrink-0 bg-gray-50/50">
             <div>
                 <h3 class="font-extrabold text-base text-gray-900">Tambah Langkah Fermentasi Pupuk</h3>
                 <p class="text-xs text-gray-500 mt-0.5">Isi langkah panduan dekomposisi pupuk organik baru.</p>
             </div>
-            <button type="button" onclick="closeModal('modal-add-step')" class="w-8 h-8 rounded-full hover:bg-gray-200 text-gray-400 hover:text-gray-700 flex items-center justify-center transition-colors">
+            <button type="button" onclick="closeModal('modal-add-step')" class="w-8 h-8 rounded-full hover:bg-gray-200 text-gray-400 hover:text-gray-700 flex items-center justify-center transition-colors min-h-[44px] min-w-[44px]">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
         </div>
 
-        <form id="form-add-step" action="/steps/fermentasi-pupuk" method="POST" enctype="multipart/form-data" class="p-6 space-y-4 overflow-y-auto flex-1">
+        <form id="form-add-step" action="/steps/fermentasi-pupuk" method="POST" enctype="multipart/form-data" class="flex-1 flex flex-col min-h-0 overflow-hidden">
             @csrf
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1 overscroll-contain">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="space-y-1">
+                        <label class="block text-xs font-bold text-gray-700">Nomor Langkah <span class="text-rose-500">*</span></label>
+                        <input type="text" name="nomor" required placeholder="Contoh: 1 atau 1.1" class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs focus:ring-2 focus:ring-teal-500 focus:outline-hidden">
+                    </div>
+                    <div class="sm:col-span-2 space-y-1">
+                        <label class="block text-xs font-bold text-gray-700">Estimasi Waktu</label>
+                        <input type="text" name="waktu" placeholder="Contoh: Hari ke-1 s/d Hari ke-3" class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs focus:ring-2 focus:ring-teal-500 focus:outline-hidden">
+                    </div>
+                </div>
+
                 <div class="space-y-1">
-                    <label class="block text-xs font-bold text-gray-700">Nomor Langkah <span class="text-rose-500">*</span></label>
-                    <input type="text" name="nomor" required placeholder="Contoh: 1 atau 1.1" class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs focus:ring-2 focus:ring-teal-500 focus:outline-hidden">
+                    <label class="block text-xs font-bold text-gray-700">Judul Langkah <span class="text-rose-500">*</span></label>
+                    <input type="text" name="judul" required placeholder="Contoh: Pencampuran Kohe & Aktivasi Bakteri" class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs focus:ring-2 focus:ring-teal-500 focus:outline-hidden">
                 </div>
-                <div class="sm:col-span-2 space-y-1">
-                    <label class="block text-xs font-bold text-gray-700">Estimasi Waktu</label>
-                    <input type="text" name="waktu" placeholder="Contoh: Hari ke-1 s/d Hari ke-3" class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs focus:ring-2 focus:ring-teal-500 focus:outline-hidden">
+
+                <div class="space-y-1">
+                    <label class="block text-xs font-bold text-gray-700">Deskripsi Lengkap <span class="text-rose-500">*</span></label>
+                    <textarea name="deskripsi" rows="4" required placeholder="Tuliskan instruksi langkah kerja fermentasi secara detail..." class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs focus:ring-2 focus:ring-teal-500 focus:outline-hidden"></textarea>
+                </div>
+
+                <div class="space-y-1">
+                    <label class="block text-xs font-bold text-gray-700">Tips Fermentasi</label>
+                    <textarea name="tips" rows="2" placeholder="Catatan kehati-hatian atau saran praktis..." class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs focus:ring-2 focus:ring-teal-500 focus:outline-hidden"></textarea>
+                </div>
+
+                {{-- Upload Foto (Galeri & Kamera Langsung) --}}
+                <div class="space-y-2 pt-2 border-t border-gray-100">
+                    <label class="block text-xs font-bold text-gray-700">Foto Dokumentasi (Opsional)</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <label class="flex items-center justify-center gap-2 p-3 rounded-xl border-2 border-dashed border-gray-300 hover:border-teal-500 cursor-pointer bg-gray-50 hover:bg-teal-50/50 transition-colors">
+                            <svg class="w-4 h-4 text-teal-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/>
+                            </svg>
+                            <span class="text-xs font-semibold text-gray-700">Pilih dari Galeri</span>
+                            <input type="file" name="foto[]" multiple accept="image/*" class="hidden" onchange="previewFiles(this, 'add-photo-preview')">
+                        </label>
+
+                        <label class="flex items-center justify-center gap-2 p-3 rounded-xl border-2 border-dashed border-teal-300 hover:border-teal-600 cursor-pointer bg-teal-50/60 hover:bg-teal-100/50 transition-colors">
+                            <svg class="w-4 h-4 text-teal-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0zM18.75 10.5h.008v.008h-.008V10.5z"/>
+                            </svg>
+                            <span class="text-xs font-semibold text-teal-900">Jepret Kamera HP</span>
+                            <input type="file" name="foto_kamera[]" accept="image/*" capture="environment" class="hidden" onchange="previewFiles(this, 'add-photo-preview')">
+                        </label>
+                    </div>
+                    <div id="add-photo-preview" class="grid grid-cols-3 sm:grid-cols-4 gap-2 pt-2"></div>
                 </div>
             </div>
 
-            <div class="space-y-1">
-                <label class="block text-xs font-bold text-gray-700">Judul Langkah <span class="text-rose-500">*</span></label>
-                <input type="text" name="judul" required placeholder="Contoh: Pencampuran Kohe & Aktivasi Bakteri" class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs focus:ring-2 focus:ring-teal-500 focus:outline-hidden">
-            </div>
-
-            <div class="space-y-1">
-                <label class="block text-xs font-bold text-gray-700">Deskripsi Lengkap <span class="text-rose-500">*</span></label>
-                <textarea name="deskripsi" rows="4" required placeholder="Tuliskan instruksi langkah kerja fermentasi secara detail..." class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs focus:ring-2 focus:ring-teal-500 focus:outline-hidden"></textarea>
-            </div>
-
-            <div class="space-y-1">
-                <label class="block text-xs font-bold text-gray-700">Tips Fermentasi</label>
-                <textarea name="tips" rows="2" placeholder="Catatan kehati-hatian atau saran praktis..." class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs focus:ring-2 focus:ring-teal-500 focus:outline-hidden"></textarea>
-            </div>
-
-            {{-- Upload Foto (Galeri & Kamera Langsung) --}}
-            <div class="space-y-2 pt-2 border-t border-gray-100">
-                <label class="block text-xs font-bold text-gray-700">Foto Dokumentasi (Opsional)</label>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <label class="flex items-center justify-center gap-2 p-3 rounded-xl border-2 border-dashed border-gray-300 hover:border-teal-500 cursor-pointer bg-gray-50 hover:bg-teal-50/50 transition-colors">
-                        <svg class="w-4 h-4 text-teal-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/>
-                        </svg>
-                        <span class="text-xs font-semibold text-gray-700">Pilih dari Galeri</span>
-                        <input type="file" name="foto[]" multiple accept="image/*" class="hidden" onchange="previewFiles(this, 'add-photo-preview')">
-                    </label>
-
-                    <label class="flex items-center justify-center gap-2 p-3 rounded-xl border-2 border-dashed border-teal-300 hover:border-teal-600 cursor-pointer bg-teal-50/60 hover:bg-teal-100/50 transition-colors">
-                        <svg class="w-4 h-4 text-teal-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/>
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0zM18.75 10.5h.008v.008h-.008V10.5z"/>
-                        </svg>
-                        <span class="text-xs font-semibold text-teal-900">Jepret Kamera HP</span>
-                        <input type="file" name="foto_kamera[]" accept="image/*" capture="environment" class="hidden" onchange="previewFiles(this, 'add-photo-preview')">
-                    </label>
-                </div>
-                <div id="add-photo-preview" class="grid grid-cols-3 sm:grid-cols-4 gap-2 pt-2"></div>
-            </div>
-
-            <div class="pt-4 border-t border-gray-100 flex items-center justify-end gap-2 shrink-0">
-                <button type="button" onclick="closeModal('modal-add-step')" class="px-4 py-2 rounded-xl border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-100 transition-colors">
+            <div class="px-5 sm:px-6 py-3.5 border-t border-gray-100 bg-gray-50/90 flex items-center justify-end gap-2.5 shrink-0 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
+                <button type="button" onclick="closeModal('modal-add-step')" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-100 transition-colors min-h-[44px] flex items-center justify-center">
                     Batal
                 </button>
-                <button type="submit" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition-all shadow-xs">
+                <button type="submit" class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition-all shadow-xs min-h-[44px] flex items-center justify-center">
                     Simpan Langkah
                 </button>
             </div>
@@ -330,84 +333,87 @@
 {{-- ══════════════════════════════════════════════════════════════════════
      MODAL EDIT LANGKAH FERMENTASI
 ══════════════════════════════════════════════════════════════════════ --}}
-<div id="modal-edit-step" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-    <div class="bg-surface w-full max-w-xl rounded-2xl shadow-2xl border border-gray-100 overflow-hidden my-8 max-h-[90vh] flex flex-col">
-        <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between shrink-0 bg-gray-50/50">
+<div id="modal-edit-step" class="fixed inset-0 z-[99995] hidden bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-surface w-full max-w-xl rounded-t-[28px] sm:rounded-2xl shadow-2xl border border-gray-100 overflow-hidden max-h-[90dvh] sm:max-h-[90vh] flex flex-col animate-slide-up sm:animate-scale-up">
+        <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto my-2.5 sm:hidden shrink-0"></div>
+        <div class="px-5 sm:px-6 py-4 border-b border-gray-100 flex items-center justify-between shrink-0 bg-gray-50/50">
             <div>
                 <h3 class="font-extrabold text-base text-gray-900">Edit Langkah Fermentasi Pupuk</h3>
                 <p class="text-xs text-gray-500 mt-0.5">Perbarui isi instruksi, waktu, atau kelola foto dokumentasi.</p>
             </div>
-            <button type="button" onclick="closeModal('modal-edit-step')" class="w-8 h-8 rounded-full hover:bg-gray-200 text-gray-400 hover:text-gray-700 flex items-center justify-center transition-colors">
+            <button type="button" onclick="closeModal('modal-edit-step')" class="w-8 h-8 rounded-full hover:bg-gray-200 text-gray-400 hover:text-gray-700 flex items-center justify-center transition-colors min-h-[44px] min-w-[44px]">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
         </div>
 
-        <form id="form-edit-step" method="POST" enctype="multipart/form-data" class="p-6 space-y-4 overflow-y-auto flex-1">
+        <form id="form-edit-step" method="POST" enctype="multipart/form-data" class="flex-1 flex flex-col min-h-0 overflow-hidden">
             @csrf
             @method('PUT')
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1 overscroll-contain">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="space-y-1">
+                        <label class="block text-xs font-bold text-gray-700">Nomor Langkah <span class="text-rose-500">*</span></label>
+                        <input type="text" id="edit-nomor" name="nomor" required class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs focus:ring-2 focus:ring-teal-500 focus:outline-hidden">
+                    </div>
+                    <div class="sm:col-span-2 space-y-1">
+                        <label class="block text-xs font-bold text-gray-700">Estimasi Waktu</label>
+                        <input type="text" id="edit-waktu" name="waktu" class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs focus:ring-2 focus:ring-teal-500 focus:outline-hidden">
+                    </div>
+                </div>
+
                 <div class="space-y-1">
-                    <label class="block text-xs font-bold text-gray-700">Nomor Langkah <span class="text-rose-500">*</span></label>
-                    <input type="text" id="edit-nomor" name="nomor" required class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs focus:ring-2 focus:ring-teal-500 focus:outline-hidden">
+                    <label class="block text-xs font-bold text-gray-700">Judul Langkah <span class="text-rose-500">*</span></label>
+                    <input type="text" id="edit-judul" name="judul" required class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs focus:ring-2 focus:ring-teal-500 focus:outline-hidden">
                 </div>
-                <div class="sm:col-span-2 space-y-1">
-                    <label class="block text-xs font-bold text-gray-700">Estimasi Waktu</label>
-                    <input type="text" id="edit-waktu" name="waktu" class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs focus:ring-2 focus:ring-teal-500 focus:outline-hidden">
+
+                <div class="space-y-1">
+                    <label class="block text-xs font-bold text-gray-700">Deskripsi Lengkap <span class="text-rose-500">*</span></label>
+                    <textarea id="edit-deskripsi" name="deskripsi" rows="4" required class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs focus:ring-2 focus:ring-teal-500 focus:outline-hidden"></textarea>
+                </div>
+
+                <div class="space-y-1">
+                    <label class="block text-xs font-bold text-gray-700">Tips Fermentasi</label>
+                    <textarea id="edit-tips" name="tips" rows="2" class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs focus:ring-2 focus:ring-teal-500 focus:outline-hidden"></textarea>
+                </div>
+
+                {{-- Foto yang sudah tersimpan --}}
+                <div id="edit-existing-photos-section" class="space-y-2 pt-2 border-t border-gray-100 hidden">
+                    <label class="block text-xs font-bold text-gray-700">Foto Tersimpan (Klik untuk menandai hapus)</label>
+                    <div id="edit-existing-photos-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-2"></div>
+                    <div id="edit-deleted-photos-container"></div>
+                </div>
+
+                {{-- Unggah Foto Baru --}}
+                <div class="space-y-2 pt-2 border-t border-gray-100">
+                    <label class="block text-xs font-bold text-gray-700">Tambah Foto Baru (Opsional)</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <label class="flex items-center justify-center gap-2 p-3 rounded-xl border-2 border-dashed border-gray-300 hover:border-teal-500 cursor-pointer bg-gray-50 hover:bg-teal-50/50 transition-colors">
+                            <svg class="w-4 h-4 text-teal-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/>
+                            </svg>
+                            <span class="text-xs font-semibold text-gray-700">Galeri</span>
+                            <input type="file" name="foto[]" multiple accept="image/*" class="hidden" onchange="previewFiles(this, 'edit-photo-preview')">
+                        </label>
+
+                        <label class="flex items-center justify-center gap-2 p-3 rounded-xl border-2 border-dashed border-teal-300 hover:border-teal-600 cursor-pointer bg-teal-50/60 hover:bg-teal-100/50 transition-colors">
+                            <svg class="w-4 h-4 text-teal-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0zM18.75 10.5h.008v.008h-.008V10.5z"/>
+                            </svg>
+                            <span class="text-xs font-semibold text-teal-900">Kamera HP</span>
+                            <input type="file" name="foto_kamera[]" accept="image/*" capture="environment" class="hidden" onchange="previewFiles(this, 'edit-photo-preview')">
+                        </label>
+                    </div>
+                    <div id="edit-photo-preview" class="grid grid-cols-3 sm:grid-cols-4 gap-2 pt-2"></div>
                 </div>
             </div>
 
-            <div class="space-y-1">
-                <label class="block text-xs font-bold text-gray-700">Judul Langkah <span class="text-rose-500">*</span></label>
-                <input type="text" id="edit-judul" name="judul" required class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs focus:ring-2 focus:ring-teal-500 focus:outline-hidden">
-            </div>
-
-            <div class="space-y-1">
-                <label class="block text-xs font-bold text-gray-700">Deskripsi Lengkap <span class="text-rose-500">*</span></label>
-                <textarea id="edit-deskripsi" name="deskripsi" rows="4" required class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs focus:ring-2 focus:ring-teal-500 focus:outline-hidden"></textarea>
-            </div>
-
-            <div class="space-y-1">
-                <label class="block text-xs font-bold text-gray-700">Tips Fermentasi</label>
-                <textarea id="edit-tips" name="tips" rows="2" class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs focus:ring-2 focus:ring-teal-500 focus:outline-hidden"></textarea>
-            </div>
-
-            {{-- Foto yang sudah tersimpan --}}
-            <div id="edit-existing-photos-section" class="space-y-2 pt-2 border-t border-gray-100 hidden">
-                <label class="block text-xs font-bold text-gray-700">Foto Tersimpan (Klik untuk menandai hapus)</label>
-                <div id="edit-existing-photos-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-2"></div>
-                <div id="edit-deleted-photos-container"></div>
-            </div>
-
-            {{-- Unggah Foto Baru --}}
-            <div class="space-y-2 pt-2 border-t border-gray-100">
-                <label class="block text-xs font-bold text-gray-700">Tambah Foto Baru (Opsional)</label>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <label class="flex items-center justify-center gap-2 p-3 rounded-xl border-2 border-dashed border-gray-300 hover:border-teal-500 cursor-pointer bg-gray-50 hover:bg-teal-50/50 transition-colors">
-                        <svg class="w-4 h-4 text-teal-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/>
-                        </svg>
-                        <span class="text-xs font-semibold text-gray-700">Galeri</span>
-                        <input type="file" name="foto[]" multiple accept="image/*" class="hidden" onchange="previewFiles(this, 'edit-photo-preview')">
-                    </label>
-
-                    <label class="flex items-center justify-center gap-2 p-3 rounded-xl border-2 border-dashed border-teal-300 hover:border-teal-600 cursor-pointer bg-teal-50/60 hover:bg-teal-100/50 transition-colors">
-                        <svg class="w-4 h-4 text-teal-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/>
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0zM18.75 10.5h.008v.008h-.008V10.5z"/>
-                        </svg>
-                        <span class="text-xs font-semibold text-teal-900">Kamera HP</span>
-                        <input type="file" name="foto_kamera[]" accept="image/*" capture="environment" class="hidden" onchange="previewFiles(this, 'edit-photo-preview')">
-                    </label>
-                </div>
-                <div id="edit-photo-preview" class="grid grid-cols-3 sm:grid-cols-4 gap-2 pt-2"></div>
-            </div>
-
-            <div class="pt-4 border-t border-gray-100 flex items-center justify-end gap-2 shrink-0">
-                <button type="button" onclick="closeModal('modal-edit-step')" class="px-4 py-2 rounded-xl border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-100 transition-colors">
+            <div class="px-5 sm:px-6 py-3.5 border-t border-gray-100 bg-gray-50/90 flex items-center justify-end gap-2.5 shrink-0 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
+                <button type="button" onclick="closeModal('modal-edit-step')" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-100 transition-colors min-h-[44px] flex items-center justify-center">
                     Batal
                 </button>
-                <button type="submit" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition-all shadow-xs">
+                <button type="submit" class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition-all shadow-xs min-h-[44px] flex items-center justify-center">
                     Simpan Perubahan
                 </button>
             </div>
@@ -418,28 +424,29 @@
 {{-- ══════════════════════════════════════════════════════════════════════
      MODAL VIEW FOTO STEP
 ══════════════════════════════════════════════════════════════════════ --}}
-<div id="modal-view-step-photos" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-surface w-full max-w-2xl rounded-2xl shadow-2xl border border-gray-100 overflow-hidden max-h-[90vh] flex flex-col">
-        <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between shrink-0 bg-gray-50/60">
+<div id="modal-view-step-photos" class="fixed inset-0 z-[99995] hidden bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-surface w-full max-w-2xl rounded-t-[28px] sm:rounded-2xl shadow-2xl border border-gray-100 overflow-hidden max-h-[90dvh] sm:max-h-[90vh] flex flex-col animate-slide-up sm:animate-scale-up">
+        <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto my-2.5 sm:hidden shrink-0"></div>
+        <div class="px-5 sm:px-6 py-4 border-b border-gray-100 flex items-center justify-between shrink-0 bg-gray-50/60">
             <div>
                 <h3 id="view-photos-title" class="font-extrabold text-base text-gray-900">Foto Dokumentasi Fermentasi</h3>
                 <p id="view-photos-subtitle" class="text-xs text-gray-500 mt-0.5">Daftar foto dokumentasi tersimpan</p>
             </div>
-            <button type="button" onclick="closeModal('modal-view-step-photos')" class="w-8 h-8 rounded-full hover:bg-gray-200 text-gray-400 hover:text-gray-700 flex items-center justify-center transition-colors">
+            <button type="button" onclick="closeModal('modal-view-step-photos')" class="w-8 h-8 rounded-full hover:bg-gray-200 text-gray-400 hover:text-gray-700 flex items-center justify-center transition-colors min-h-[44px] min-w-[44px]">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
         </div>
 
-        <div class="p-6 overflow-y-auto flex-1">
+        <div class="p-5 sm:p-6 overflow-y-auto flex-1 overscroll-contain">
             <div id="view-photos-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
         </div>
 
-        <div class="px-6 py-3.5 border-t border-gray-100 bg-gray-50/50 flex items-center justify-between shrink-0">
-            <button type="button" id="view-photos-add-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition-all shadow-xs">
+        <div class="px-5 sm:px-6 py-3.5 border-t border-gray-100 bg-gray-50/90 flex items-center justify-between gap-2.5 shrink-0 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
+            <button type="button" id="view-photos-add-btn" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition-all shadow-xs min-h-[44px]">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
                 <span>Tambah / Jepret Foto</span>
             </button>
-            <button type="button" onclick="closeModal('modal-view-step-photos')" class="px-4 py-2 rounded-xl border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-100 transition-colors">
+            <button type="button" onclick="closeModal('modal-view-step-photos')" class="px-4 py-2.5 rounded-xl border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-100 transition-colors min-h-[44px] flex items-center justify-center">
                 Tutup
             </button>
         </div>
@@ -449,49 +456,52 @@
 {{-- ══════════════════════════════════════════════════════════════════════
      MODAL QUICK PHOTO UPLOAD (KAMERA & GALERI)
 ══════════════════════════════════════════════════════════════════════ --}}
-<div id="modal-quick-photo" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-surface w-full max-w-md rounded-2xl shadow-2xl border border-gray-100 overflow-hidden flex flex-col">
-        <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between shrink-0 bg-gray-50/50">
+<div id="modal-quick-photo" class="fixed inset-0 z-[99995] hidden bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-surface w-full max-w-md rounded-t-[28px] sm:rounded-2xl shadow-2xl border border-gray-100 overflow-hidden max-h-[90dvh] sm:max-h-[90vh] flex flex-col animate-slide-up sm:animate-scale-up">
+        <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto my-2.5 sm:hidden shrink-0"></div>
+        <div class="px-5 sm:px-6 py-4 border-b border-gray-100 flex items-center justify-between shrink-0 bg-gray-50/50">
             <div>
                 <h3 class="font-extrabold text-base text-gray-900">Unggah Dokumentasi Foto</h3>
                 <p id="quick-photo-subtitle" class="text-xs text-gray-500 mt-0.5">Langkah fermentasi pupuk</p>
             </div>
-            <button type="button" onclick="closeModal('modal-quick-photo')" class="w-8 h-8 rounded-full hover:bg-gray-200 text-gray-400 hover:text-gray-700 flex items-center justify-center transition-colors">
+            <button type="button" onclick="closeModal('modal-quick-photo')" class="w-8 h-8 rounded-full hover:bg-gray-200 text-gray-400 hover:text-gray-700 flex items-center justify-center transition-colors min-h-[44px] min-w-[44px]">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
         </div>
 
-        <form id="form-quick-photo" method="POST" enctype="multipart/form-data" class="p-6 space-y-4">
+        <form id="form-quick-photo" method="POST" enctype="multipart/form-data" class="flex-1 flex flex-col min-h-0 overflow-hidden">
             @csrf
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <label class="flex flex-col items-center justify-center p-4 rounded-xl border-2 border-dashed border-gray-300 hover:border-teal-500 cursor-pointer bg-gray-50 hover:bg-teal-50/50 transition-colors text-center">
-                    <svg class="w-7 h-7 text-teal-600 mb-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/>
-                    </svg>
-                    <span class="text-xs font-bold text-gray-800">Buka Galeri</span>
-                    <span class="text-[10px] text-gray-400">Pilih foto dari penyimpanan</span>
-                    <input type="file" name="foto[]" multiple accept="image/*" class="hidden" onchange="previewFiles(this, 'quick-photo-preview')">
-                </label>
+            <div class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1 overscroll-contain">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <label class="flex flex-col items-center justify-center p-4 rounded-xl border-2 border-dashed border-gray-300 hover:border-teal-500 cursor-pointer bg-gray-50 hover:bg-teal-50/50 transition-colors text-center">
+                        <svg class="w-7 h-7 text-teal-600 mb-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/>
+                        </svg>
+                        <span class="text-xs font-bold text-gray-800">Buka Galeri</span>
+                        <span class="text-[10px] text-gray-400">Pilih foto dari penyimpanan</span>
+                        <input type="file" name="foto[]" multiple accept="image/*" class="hidden" onchange="previewFiles(this, 'quick-photo-preview')">
+                    </label>
 
-                <label class="flex flex-col items-center justify-center p-4 rounded-xl border-2 border-dashed border-teal-300 hover:border-teal-600 cursor-pointer bg-teal-50/60 hover:bg-teal-100/50 transition-colors text-center">
-                    <svg class="w-7 h-7 text-teal-700 mb-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/>
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0zM18.75 10.5h.008v.008h-.008V10.5z"/>
-                    </svg>
-                    <span class="text-xs font-bold text-teal-900">Jepret Kamera</span>
-                    <span class="text-[10px] text-teal-700">Foto langsung pakai kamera HP</span>
-                    <input type="file" name="foto_kamera[]" accept="image/*" capture="environment" class="hidden" onchange="previewFiles(this, 'quick-photo-preview')">
-                </label>
+                    <label class="flex flex-col items-center justify-center p-4 rounded-xl border-2 border-dashed border-teal-300 hover:border-teal-600 cursor-pointer bg-teal-50/60 hover:bg-teal-100/50 transition-colors text-center">
+                        <svg class="w-7 h-7 text-teal-700 mb-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0zM18.75 10.5h.008v.008h-.008V10.5z"/>
+                        </svg>
+                        <span class="text-xs font-bold text-teal-900">Jepret Kamera</span>
+                        <span class="text-[10px] text-teal-700">Foto langsung pakai kamera HP</span>
+                        <input type="file" name="foto_kamera[]" accept="image/*" capture="environment" class="hidden" onchange="previewFiles(this, 'quick-photo-preview')">
+                    </label>
+                </div>
+
+                <div id="quick-photo-preview" class="grid grid-cols-3 gap-2 pt-2"></div>
             </div>
 
-            <div id="quick-photo-preview" class="grid grid-cols-3 gap-2 pt-2"></div>
-
-            <div class="pt-4 border-t border-gray-100 flex items-center justify-end gap-2 shrink-0">
-                <button type="button" onclick="closeModal('modal-quick-photo')" class="px-4 py-2 rounded-xl border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-100 transition-colors">
+            <div class="px-5 sm:px-6 py-3.5 border-t border-gray-100 bg-gray-50/90 flex items-center justify-end gap-2.5 shrink-0 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
+                <button type="button" onclick="closeModal('modal-quick-photo')" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-100 transition-colors min-h-[44px] flex items-center justify-center">
                     Batal
                 </button>
-                <button type="submit" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition-all shadow-xs">
+                <button type="submit" class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition-all shadow-xs min-h-[44px] flex items-center justify-center">
                     Unggah Foto
                 </button>
             </div>
@@ -502,11 +512,11 @@
 {{-- ══════════════════════════════════════════════════════════════════════
      MODAL LIGHTBOX PERBESAR FOTO
 ══════════════════════════════════════════════════════════════════════ --}}
-<div id="lightbox-modal" class="fixed inset-0 z-50 hidden bg-black/90 backdrop-blur-md flex items-center justify-center p-4" onclick="closeLightbox()">
-    <div class="relative max-w-4xl max-h-[90vh] flex flex-col items-center" onclick="event.stopPropagation()">
-        <img id="lightbox-img" src="" alt="Pratinjau Foto" class="max-w-full max-h-[80vh] object-contain rounded-xl shadow-2xl">
+<div id="lightbox-modal" class="fixed inset-0 z-[100000] hidden bg-black/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-4" onclick="closeLightbox()">
+    <div class="relative max-w-4xl max-h-[90dvh] sm:max-h-[90vh] flex flex-col items-center" onclick="event.stopPropagation()">
+        <img id="lightbox-img" src="" alt="Pratinjau Foto" class="max-w-full max-h-[75dvh] sm:max-h-[80vh] object-contain rounded-xl shadow-2xl">
         <p id="lightbox-caption" class="text-white text-xs sm:text-sm mt-3 text-center px-4 font-medium"></p>
-        <button type="button" onclick="closeLightbox()" class="absolute -top-10 right-0 text-white/80 hover:text-white p-2 text-sm font-bold">
+        <button type="button" onclick="closeLightbox()" class="absolute -top-10 right-0 text-white/80 hover:text-white p-2 text-sm font-bold min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer">
             ✕ Tutup
         </button>
     </div>
@@ -526,12 +536,21 @@
 <script>
     function openModal(id) {
         const m = document.getElementById(id);
-        if (m) m.classList.remove('hidden');
+        if (m) {
+            m.classList.remove('hidden');
+            document.body.classList.add('overflow-hidden');
+        }
     }
 
     function closeModal(id) {
         const m = document.getElementById(id);
-        if (m) m.classList.add('hidden');
+        if (m) {
+            m.classList.add('hidden');
+            const openModals = document.querySelectorAll('#modal-add-step:not(.hidden), #modal-edit-step:not(.hidden), #modal-view-step-photos:not(.hidden), #modal-quick-photo:not(.hidden), #lightbox-modal:not(.hidden)');
+            if (openModals.length === 0) {
+                document.body.classList.remove('overflow-hidden');
+            }
+        }
         if (id === 'modal-add-step') clearAllPreviewFiles('add-photo-preview');
         if (id === 'modal-edit-step') clearAllPreviewFiles('edit-photo-preview');
         if (id === 'modal-quick-photo') clearAllPreviewFiles('quick-photo-preview');
@@ -900,10 +919,15 @@
         document.getElementById('lightbox-img').src = url;
         document.getElementById('lightbox-caption').textContent = caption || '';
         document.getElementById('lightbox-modal').classList.remove('hidden');
+        document.body.classList.add('overflow-hidden');
     }
 
     function closeLightbox() {
         document.getElementById('lightbox-modal').classList.add('hidden');
+        const openModals = document.querySelectorAll('#modal-add-step:not(.hidden), #modal-edit-step:not(.hidden), #modal-view-step-photos:not(.hidden), #modal-quick-photo:not(.hidden)');
+        if (openModals.length === 0) {
+            document.body.classList.remove('overflow-hidden');
+        }
     }
 
     function previewFiles(input, containerId) {

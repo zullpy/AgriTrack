@@ -1379,11 +1379,11 @@
 {{-- ══════════════════════════════════════════════════════════════════════════ --}}
 {{-- MODAL 1: CATAT TRANSAKSI BARU (CREATE)                                     --}}
 {{-- ══════════════════════════════════════════════════════════════════════════ --}}
-<div id="modal-create-transaksi" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-y-auto hidden">
-    <div class="bg-surface w-full max-w-lg rounded-2xl shadow-xl border border-gray-200 overflow-hidden my-auto flex flex-col animate-scale-up"
-         style="max-height: calc(100dvh - 32px); max-height: calc(100vh - 32px); height: auto; display: flex; flex-direction: column;">
+<div id="modal-create-transaksi" class="fixed inset-0 z-[99995] bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 hidden">
+    <div class="bg-surface w-full max-w-lg rounded-t-[28px] sm:rounded-2xl shadow-2xl border border-gray-200 overflow-hidden flex flex-col max-h-[90dvh] sm:max-h-[90vh] animate-slide-up sm:animate-scale-up">
+        <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto my-2.5 sm:hidden shrink-0"></div>
         {{-- Modal Header --}}
-        <div class="px-5 py-3.5 border-b border-gray-100 flex items-center justify-between bg-gray-50/70 shrink-0" style="flex-shrink: 0;">
+        <div class="px-5 py-3.5 border-b border-gray-100 flex items-center justify-between bg-gray-50/70 shrink-0">
             <div>
                 <h3 class="text-base font-bold text-gray-900">Catat Transaksi Keuangan</h3>
                 <p class="text-xs text-gray-500 mt-0.5">Input transaksi dengan kategori & sub-kategori operasional tani.</p>
@@ -1396,11 +1396,11 @@
         </div>
 
         {{-- Modal Form --}}
-        <form id="form-create-transaksi" method="POST" action="/keuangan" class="flex flex-col flex-1 min-h-0 overflow-hidden" style="flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden;">
+        <form id="form-create-transaksi" method="POST" action="/keuangan" class="flex flex-col flex-1 min-h-0 overflow-hidden">
             @csrf
 
             {{-- Scrollable Form Body --}}
-            <div class="p-5 space-y-4 overflow-y-auto flex-1 min-h-0" style="flex: 1 1 auto; min-height: 0; overflow-y: auto;">
+            <div class="p-5 space-y-4 overflow-y-auto flex-1 min-h-0 overscroll-contain">
 
             {{-- 1. Pilihan Tipe: Pemasukan / Pengeluaran --}}
             <div>
@@ -1610,14 +1610,14 @@
             </div>
 
             {{-- Modal Buttons (Tetap di bawah / Fixed) --}}
-            <div class="flex items-center justify-end gap-2 px-5 py-3 border-t border-gray-100 bg-gray-50/90 shrink-0" style="flex-shrink: 0;">
+            <div class="flex items-center justify-end gap-2.5 px-5 py-3.5 border-t border-gray-100 bg-gray-50/95 shrink-0 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
                 <button type="button"
                         onclick="closeModal('modal-create-transaksi')"
-                        class="px-4 py-2.5 rounded-xl border border-gray-200 text-xs font-semibold text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer">
+                        class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-gray-200 text-xs font-semibold text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer min-h-[44px] flex items-center justify-center">
                     Batal
                 </button>
                 <button type="submit"
-                        class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs hover:shadow transition-all cursor-pointer">
+                        class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs hover:shadow transition-all cursor-pointer min-h-[44px] flex items-center justify-center">
                     Simpan Transaksi
                 </button>
             </div>
@@ -1628,11 +1628,11 @@
 {{-- ══════════════════════════════════════════════════════════════════════════ --}}
 {{-- MODAL 2: EDIT TRANSAKSI                                                    --}}
 {{-- ══════════════════════════════════════════════════════════════════════════ --}}
-<div id="modal-edit-transaksi" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-y-auto hidden">
-    <div class="bg-surface w-full max-w-lg rounded-2xl shadow-xl border border-gray-200 overflow-hidden my-auto flex flex-col animate-scale-up"
-         style="max-height: calc(100dvh - 32px); max-height: calc(100vh - 32px); height: auto; display: flex; flex-direction: column;">
+<div id="modal-edit-transaksi" class="fixed inset-0 z-[99995] bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 hidden">
+    <div class="bg-surface w-full max-w-lg rounded-t-[28px] sm:rounded-2xl shadow-2xl border border-gray-200 overflow-hidden flex flex-col max-h-[90dvh] sm:max-h-[90vh] animate-slide-up sm:animate-scale-up">
+        <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto my-2.5 sm:hidden shrink-0"></div>
         {{-- Modal Header --}}
-        <div class="px-5 py-3.5 border-b border-gray-100 flex items-center justify-between bg-gray-50/70 shrink-0" style="flex-shrink: 0;">
+        <div class="px-5 py-3.5 border-b border-gray-100 flex items-center justify-between bg-gray-50/70 shrink-0">
             <div>
                 <h3 class="text-base font-bold text-gray-900">Edit Transaksi Keuangan</h3>
                 <p class="text-xs text-gray-500 mt-0.5">Perbarui rincian transaksi, kategori, atau sub-kategori.</p>
@@ -1645,12 +1645,12 @@
         </div>
 
         {{-- Modal Form --}}
-        <form id="form-edit-transaksi" method="POST" action="" class="flex flex-col flex-1 min-h-0 overflow-hidden" style="flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden;">
+        <form id="form-edit-transaksi" method="POST" action="" class="flex flex-col flex-1 min-h-0 overflow-hidden">
             @csrf
             @method('PUT')
 
             {{-- Scrollable Form Body --}}
-            <div class="p-5 space-y-4 overflow-y-auto flex-1 min-h-0" style="flex: 1 1 auto; min-height: 0; overflow-y: auto;">
+            <div class="p-5 space-y-4 overflow-y-auto flex-1 min-h-0 overscroll-contain">
 
             {{-- 1. Pilihan Tipe --}}
             <div>
@@ -1861,14 +1861,14 @@
             </div>
 
             {{-- Modal Buttons (Tetap di bawah / Fixed) --}}
-            <div class="flex items-center justify-end gap-2 px-5 py-3 border-t border-gray-100 bg-gray-50/90 shrink-0" style="flex-shrink: 0;">
+            <div class="flex items-center justify-end gap-2.5 px-5 py-3.5 border-t border-gray-100 bg-gray-50/95 shrink-0 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
                 <button type="button"
                         onclick="closeModal('modal-edit-transaksi')"
-                        class="px-4 py-2.5 rounded-xl border border-gray-200 text-xs font-semibold text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer">
+                        class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-gray-200 text-xs font-semibold text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer min-h-[44px] flex items-center justify-center">
                     Batal
                 </button>
                 <button type="submit"
-                        class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs hover:shadow transition-all cursor-pointer">
+                        class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs hover:shadow transition-all cursor-pointer min-h-[44px] flex items-center justify-center">
                     Simpan Perubahan
                 </button>
             </div>
@@ -1879,11 +1879,11 @@
 {{-- ══════════════════════════════════════════════════════════════════════════ --}}
 {{-- MODAL 3: KELOLA KATEGORI & SUB-KATEGORI                                     --}}
 {{-- ══════════════════════════════════════════════════════════════════════════ --}}
-<div id="modal-manage-kategori" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-y-auto hidden">
-    <div class="bg-surface w-full max-w-2xl rounded-2xl shadow-2xl border border-gray-200 overflow-hidden flex flex-col my-auto animate-scale-up"
-         style="max-height: calc(100dvh - 32px); max-height: calc(100vh - 32px); height: auto; display: flex; flex-direction: column;">
+<div id="modal-manage-kategori" class="fixed inset-0 z-[99995] bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 hidden">
+    <div class="bg-surface w-full max-w-2xl rounded-t-[28px] sm:rounded-2xl shadow-2xl border border-gray-200 overflow-hidden flex flex-col max-h-[90dvh] sm:max-h-[90vh] animate-slide-up sm:animate-scale-up">
+        <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto my-2.5 sm:hidden shrink-0"></div>
         {{-- Header (Tetap di atas / Fixed) --}}
-        <div class="px-5 py-3.5 border-b border-gray-200 flex items-center justify-between bg-gray-50/95 shrink-0" style="flex-shrink: 0;">
+        <div class="px-5 py-3.5 border-b border-gray-200 flex items-center justify-between bg-gray-50/95 shrink-0">
             <div>
                 <h3 class="text-base font-bold text-gray-900">Kelola Kategori & Sub-Kategori</h3>
                 <p class="text-xs text-gray-500 mt-0.5">Tambah atau perbarui struktur kategori pengeluaran dan pemasukan.</p>
@@ -1896,7 +1896,7 @@
         </div>
 
         {{-- Body: Form Tambah Kategori Baru & List Kategori (Scrollable dengan min-h-0) --}}
-        <div class="p-4 sm:p-5 overflow-y-auto flex-1 min-h-0 space-y-4 sm:space-y-5" style="flex: 1 1 auto; min-height: 0; overflow-y: auto;">
+        <div class="p-4 sm:p-5 overflow-y-auto flex-1 min-h-0 space-y-4 sm:space-y-5 overscroll-contain">
 
             {{-- Form Tambah Kategori / Sub-Kategori Baru --}}
             <div class="p-4 rounded-xl border border-emerald-200 bg-emerald-50/40 space-y-3">
@@ -2072,8 +2072,8 @@
         </div>
 
         {{-- Footer (Tetap di bawah / Fixed) --}}
-        <div class="px-5 py-3 border-t border-gray-200 bg-gray-50 flex items-center justify-end shrink-0" style="flex-shrink: 0;">
-            <button type="button" onclick="closeModal('modal-manage-kategori')" class="px-4 py-2 rounded-xl bg-gray-200 hover:bg-gray-300 text-gray-800 text-xs font-semibold cursor-pointer">
+        <div class="px-5 py-3.5 border-t border-gray-200 bg-gray-50 flex items-center justify-end shrink-0 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
+            <button type="button" onclick="closeModal('modal-manage-kategori')" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-gray-200 hover:bg-gray-300 text-gray-800 text-xs font-semibold cursor-pointer min-h-[44px] flex items-center justify-center">
                 Selesai
             </button>
         </div>
@@ -2083,23 +2083,23 @@
 {{-- ══════════════════════════════════════════════════════════════════════════ --}}
 {{-- MODAL 4: PREVIEW BUKTI / NOTA                                              --}}
 {{-- ══════════════════════════════════════════════════════════════════════════ --}}
-<div id="modal-preview-nota" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4 hidden">
-    <div class="relative bg-surface rounded-2xl max-w-xl w-full overflow-hidden shadow-2xl border border-gray-200">
-        <div class="p-4 border-b border-gray-200 flex items-center justify-between">
+<div id="modal-preview-nota" class="fixed inset-0 z-[99995] bg-black/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 hidden">
+    <div class="relative bg-surface rounded-2xl max-w-xl w-full overflow-hidden shadow-2xl border border-gray-200 max-h-[90dvh] sm:max-h-[90vh] flex flex-col animate-scale-up">
+        <div class="p-4 border-b border-gray-200 flex items-center justify-between shrink-0">
             <h3 id="preview-nota-title" class="text-sm font-bold text-gray-900 truncate">Bukti Nota Transaksi</h3>
-            <button type="button" onclick="closeModal('modal-preview-nota')" class="p-1 rounded-lg text-gray-400 hover:text-gray-700">
+            <button type="button" onclick="closeModal('modal-preview-nota')" class="p-2 rounded-lg text-gray-400 hover:text-gray-700 min-h-[44px] min-w-[44px] flex items-center justify-center">
                 <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
         </div>
-        <div class="p-4 flex items-center justify-center bg-gray-900/5 max-h-[70vh] overflow-auto">
-            <img id="preview-nota-img" src="" alt="Bukti Nota" class="max-h-[65vh] max-w-full rounded-lg object-contain shadow-xs">
+        <div class="p-4 flex items-center justify-center bg-gray-900/5 flex-1 min-h-0 overflow-auto">
+            <img id="preview-nota-img" src="" alt="Bukti Nota" class="max-h-[60dvh] max-w-full rounded-lg object-contain shadow-xs">
         </div>
-        <div class="p-3 border-t border-gray-200 flex items-center justify-between">
-            <a id="preview-nota-link" href="" target="_blank" class="text-xs font-bold text-blue-600 hover:underline inline-flex items-center gap-1">
+        <div class="p-3.5 border-t border-gray-200 flex items-center justify-between shrink-0 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
+            <a id="preview-nota-link" href="" target="_blank" class="text-xs font-bold text-blue-600 hover:underline inline-flex items-center gap-1 min-h-[44px] py-2">
                 Buka di Tab Baru
                 <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
             </a>
-            <button type="button" onclick="closeModal('modal-preview-nota')" class="px-3.5 py-1.5 rounded-lg bg-gray-100 text-gray-700 text-xs font-semibold hover:bg-gray-200">
+            <button type="button" onclick="closeModal('modal-preview-nota')" class="px-4 py-2.5 rounded-xl bg-gray-100 text-gray-700 text-xs font-semibold hover:bg-gray-200 min-h-[44px] flex items-center justify-center">
                 Tutup
             </button>
         </div>

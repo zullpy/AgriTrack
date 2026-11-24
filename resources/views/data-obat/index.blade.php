@@ -808,25 +808,26 @@
     {{-- ══════════════════════════════════════════════════════════════════ --}}
     {{-- ── MODAL DETAIL LENGKAP OBAT PERTANIAN ── --}}
     {{-- ══════════════════════════════════════════════════════════════════ --}}
-    <div id="medicine-detail-modal" 
-         class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs items-center justify-center p-4 transition-opacity duration-200"
+    <div id="medicine-detail-modal"
+         class="fixed inset-0 z-[99995] hidden bg-black/60 backdrop-blur-xs items-end sm:items-center justify-center p-0 sm:p-4 transition-opacity duration-200"
          onclick="if(event.target === this) closeMedicineDetail()">
-        <div class="bg-surface rounded-2xl border border-gray-200 shadow-2xl max-w-xl w-full overflow-hidden animate-slide-up"
+        <div class="bg-surface rounded-t-[28px] sm:rounded-2xl border border-gray-200 shadow-2xl max-w-xl w-full max-h-[90dvh] sm:max-h-[90vh] flex flex-col overflow-hidden animate-slide-up sm:animate-scale-up"
              onclick="event.stopPropagation()">
-            <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50/70">
+            <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto my-2.5 sm:hidden shrink-0"></div>
+            <div class="px-5 sm:px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50/70 shrink-0">
                 <div class="flex items-center gap-2">
                     <span class="w-2.5 h-2.5 rounded-full bg-primary"></span>
                     <h3 class="text-base font-bold text-gray-900">Detail Lengkap Obat Pertanian</h3>
                 </div>
-                <button type="button" 
+                <button type="button"
                         onclick="closeMedicineDetail()"
-                        class="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors">
+                        class="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center">
                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
                     </svg>
                 </button>
             </div>
-            <div class="p-6 space-y-4 max-h-[82vh] overflow-y-auto">
+            <div class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1 overscroll-contain">
                 {{-- Foto / Nota Preview Gallery --}}
                 <div id="modal-foto-container" class="hidden space-y-2">
                     <div class="rounded-xl overflow-hidden border border-gray-200 bg-gray-900/5 relative group">
@@ -911,16 +912,16 @@
                     <p id="modal-keterangan" class="text-xs text-gray-700 leading-relaxed break-words"></p>
                 </div>
             </div>
-            <div class="px-6 py-3.5 bg-gray-50/70 border-t border-gray-100 flex items-center justify-between gap-2">
+            <div class="px-5 sm:px-6 py-3.5 bg-gray-50/90 border-t border-gray-100 flex items-center justify-between gap-2.5 shrink-0 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
                 <button type="button"
                         onclick="closeMedicineDetail()"
-                        class="px-4 py-2 rounded-xl border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-100 transition-colors">
+                        class="px-4 py-2.5 rounded-xl border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-100 transition-colors min-h-[44px] flex items-center justify-center">
                     Tutup
                 </button>
                 <div class="flex items-center gap-2">
-                    <a id="modal-edit-link" 
-                       href="#" 
-                       class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary-dark transition-all shadow-sm">
+                    <a id="modal-edit-link"
+                       href="#"
+                       class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary-dark transition-all shadow-sm min-h-[44px]">
                         <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 015.25 6H10"/>
                         </svg>
@@ -934,21 +935,22 @@
     {{-- ══════════════════════════════════════════════════════════════════ --}}
     {{-- ── MODAL KELOLA KATEGORI OBAT PERTANIAN ── --}}
     {{-- ══════════════════════════════════════════════════════════════════ --}}
-    <div id="category-management-modal" 
-         class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs items-center justify-center p-3 sm:p-4 transition-opacity duration-200"
+    <div id="category-management-modal"
+         class="fixed inset-0 z-[99995] hidden bg-black/60 backdrop-blur-xs items-end sm:items-center justify-center p-0 sm:p-4 transition-opacity duration-200"
          onclick="if(event.target === this) closeCategoryManagementModal()">
-        <div class="bg-surface rounded-2xl border border-gray-200 shadow-2xl max-w-xl w-full max-h-[90vh] flex flex-col overflow-hidden animate-slide-up"
+        <div class="bg-surface rounded-t-[28px] sm:rounded-2xl border border-gray-200 shadow-2xl max-w-xl w-full max-h-[90dvh] sm:max-h-[90vh] flex flex-col overflow-hidden animate-slide-up sm:animate-scale-up"
              onclick="event.stopPropagation()">
-            
+            <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto my-2.5 sm:hidden shrink-0"></div>
+
             {{-- Header Modal --}}
-            <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50/80 shrink-0">
+            <div class="px-5 sm:px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50/80 shrink-0">
                 <div class="flex items-center gap-2">
                     <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
                     <h3 class="text-base font-bold text-gray-900">Kelola Kategori Obat</h3>
                 </div>
-                <button type="button" 
+                <button type="button"
                         onclick="closeCategoryManagementModal()"
-                        class="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer">
+                        class="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center">
                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
                     </svg>
@@ -956,7 +958,7 @@
             </div>
 
             {{-- Body Modal --}}
-            <div class="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1 min-h-0">
+            <div class="p-5 sm:p-6 overflow-y-auto space-y-4 flex-1 overscroll-contain min-h-0 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
                 
                 {{-- Form Tambah / Edit Kategori --}}
                 <div class="p-4 rounded-xl border border-emerald-200/90 bg-emerald-50/50 space-y-3">
@@ -1571,6 +1573,7 @@ function openCategoryManagementModal() {
     if (!modal) return;
     modal.classList.remove('hidden');
     modal.classList.add('flex');
+    document.body.classList.add('overflow-hidden');
     loadCategoriesList();
 }
 
@@ -1579,6 +1582,10 @@ function closeCategoryManagementModal() {
     if (!modal) return;
     modal.classList.add('hidden');
     modal.classList.remove('flex');
+    const openModals = document.querySelectorAll('#medicine-detail-modal.flex, #category-management-modal.flex');
+    if (openModals.length === 0) {
+        document.body.classList.remove('overflow-hidden');
+    }
     resetCategoryForm();
 }
 

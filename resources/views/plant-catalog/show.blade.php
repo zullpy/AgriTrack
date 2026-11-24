@@ -724,9 +724,12 @@
 </div>
 
 {{-- ── MODAL EDIT / TAMBAH LANGKAH PER NOMOR (SEMAI / PENANAMAN / PEMELIHARAAN) ── --}}
-<div id="modalEditStep" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-    <div class="bg-white rounded-2xl max-w-lg w-full border border-gray-200 shadow-2xl overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-150">
-        <div id="modalEditStepHeader" class="px-5 py-4 bg-emerald-50/80 border-b border-emerald-200/80 flex items-center justify-between">
+<div id="modalEditStep" class="fixed inset-0 z-[99995] hidden bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 transition-opacity duration-200" onclick="if(event.target === this) closeModalEditStep()">
+    <div class="bg-white rounded-t-[28px] sm:rounded-2xl max-w-lg w-full border border-gray-200 shadow-2xl overflow-hidden max-h-[90dvh] sm:max-h-[90vh] flex flex-col animate-in fade-in zoom-in-95 duration-150" onclick="event.stopPropagation()">
+        <!-- Mobile drag indicator -->
+        <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto my-2.5 sm:hidden shrink-0"></div>
+
+        <div id="modalEditStepHeader" class="px-5 py-4 bg-emerald-50/80 border-b border-emerald-200/80 flex items-center justify-between shrink-0">
             <div class="flex items-center gap-2.5">
                 <div id="modalEditStepIcon" class="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -745,74 +748,76 @@
             </button>
         </div>
 
-        <form id="formEditStep" class="p-5 space-y-4">
+        <form id="formEditStep" class="flex-1 flex flex-col min-h-0 overflow-hidden">
             @csrf
             <input type="hidden" name="stage" id="stepFormStage" value="semai">
             <input type="hidden" name="step_index" id="stepFormIndex" value="">
 
-            <div class="grid grid-cols-3 gap-3">
-                {{-- Nomor Langkah --}}
-                <div class="col-span-1">
-                    <label for="stepFormNomor" class="block text-xs font-bold text-gray-700 mb-1">
-                        Nomor <span class="text-rose-600">*</span>
-                    </label>
-                    <input type="number"
-                           name="nomor"
-                           id="stepFormNomor"
-                           required
-                           min="1"
-                           class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs sm:text-sm text-gray-900 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all shadow-2xs">
+            <div class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1 overscroll-contain">
+                <div class="grid grid-cols-3 gap-3">
+                    {{-- Nomor Langkah --}}
+                    <div class="col-span-1">
+                        <label for="stepFormNomor" class="block text-xs font-bold text-gray-700 mb-1">
+                            Nomor <span class="text-rose-600">*</span>
+                        </label>
+                        <input type="number"
+                               name="nomor"
+                               id="stepFormNomor"
+                               required
+                               min="1"
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs sm:text-sm text-gray-900 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all shadow-2xs">
+                    </div>
+
+                    {{-- Waktu / Periode --}}
+                    <div class="col-span-2">
+                        <label for="stepFormWaktu" class="block text-xs font-bold text-gray-700 mb-1">
+                            Waktu / Periode (Opsional)
+                        </label>
+                        <input type="text"
+                               name="waktu"
+                               id="stepFormWaktu"
+                               placeholder="Contoh: 1-3 HSS, Pagi Hari"
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs sm:text-sm text-gray-900 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all shadow-2xs">
+                    </div>
                 </div>
 
-                {{-- Waktu / Periode --}}
-                <div class="col-span-2">
-                    <label for="stepFormWaktu" class="block text-xs font-bold text-gray-700 mb-1">
-                        Waktu / Periode (Opsional)
+                {{-- Judul Langkah --}}
+                <div>
+                    <label for="stepFormJudul" class="block text-xs font-bold text-gray-700 mb-1">
+                        Judul Langkah <span class="text-rose-600">*</span>
                     </label>
                     <input type="text"
-                           name="waktu"
-                           id="stepFormWaktu"
-                           placeholder="Contoh: 1-3 HSS, Pagi Hari"
+                           name="judul"
+                           id="stepFormJudul"
+                           required
+                           placeholder="Contoh: Rendam Benih dengan Air Hangat"
                            class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs sm:text-sm text-gray-900 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all shadow-2xs">
                 </div>
-            </div>
 
-            {{-- Judul Langkah --}}
-            <div>
-                <label for="stepFormJudul" class="block text-xs font-bold text-gray-700 mb-1">
-                    Judul Langkah <span class="text-rose-600">*</span>
-                </label>
-                <input type="text"
-                       name="judul"
-                       id="stepFormJudul"
-                       required
-                       placeholder="Contoh: Rendam Benih dengan Air Hangat"
-                       class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs sm:text-sm text-gray-900 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all shadow-2xs">
-            </div>
-
-            {{-- Deskripsi / SOP Penanganan --}}
-            <div>
-                <label for="stepFormDeskripsi" class="block text-xs font-bold text-gray-700 mb-1">
-                    Deskripsi / SOP Langkah <span class="text-rose-600">*</span>
-                </label>
-                <textarea name="deskripsi"
-                          id="stepFormDeskripsi"
-                          rows="4"
-                          required
-                          placeholder="Jelaskan instruksi teknis langkah ini secara rinci..."
-                          class="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-xs sm:text-sm text-gray-900 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all shadow-2xs leading-relaxed"></textarea>
+                {{-- Deskripsi / SOP Penanganan --}}
+                <div>
+                    <label for="stepFormDeskripsi" class="block text-xs font-bold text-gray-700 mb-1">
+                        Deskripsi / SOP Langkah <span class="text-rose-600">*</span>
+                    </label>
+                    <textarea name="deskripsi"
+                              id="stepFormDeskripsi"
+                              rows="4"
+                              required
+                              placeholder="Jelaskan instruksi teknis langkah ini secara rinci..."
+                              class="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-xs sm:text-sm text-gray-900 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all shadow-2xs leading-relaxed"></textarea>
+                </div>
             </div>
 
             {{-- Actions --}}
-            <div class="pt-3 border-t border-gray-100 flex items-center justify-end gap-2">
+            <div class="px-5 sm:px-6 py-3.5 border-t border-gray-100 bg-gray-50/90 flex items-center justify-end gap-2.5 shrink-0 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
                 <button type="button"
                         onclick="closeModalEditStep()"
-                        class="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold transition-colors cursor-pointer">
+                        class="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs sm:text-sm font-semibold transition-colors cursor-pointer flex items-center justify-center">
                     Batal
                 </button>
                 <button type="submit"
                         id="btnSubmitStep"
-                        class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-all cursor-pointer">
+                        class="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-xs transition-all cursor-pointer flex items-center justify-center">
                     Simpan Langkah
                 </button>
             </div>
@@ -821,9 +826,12 @@
 </div>
 
 {{-- ── MODAL EDIT / TAMBAH TIPS PENTING PER KARTU ── --}}
-<div id="modalEditTip" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-    <div class="bg-white rounded-2xl max-w-lg w-full border border-gray-200 shadow-2xl overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-150">
-        <div class="px-5 py-4 bg-amber-50/80 border-b border-amber-200/80 flex items-center justify-between">
+<div id="modalEditTip" class="fixed inset-0 z-[99995] hidden bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 transition-opacity duration-200" onclick="if(event.target === this) closeModalEditTip()">
+    <div class="bg-white rounded-t-[28px] sm:rounded-2xl max-w-lg w-full border border-gray-200 shadow-2xl overflow-hidden max-h-[90dvh] sm:max-h-[90vh] flex flex-col animate-in fade-in zoom-in-95 duration-150" onclick="event.stopPropagation()">
+        <!-- Mobile drag indicator -->
+        <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto my-2.5 sm:hidden shrink-0"></div>
+
+        <div class="px-5 py-4 bg-amber-50/80 border-b border-amber-200/80 flex items-center justify-between shrink-0">
             <div class="flex items-center gap-2.5">
                 <div class="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -842,69 +850,71 @@
             </button>
         </div>
 
-        <form id="formEditTip" class="p-5 space-y-4">
+        <form id="formEditTip" class="flex-1 flex flex-col min-h-0 overflow-hidden">
             @csrf
             <input type="hidden" name="tip_index" id="tipFormIndex" value="">
 
-            {{-- Judul Tips --}}
-            <div>
-                <label for="tipFormTitle" class="block text-xs font-bold text-gray-700 mb-1">
-                    Judul Tips / Pantangan <span class="text-rose-600">*</span>
-                </label>
-                <input type="text"
-                       name="title"
-                       id="tipFormTitle"
-                       required
-                       placeholder="Contoh: Jangan Menyiram di Siang Terik"
-                       class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs sm:text-sm text-gray-900 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-all shadow-2xs">
-            </div>
+            <div class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1 overscroll-contain">
+                {{-- Judul Tips --}}
+                <div>
+                    <label for="tipFormTitle" class="block text-xs font-bold text-gray-700 mb-1">
+                        Judul Tips / Pantangan <span class="text-rose-600">*</span>
+                    </label>
+                    <input type="text"
+                           name="title"
+                           id="tipFormTitle"
+                           required
+                           placeholder="Contoh: Jangan Menyiram di Siang Terik"
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs sm:text-sm text-gray-900 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-all shadow-2xs">
+                </div>
 
-            {{-- Subtitle / Label Tambahan --}}
-            <div>
-                <label for="tipFormSubtitle" class="block text-xs font-bold text-gray-700 mb-1">
-                    Subtitle / Keterangan Singkat (Opsional)
-                </label>
-                <input type="text"
-                       name="subtitle"
-                       id="tipFormSubtitle"
-                       placeholder="Contoh: Khusus pencegahan jamur & busuk akar"
-                       class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs sm:text-sm text-gray-900 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-all shadow-2xs">
-            </div>
+                {{-- Subtitle / Label Tambahan --}}
+                <div>
+                    <label for="tipFormSubtitle" class="block text-xs font-bold text-gray-700 mb-1">
+                        Subtitle / Keterangan Singkat (Opsional)
+                    </label>
+                    <input type="text"
+                           name="subtitle"
+                           id="tipFormSubtitle"
+                           placeholder="Contoh: Khusus pencegahan jamur & busuk akar"
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs sm:text-sm text-gray-900 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-all shadow-2xs">
+                </div>
 
-            {{-- Isi Tips --}}
-            <div>
-                <label for="tipFormContent" class="block text-xs font-bold text-gray-700 mb-1">
-                    Isi Rincian Tips / Pantangan <span class="text-rose-600">*</span>
-                </label>
-                <textarea name="content"
-                          id="tipFormContent"
-                          rows="4"
-                          required
-                          placeholder="Jelaskan tips, pantangan, dan SOP penting..."
-                          class="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-xs sm:text-sm text-gray-900 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-all shadow-2xs leading-relaxed"></textarea>
+                {{-- Isi Tips --}}
+                <div>
+                    <label for="tipFormContent" class="block text-xs font-bold text-gray-700 mb-1">
+                        Isi Rincian Tips / Pantangan <span class="text-rose-600">*</span>
+                    </label>
+                    <textarea name="content"
+                              id="tipFormContent"
+                              rows="4"
+                              required
+                              placeholder="Jelaskan tips, pantangan, dan SOP penting..."
+                              class="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-xs sm:text-sm text-gray-900 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-all shadow-2xs leading-relaxed"></textarea>
+                </div>
             </div>
 
             {{-- Actions --}}
-            <div class="pt-3 border-t border-gray-100 flex items-center justify-end gap-2">
+            <div class="px-5 sm:px-6 py-3.5 border-t border-gray-100 bg-gray-50/90 flex items-center justify-end gap-2.5 shrink-0 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
                 <button type="button"
                         onclick="closeModalEditTip()"
-                        class="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold transition-colors cursor-pointer">
+                        class="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs sm:text-sm font-semibold transition-colors cursor-pointer flex items-center justify-center">
                     Batal
                 </button>
                 <button type="submit"
                         id="btnSubmitTip"
-                        class="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-xs transition-all cursor-pointer">
+                        class="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-bold shadow-xs transition-all cursor-pointer flex items-center justify-center">
                     Simpan Tips
                 </button>
             </div>
         </form>
-    </div>
-</div>
-
 {{-- ── MODAL TAMBAH PROBLEM & SOLUSI HAMA ── --}}
-<div id="modalAddHama" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-    <div class="bg-white rounded-2xl max-w-lg w-full border border-gray-200 shadow-2xl overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-150">
-        <div class="px-5 py-4 bg-rose-50/80 border-b border-rose-200/80 flex items-center justify-between">
+<div id="modalAddHama" class="fixed inset-0 z-[99995] hidden bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 transition-opacity duration-200" onclick="if(event.target === this) closeModalAddHama()">
+    <div class="bg-white rounded-t-[28px] sm:rounded-2xl max-w-lg w-full border border-gray-200 shadow-2xl overflow-hidden max-h-[90dvh] sm:max-h-[90vh] flex flex-col animate-in fade-in zoom-in-95 duration-150" onclick="event.stopPropagation()">
+        <!-- Mobile drag indicator -->
+        <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto my-2.5 sm:hidden shrink-0"></div>
+
+        <div class="px-5 py-4 bg-rose-50/80 border-b border-rose-200/80 flex items-center justify-between shrink-0">
             <div class="flex items-center gap-2.5">
                 <div class="w-8 h-8 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -923,120 +933,122 @@
             </button>
         </div>
 
-        <form id="formAddHama" action="{{ route('tanaman-katalog.hama.store', $catalog) }}" method="POST" enctype="multipart/form-data" class="p-5 space-y-4">
+        <form id="formAddHama" action="{{ route('tanaman-katalog.hama.store', $catalog) }}" method="POST" enctype="multipart/form-data" class="flex-1 flex flex-col min-h-0 overflow-hidden">
             @csrf
 
-            {{-- Judul Hama / Penyakit --}}
-            <div>
-                <label for="addHamaJudul" class="block text-xs font-bold text-gray-700 mb-1">
-                    Judul Problem / Hama <span class="text-rose-600">*</span>
-                </label>
-                <input type="text"
-                       name="judul"
-                       id="addHamaJudul"
-                       required
-                       placeholder="Contoh: Kutu Kebul (Bemisia tabaci) &amp; Thrips"
-                       class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs sm:text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-rose-500 focus:ring-1 focus:ring-rose-500 transition-all shadow-2xs">
-            </div>
-
-            {{-- Kategori --}}
-            <div>
-                <label for="addHamaKategori" class="block text-xs font-bold text-gray-700 mb-1">
-                    Kategori
-                </label>
-                <select name="kategori"
-                        id="addHamaKategori"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs sm:text-sm text-gray-900 bg-white focus:outline-none focus:border-rose-500 focus:ring-1 focus:ring-rose-500 transition-all shadow-2xs">
-                    <option value="Hama Utama">Hama Utama</option>
-                    <option value="Penyakit Utama">Penyakit Utama</option>
-                    <option value="Fisiologis &amp; Cuaca">Fisiologis &amp; Cuaca</option>
-                    <option value="Gulma &amp; Lainnya">Gulma &amp; Lainnya</option>
-                </select>
-            </div>
-
-            {{-- Gejala Serangan --}}
-            <div>
-                <label for="addHamaGejala" class="block text-xs font-bold text-amber-900 mb-1 flex items-center gap-1.5">
-                    <svg class="w-3.5 h-3.5 text-amber-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
-                    </svg>
-                    <span>Gejala Serangan <span class="text-rose-600">*</span></span>
-                </label>
-                <textarea name="gejala"
-                          id="addHamaGejala"
-                          rows="3"
-                          required
-                          placeholder="Deskripsikan tanda/gejala pada daun, batang, atau buah. Contoh: Daun melengkung ke bawah, keriting kaku, muncul jelaga hitam..."
-                          class="w-full px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50/30 text-xs sm:text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-all shadow-2xs leading-relaxed"></textarea>
-            </div>
-
-            {{-- Solusi & Pengendalian --}}
-            <div>
-                <label for="addHamaSolusi" class="block text-xs font-bold text-emerald-900 mb-1 flex items-center gap-1.5">
-                    <svg class="w-3.5 h-3.5 text-emerald-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                    </svg>
-                    <span>Solusi &amp; Pengendalian <span class="text-rose-600">*</span></span>
-                </label>
-                <textarea name="solusi"
-                          id="addHamaSolusi"
-                          rows="3"
-                          required
-                          placeholder="SOP penanganan teknis / obat / fungisida / insektisida. Contoh: Semprot Abamektin 0.5 ml/L di sore hari diselingi Imidakloprid..."
-                          class="w-full px-3.5 py-2 rounded-xl border border-emerald-300 bg-emerald-50/30 text-xs sm:text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all shadow-2xs leading-relaxed"></textarea>
-            </div>
-
-            {{-- Upload Foto Dokumentasi --}}
-            <div>
-                <label class="block text-xs font-bold text-gray-700 mb-1.5 flex items-center justify-between">
-                    <span>Foto Dokumentasi (Opsional)</span>
-                    <span class="text-[10px] text-gray-400 font-normal">Bisa langsung kamera HP &amp; galeri</span>
-                </label>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {{-- Kamera HP --}}
-                    <label class="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-dashed border-rose-300 hover:border-rose-500 bg-rose-50/40 hover:bg-rose-50 text-rose-800 text-xs font-bold cursor-pointer transition-all">
-                        <svg class="w-4 h-4 text-rose-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/>
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z"/>
-                        </svg>
-                        <span>Foto dari Kamera HP</span>
-                        <input type="file"
-                               name="foto_kamera[]"
-                               accept="image/*"
-                               capture="environment"
-                               multiple
-                               class="hidden"
-                               onchange="handleImagePreview(this, 'addHamaPreviewGrid')">
+            <div class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1 overscroll-contain">
+                {{-- Judul Hama / Penyakit --}}
+                <div>
+                    <label for="addHamaJudul" class="block text-xs font-bold text-gray-700 mb-1">
+                        Judul Problem / Hama <span class="text-rose-600">*</span>
                     </label>
-
-                    {{-- Galeri File --}}
-                    <label class="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-dashed border-gray-300 hover:border-gray-500 bg-gray-50 hover:bg-gray-100 text-gray-700 text-xs font-bold cursor-pointer transition-all">
-                        <svg class="w-4 h-4 text-gray-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/>
-                        </svg>
-                        <span>Pilih dari Galeri</span>
-                        <input type="file"
-                               name="foto[]"
-                               accept="image/*"
-                               multiple
-                               class="hidden"
-                               onchange="handleImagePreview(this, 'addHamaPreviewGrid')">
-                    </label>
+                    <input type="text"
+                           name="judul"
+                           id="addHamaJudul"
+                           required
+                           placeholder="Contoh: Kutu Kebul (Bemisia tabaci) &amp; Thrips"
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs sm:text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-rose-500 focus:ring-1 focus:ring-rose-500 transition-all shadow-2xs">
                 </div>
 
-                {{-- Preview Container --}}
-                <div id="addHamaPreviewGrid" class="grid grid-cols-4 gap-2 mt-2.5 hidden"></div>
+                {{-- Kategori --}}
+                <div>
+                    <label for="addHamaKategori" class="block text-xs font-bold text-gray-700 mb-1">
+                        Kategori
+                    </label>
+                    <select name="kategori"
+                            id="addHamaKategori"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs sm:text-sm text-gray-900 bg-white focus:outline-none focus:border-rose-500 focus:ring-1 focus:ring-rose-500 transition-all shadow-2xs">
+                        <option value="Hama Utama">Hama Utama</option>
+                        <option value="Penyakit Utama">Penyakit Utama</option>
+                        <option value="Fisiologis &amp; Cuaca">Fisiologis &amp; Cuaca</option>
+                        <option value="Gulma &amp; Lainnya">Gulma &amp; Lainnya</option>
+                    </select>
+                </div>
+
+                {{-- Gejala Serangan --}}
+                <div>
+                    <label for="addHamaGejala" class="block text-xs font-bold text-amber-900 mb-1 flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5 text-amber-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+                        </svg>
+                        <span>Gejala Serangan <span class="text-rose-600">*</span></span>
+                    </label>
+                    <textarea name="gejala"
+                              id="addHamaGejala"
+                              rows="3"
+                              required
+                              placeholder="Deskripsikan tanda/gejala pada daun, batang, atau buah. Contoh: Daun melengkung ke bawah, keriting kaku, muncul jelaga hitam..."
+                              class="w-full px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50/30 text-xs sm:text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-all shadow-2xs leading-relaxed"></textarea>
+                </div>
+
+                {{-- Solusi & Pengendalian --}}
+                <div>
+                    <label for="addHamaSolusi" class="block text-xs font-bold text-emerald-900 mb-1 flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5 text-emerald-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        <span>Solusi &amp; Pengendalian <span class="text-rose-600">*</span></span>
+                    </label>
+                    <textarea name="solusi"
+                              id="addHamaSolusi"
+                              rows="3"
+                              required
+                              placeholder="SOP penanganan teknis / obat / fungisida / insektisida. Contoh: Semprot Abamektin 0.5 ml/L di sore hari diselingi Imidakloprid..."
+                              class="w-full px-3.5 py-2 rounded-xl border border-emerald-300 bg-emerald-50/30 text-xs sm:text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all shadow-2xs leading-relaxed"></textarea>
+                </div>
+
+                {{-- Upload Foto Dokumentasi --}}
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1.5 flex items-center justify-between">
+                        <span>Foto Dokumentasi (Opsional)</span>
+                        <span class="text-[10px] text-gray-400 font-normal">Bisa langsung kamera HP &amp; galeri</span>
+                    </label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {{-- Kamera HP --}}
+                        <label class="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-dashed border-rose-300 hover:border-rose-500 bg-rose-50/40 hover:bg-rose-50 text-rose-800 text-xs font-bold cursor-pointer transition-all">
+                            <svg class="w-4 h-4 text-rose-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z"/>
+                            </svg>
+                            <span>Foto dari Kamera HP</span>
+                            <input type="file"
+                                   name="foto_kamera[]"
+                                   accept="image/*"
+                                   capture="environment"
+                                   multiple
+                                   class="hidden"
+                                   onchange="handleImagePreview(this, 'addHamaPreviewGrid')">
+                        </label>
+
+                        {{-- Galeri File --}}
+                        <label class="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-dashed border-gray-300 hover:border-gray-500 bg-gray-50 hover:bg-gray-100 text-gray-700 text-xs font-bold cursor-pointer transition-all">
+                            <svg class="w-4 h-4 text-gray-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/>
+                            </svg>
+                            <span>Pilih dari Galeri</span>
+                            <input type="file"
+                                   name="foto[]"
+                                   accept="image/*"
+                                   multiple
+                                   class="hidden"
+                                   onchange="handleImagePreview(this, 'addHamaPreviewGrid')">
+                        </label>
+                    </div>
+
+                    {{-- Preview Container --}}
+                    <div id="addHamaPreviewGrid" class="grid grid-cols-4 gap-2 mt-2.5 hidden"></div>
+                </div>
             </div>
 
             {{-- Actions --}}
-            <div class="pt-3 border-t border-gray-100 flex items-center justify-end gap-2">
+            <div class="px-5 sm:px-6 py-3.5 border-t border-gray-100 bg-gray-50/90 flex items-center justify-end gap-2.5 shrink-0 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
                 <button type="button"
                         onclick="closeModalAddHama()"
-                        class="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold transition-colors cursor-pointer">
+                        class="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs sm:text-sm font-semibold transition-colors cursor-pointer flex items-center justify-center">
                     Batal
                 </button>
                 <button type="submit"
-                        class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs transition-all cursor-pointer">
+                        class="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold shadow-xs transition-all cursor-pointer flex items-center justify-center">
                     Simpan Problem &amp; Solusi
                 </button>
             </div>
@@ -1045,9 +1057,12 @@
 </div>
 
 {{-- ── MODAL EDIT PROBLEM & SOLUSI HAMA ── --}}
-<div id="modalEditHama" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-    <div class="bg-white rounded-2xl max-w-lg w-full border border-gray-200 shadow-2xl overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-150">
-        <div class="px-5 py-4 bg-rose-50/80 border-b border-rose-200/80 flex items-center justify-between">
+<div id="modalEditHama" class="fixed inset-0 z-[99995] hidden bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 transition-opacity duration-200" onclick="if(event.target === this) closeEditHama()">
+    <div class="bg-white rounded-t-[28px] sm:rounded-2xl max-w-lg w-full border border-gray-200 shadow-2xl overflow-hidden max-h-[90dvh] sm:max-h-[90vh] flex flex-col animate-in fade-in zoom-in-95 duration-150" onclick="event.stopPropagation()">
+        <!-- Mobile drag indicator -->
+        <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto my-2.5 sm:hidden shrink-0"></div>
+
+        <div class="px-5 py-4 bg-rose-50/80 border-b border-rose-200/80 flex items-center justify-between shrink-0">
             <div class="flex items-center gap-2.5">
                 <div class="w-8 h-8 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -1066,121 +1081,123 @@
             </button>
         </div>
 
-        <form id="formEditHama" method="POST" enctype="multipart/form-data" class="p-5 space-y-4">
+        <form id="formEditHama" method="POST" enctype="multipart/form-data" class="flex-1 flex flex-col min-h-0 overflow-hidden">
             @csrf
             @method('PUT')
 
-            {{-- Judul Hama / Penyakit --}}
-            <div>
-                <label for="editHamaJudul" class="block text-xs font-bold text-gray-700 mb-1">
-                    Judul Problem / Hama <span class="text-rose-600">*</span>
-                </label>
-                <input type="text"
-                       name="judul"
-                       id="editHamaJudul"
-                       required
-                       class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs sm:text-sm text-gray-900 focus:outline-none focus:border-rose-500 focus:ring-1 focus:ring-rose-500 transition-all shadow-2xs">
-            </div>
-
-            {{-- Kategori --}}
-            <div>
-                <label for="editHamaKategori" class="block text-xs font-bold text-gray-700 mb-1">
-                    Kategori
-                </label>
-                <select name="kategori"
-                        id="editHamaKategori"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs sm:text-sm text-gray-900 bg-white focus:outline-none focus:border-rose-500 focus:ring-1 focus:ring-rose-500 transition-all shadow-2xs">
-                    <option value="Hama Utama">Hama Utama</option>
-                    <option value="Penyakit Utama">Penyakit Utama</option>
-                    <option value="Fisiologis &amp; Cuaca">Fisiologis &amp; Cuaca</option>
-                    <option value="Gulma &amp; Lainnya">Gulma &amp; Lainnya</option>
-                </select>
-            </div>
-
-            {{-- Gejala Serangan --}}
-            <div>
-                <label for="editHamaGejala" class="block text-xs font-bold text-amber-900 mb-1 flex items-center gap-1.5">
-                    <svg class="w-3.5 h-3.5 text-amber-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
-                    </svg>
-                    <span>Gejala Serangan <span class="text-rose-600">*</span></span>
-                </label>
-                <textarea name="gejala"
-                          id="editHamaGejala"
-                          rows="3"
-                          required
-                          class="w-full px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50/30 text-xs sm:text-sm text-gray-900 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-all shadow-2xs leading-relaxed"></textarea>
-            </div>
-
-            {{-- Solusi & Pengendalian --}}
-            <div>
-                <label for="editHamaSolusi" class="block text-xs font-bold text-emerald-900 mb-1 flex items-center gap-1.5">
-                    <svg class="w-3.5 h-3.5 text-emerald-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                    </svg>
-                    <span>Solusi &amp; Pengendalian <span class="text-rose-600">*</span></span>
-                </label>
-                <textarea name="solusi"
-                          id="editHamaSolusi"
-                          rows="3"
-                          required
-                          class="w-full px-3.5 py-2 rounded-xl border border-emerald-300 bg-emerald-50/30 text-xs sm:text-sm text-gray-900 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all shadow-2xs leading-relaxed"></textarea>
-            </div>
-
-            {{-- Foto Tersimpan Saat Ini --}}
-            <div id="editHamaExistingPhotosContainer" class="hidden">
-                <label class="block text-xs font-bold text-gray-700 mb-1.5">Foto Dokumentasi Tersimpan</label>
-                <div id="editHamaExistingPhotosGrid" class="grid grid-cols-4 gap-2"></div>
-            </div>
-
-            {{-- Tambah Foto Baru --}}
-            <div>
-                <label class="block text-xs font-bold text-gray-700 mb-1.5 flex items-center justify-between">
-                    <span>Tambah Foto Baru (Opsional)</span>
-                </label>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <label class="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-dashed border-rose-300 hover:border-rose-500 bg-rose-50/40 hover:bg-rose-50 text-rose-800 text-xs font-bold cursor-pointer transition-all">
-                        <svg class="w-4 h-4 text-rose-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/>
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z"/>
-                        </svg>
-                        <span>Foto dari Kamera HP</span>
-                        <input type="file"
-                               name="foto_kamera[]"
-                               accept="image/*"
-                               capture="environment"
-                               multiple
-                               class="hidden"
-                               onchange="handleImagePreview(this, 'editHamaPreviewGrid')">
+            <div class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1 overscroll-contain">
+                {{-- Judul Hama / Penyakit --}}
+                <div>
+                    <label for="editHamaJudul" class="block text-xs font-bold text-gray-700 mb-1">
+                        Judul Problem / Hama <span class="text-rose-600">*</span>
                     </label>
-
-                    <label class="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-dashed border-gray-300 hover:border-gray-500 bg-gray-50 hover:bg-gray-100 text-gray-700 text-xs font-bold cursor-pointer transition-all">
-                        <svg class="w-4 h-4 text-gray-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/>
-                        </svg>
-                        <span>Pilih dari Galeri</span>
-                        <input type="file"
-                               name="foto[]"
-                               accept="image/*"
-                               multiple
-                               class="hidden"
-                               onchange="handleImagePreview(this, 'editHamaPreviewGrid')">
-                    </label>
+                    <input type="text"
+                           name="judul"
+                           id="editHamaJudul"
+                           required
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs sm:text-sm text-gray-900 focus:outline-none focus:border-rose-500 focus:ring-1 focus:ring-rose-500 transition-all shadow-2xs">
                 </div>
 
-                {{-- Preview Container --}}
-                <div id="editHamaPreviewGrid" class="grid grid-cols-4 gap-2 mt-2.5 hidden"></div>
+                {{-- Kategori --}}
+                <div>
+                    <label for="editHamaKategori" class="block text-xs font-bold text-gray-700 mb-1">
+                        Kategori
+                    </label>
+                    <select name="kategori"
+                            id="editHamaKategori"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs sm:text-sm text-gray-900 bg-white focus:outline-none focus:border-rose-500 focus:ring-1 focus:ring-rose-500 transition-all shadow-2xs">
+                        <option value="Hama Utama">Hama Utama</option>
+                        <option value="Penyakit Utama">Penyakit Utama</option>
+                        <option value="Fisiologis &amp; Cuaca">Fisiologis &amp; Cuaca</option>
+                        <option value="Gulma &amp; Lainnya">Gulma &amp; Lainnya</option>
+                    </select>
+                </div>
+
+                {{-- Gejala Serangan --}}
+                <div>
+                    <label for="editHamaGejala" class="block text-xs font-bold text-amber-900 mb-1 flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5 text-amber-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+                        </svg>
+                        <span>Gejala Serangan <span class="text-rose-600">*</span></span>
+                    </label>
+                    <textarea name="gejala"
+                              id="editHamaGejala"
+                              rows="3"
+                              required
+                              class="w-full px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50/30 text-xs sm:text-sm text-gray-900 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-all shadow-2xs leading-relaxed"></textarea>
+                </div>
+
+                {{-- Solusi & Pengendalian --}}
+                <div>
+                    <label for="editHamaSolusi" class="block text-xs font-bold text-emerald-900 mb-1 flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5 text-emerald-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        <span>Solusi &amp; Pengendalian <span class="text-rose-600">*</span></span>
+                    </label>
+                    <textarea name="solusi"
+                              id="editHamaSolusi"
+                              rows="3"
+                              required
+                              class="w-full px-3.5 py-2 rounded-xl border border-emerald-300 bg-emerald-50/30 text-xs sm:text-sm text-gray-900 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all shadow-2xs leading-relaxed"></textarea>
+                </div>
+
+                {{-- Foto Tersimpan Saat Ini --}}
+                <div id="editHamaExistingPhotosContainer" class="hidden">
+                    <label class="block text-xs font-bold text-gray-700 mb-1.5">Foto Dokumentasi Tersimpan</label>
+                    <div id="editHamaExistingPhotosGrid" class="grid grid-cols-4 gap-2"></div>
+                </div>
+
+                {{-- Tambah Foto Baru --}}
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1.5 flex items-center justify-between">
+                        <span>Tambah Foto Baru (Opsional)</span>
+                    </label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <label class="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-dashed border-rose-300 hover:border-rose-500 bg-rose-50/40 hover:bg-rose-50 text-rose-800 text-xs font-bold cursor-pointer transition-all">
+                            <svg class="w-4 h-4 text-rose-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z"/>
+                            </svg>
+                            <span>Foto dari Kamera HP</span>
+                            <input type="file"
+                                   name="foto_kamera[]"
+                                   accept="image/*"
+                                   capture="environment"
+                                   multiple
+                                   class="hidden"
+                                   onchange="handleImagePreview(this, 'editHamaPreviewGrid')">
+                        </label>
+
+                        <label class="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-dashed border-gray-300 hover:border-gray-500 bg-gray-50 hover:bg-gray-100 text-gray-700 text-xs font-bold cursor-pointer transition-all">
+                            <svg class="w-4 h-4 text-gray-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/>
+                            </svg>
+                            <span>Pilih dari Galeri</span>
+                            <input type="file"
+                                   name="foto[]"
+                                   accept="image/*"
+                                   multiple
+                                   class="hidden"
+                                   onchange="handleImagePreview(this, 'editHamaPreviewGrid')">
+                        </label>
+                    </div>
+
+                    {{-- Preview Container --}}
+                    <div id="editHamaPreviewGrid" class="grid grid-cols-4 gap-2 mt-2.5 hidden"></div>
+                </div>
             </div>
 
             {{-- Actions --}}
-            <div class="pt-3 border-t border-gray-100 flex items-center justify-end gap-2">
+            <div class="px-5 sm:px-6 py-3.5 border-t border-gray-100 bg-gray-50/90 flex items-center justify-end gap-2.5 shrink-0 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
                 <button type="button"
                         onclick="closeEditHama()"
-                        class="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold transition-colors cursor-pointer">
+                        class="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs sm:text-sm font-semibold transition-colors cursor-pointer flex items-center justify-center">
                     Batal
                 </button>
                 <button type="submit"
-                        class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs transition-all cursor-pointer">
+                        class="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold shadow-xs transition-all cursor-pointer flex items-center justify-center">
                     Simpan Perubahan
                 </button>
             </div>
@@ -1189,9 +1206,12 @@
 </div>
 
 {{-- ── MODAL QUICK PHOTO UPLOAD ── --}}
-<div id="modalQuickPhotoHama" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-    <div class="bg-white rounded-2xl max-w-md w-full border border-gray-200 shadow-2xl overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-150">
-        <div class="px-5 py-4 bg-rose-50/80 border-b border-rose-200/80 flex items-center justify-between">
+<div id="modalQuickPhotoHama" class="fixed inset-0 z-[99995] hidden bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 transition-opacity duration-200" onclick="if(event.target === this) closeQuickPhotoHama()">
+    <div class="bg-white rounded-t-[28px] sm:rounded-2xl max-w-md w-full border border-gray-200 shadow-2xl overflow-hidden max-h-[90dvh] sm:max-h-[90vh] flex flex-col animate-in fade-in zoom-in-95 duration-150" onclick="event.stopPropagation()">
+        <!-- Mobile drag indicator -->
+        <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto my-2.5 sm:hidden shrink-0"></div>
+
+        <div class="px-5 py-4 bg-rose-50/80 border-b border-rose-200/80 flex items-center justify-between shrink-0">
             <div class="flex items-center gap-2.5 min-w-0">
                 <div class="w-8 h-8 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -1211,51 +1231,53 @@
             </button>
         </div>
 
-        <form id="formQuickPhotoHama" method="POST" enctype="multipart/form-data" class="p-5 space-y-4">
+        <form id="formQuickPhotoHama" method="POST" enctype="multipart/form-data" class="flex-1 flex flex-col min-h-0 overflow-hidden">
             @csrf
 
-            <div class="space-y-2">
-                <label class="flex items-center justify-center gap-2 w-full py-3 px-4 rounded-xl border border-dashed border-rose-300 hover:border-rose-500 bg-rose-50/50 hover:bg-rose-50 text-rose-800 text-xs font-bold cursor-pointer transition-all">
-                    <svg class="w-5 h-5 text-rose-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/>
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z"/>
-                    </svg>
-                    <span>Ambil Foto Langsung dari Kamera HP</span>
-                    <input type="file"
-                           name="foto_kamera[]"
-                           accept="image/*"
-                           capture="environment"
-                           multiple
-                           class="hidden"
-                           onchange="handleImagePreview(this, 'quickPhotoPreviewGrid')">
-                </label>
+            <div class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1 overscroll-contain">
+                <div class="space-y-2">
+                    <label class="flex items-center justify-center gap-2 w-full py-3 px-4 rounded-xl border border-dashed border-rose-300 hover:border-rose-500 bg-rose-50/50 hover:bg-rose-50 text-rose-800 text-xs font-bold cursor-pointer transition-all">
+                        <svg class="w-5 h-5 text-rose-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z"/>
+                        </svg>
+                        <span>Ambil Foto Langsung dari Kamera HP</span>
+                        <input type="file"
+                               name="foto_kamera[]"
+                               accept="image/*"
+                               capture="environment"
+                               multiple
+                               class="hidden"
+                               onchange="handleImagePreview(this, 'quickPhotoPreviewGrid')">
+                    </label>
 
-                <label class="flex items-center justify-center gap-2 w-full py-3 px-4 rounded-xl border border-dashed border-gray-300 hover:border-gray-500 bg-gray-50 hover:bg-gray-100 text-gray-700 text-xs font-bold cursor-pointer transition-all">
-                    <svg class="w-5 h-5 text-gray-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/>
-                    </svg>
-                    <span>Pilih Foto dari Galeri HP</span>
-                    <input type="file"
-                           name="foto[]"
-                           accept="image/*"
-                           multiple
-                           class="hidden"
-                           onchange="handleImagePreview(this, 'quickPhotoPreviewGrid')">
-                </label>
+                    <label class="flex items-center justify-center gap-2 w-full py-3 px-4 rounded-xl border border-dashed border-gray-300 hover:border-gray-500 bg-gray-50 hover:bg-gray-100 text-gray-700 text-xs font-bold cursor-pointer transition-all">
+                        <svg class="w-5 h-5 text-gray-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/>
+                        </svg>
+                        <span>Pilih Foto dari Galeri HP</span>
+                        <input type="file"
+                               name="foto[]"
+                               accept="image/*"
+                               multiple
+                               class="hidden"
+                               onchange="handleImagePreview(this, 'quickPhotoPreviewGrid')">
+                    </label>
+                </div>
+
+                {{-- Preview Container --}}
+                <div id="quickPhotoPreviewGrid" class="grid grid-cols-3 gap-2 hidden"></div>
             </div>
 
-            {{-- Preview Container --}}
-            <div id="quickPhotoPreviewGrid" class="grid grid-cols-3 gap-2 hidden"></div>
-
             {{-- Actions --}}
-            <div class="pt-3 border-t border-gray-100 flex items-center justify-end gap-2">
+            <div class="px-5 sm:px-6 py-3.5 border-t border-gray-100 bg-gray-50/90 flex items-center justify-end gap-2.5 shrink-0 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
                 <button type="button"
                         onclick="closeQuickPhotoHama()"
-                        class="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold transition-colors cursor-pointer">
+                        class="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs sm:text-sm font-semibold transition-colors cursor-pointer flex items-center justify-center">
                     Batal
                 </button>
                 <button type="submit"
-                        class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs transition-all cursor-pointer">
+                        class="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold shadow-xs transition-all cursor-pointer flex items-center justify-center">
                     Upload Foto
                 </button>
             </div>
@@ -1264,11 +1286,12 @@
 </div>
 
 {{-- ── MODAL LIGHTBOX FOTO ── --}}
-<div id="modalLightboxHama" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6" onclick="closeLightbox()">
+<div id="modalLightboxHama" class="fixed inset-0 z-[100000] hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6" onclick="closeLightbox()">
     <div class="relative max-w-3xl w-full max-h-[90vh] flex flex-col items-center" onclick="event.stopPropagation()">
         <button type="button"
                 onclick="closeLightbox()"
-                class="absolute -top-11 right-0 sm:right-0 w-9 h-9 rounded-full bg-white/20 hover:bg-white/40 text-white flex items-center justify-center transition-colors cursor-pointer">
+                class="absolute -top-11 right-0 sm:right-0 min-w-[44px] min-h-[44px] rounded-full bg-white/20 hover:bg-white/40 text-white flex items-center justify-center transition-colors cursor-pointer"
+                aria-label="Tutup preview">
             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
             </svg>
@@ -1425,9 +1448,9 @@
 
         const meta = stageMeta[stage] || stageMeta.semai;
 
-        header.className = `px-5 py-4 ${meta.headerBg} border-b ${meta.headerBorder} flex items-center justify-between`;
+        header.className = `px-5 py-4 ${meta.headerBg} border-b ${meta.headerBorder} flex items-center justify-between shrink-0`;
         icon.className = `w-8 h-8 rounded-xl ${meta.iconBg} text-white flex items-center justify-center shrink-0`;
-        submitBtn.className = `px-5 py-2 rounded-xl ${meta.btnBg} text-white text-xs font-bold shadow-xs transition-all cursor-pointer`;
+        submitBtn.className = `w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl ${meta.btnBg} text-white text-xs sm:text-sm font-bold shadow-xs transition-all cursor-pointer flex items-center justify-center`;
 
         document.getElementById('stepFormStage').value = stage;
         document.getElementById('stepFormIndex').value = (index !== null && index !== undefined) ? index : '';

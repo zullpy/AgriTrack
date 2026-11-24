@@ -170,13 +170,13 @@
      MODAL 1: Dialog Pilihan Menu saat Kartu Tanaman Diklik (Sesuai Screenshot)
      ══════════════════════════════════════════════════════════════════════════ --}}
 <div id="catalogPlantModal"
-     class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-200"
+     class="fixed inset-0 z-[99995] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs opacity-0 pointer-events-none transition-opacity duration-200"
      role="dialog"
      aria-modal="true"
      aria-labelledby="modalPlantTitle">
 
     <div id="catalogPlantCard"
-         class="bg-white w-full max-w-lg max-h-[92vh] flex flex-col rounded-t-[28px] sm:rounded-3xl shadow-2xl border border-gray-100 p-4 sm:p-6 transform translate-y-8 sm:translate-y-0 sm:scale-95 transition-all duration-200 relative overflow-hidden">
+         class="bg-white w-full max-w-lg max-h-[90dvh] sm:max-h-[90vh] flex flex-col rounded-t-[28px] sm:rounded-3xl shadow-2xl border border-gray-100 p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] transform translate-y-8 sm:translate-y-0 sm:scale-95 transition-all duration-200 relative overflow-hidden">
 
         {{-- Mobile drag pill indicator --}}
         <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto mb-3 sm:hidden flex-shrink-0"></div>
@@ -454,12 +454,12 @@
      MODAL 2: Tampilan Pembaca Konten Tahapan Khusus Tanaman Terpilih
      ══════════════════════════════════════════════════════════════════════════ --}}
 <div id="stageContentModal"
-     class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-200"
+     class="fixed inset-0 z-[99995] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs opacity-0 pointer-events-none transition-opacity duration-200"
      role="dialog"
      aria-modal="true">
 
     <div id="stageContentCard"
-         class="bg-white w-full max-w-2xl max-h-[92vh] flex flex-col rounded-t-[28px] sm:rounded-3xl shadow-2xl border border-gray-100 p-4 sm:p-6 transform translate-y-8 sm:translate-y-0 sm:scale-95 transition-all duration-200 relative overflow-hidden">
+         class="bg-white w-full max-w-2xl max-h-[90dvh] sm:max-h-[90vh] flex flex-col rounded-t-[28px] sm:rounded-3xl shadow-2xl border border-gray-100 p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] transform translate-y-8 sm:translate-y-0 sm:scale-95 transition-all duration-200 relative overflow-hidden">
 
         {{-- Header --}}
         <div class="flex items-center justify-between gap-2 pb-3 border-b border-gray-100 flex-shrink-0">

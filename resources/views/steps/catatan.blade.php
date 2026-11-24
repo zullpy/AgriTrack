@@ -154,8 +154,9 @@
 {{-- ══════════════════════════════════════════════════════════════ --}}
 {{-- MODAL 1: TAMBAH INFORMASI PENTING                            --}}
 {{-- ══════════════════════════════════════════════════════════════ --}}
-<div id="modal-add-note" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-slate-900/50 backdrop-blur-xs">
-    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-gray-200 max-h-[92vh] flex flex-col overflow-hidden">
+<div id="modal-add-note" class="fixed inset-0 z-[99995] hidden items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs">
+    <div class="bg-white rounded-t-[28px] sm:rounded-2xl max-w-lg w-full shadow-2xl border border-gray-200 max-h-[90dvh] sm:max-h-[90vh] flex flex-col overflow-hidden animate-slide-up sm:animate-scale-up">
+        <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto my-2.5 sm:hidden shrink-0"></div>
         {{-- Header Modal (Fixed / Diam tidak ikut ter-scroll) --}}
         <div class="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-gray-100 bg-white shrink-0">
             <div>
@@ -164,7 +165,7 @@
             </div>
             <button type="button"
                     onclick="closeModal('modal-add-note')"
-                    class="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer"
+                    class="p-2 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center"
                     title="Tutup">
                 <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
@@ -205,14 +206,14 @@
             </div>
 
             {{-- Footer Modal (Fixed / Pinned) --}}
-            <div class="flex items-center justify-end gap-2 px-5 sm:px-6 py-3.5 border-t border-gray-100 bg-gray-50/90 shrink-0">
+            <div class="flex items-center justify-end gap-2.5 px-5 sm:px-6 py-3.5 border-t border-gray-100 bg-gray-50/90 shrink-0 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
                 <button type="button"
                         onclick="closeModal('modal-add-note')"
-                        class="px-4 py-2 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-100 text-xs font-semibold transition-colors cursor-pointer">
+                        class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-100 text-xs font-semibold transition-colors cursor-pointer min-h-[44px] flex items-center justify-center">
                     Batal
                 </button>
                 <button type="submit"
-                        class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs hover:shadow-md transition-all cursor-pointer">
+                        class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs hover:shadow-md transition-all cursor-pointer min-h-[44px] flex items-center justify-center">
                     Simpan Catatan
                 </button>
             </div>
@@ -223,8 +224,9 @@
 {{-- ══════════════════════════════════════════════════════════════ --}}
 {{-- MODAL 2: EDIT INFORMASI PENTING                              --}}
 {{-- ══════════════════════════════════════════════════════════════ --}}
-<div id="modal-edit-note" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-slate-900/50 backdrop-blur-xs">
-    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-gray-200 max-h-[92vh] flex flex-col overflow-hidden">
+<div id="modal-edit-note" class="fixed inset-0 z-[99995] hidden items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs">
+    <div class="bg-white rounded-t-[28px] sm:rounded-2xl max-w-lg w-full shadow-2xl border border-gray-200 max-h-[90dvh] sm:max-h-[90vh] flex flex-col overflow-hidden animate-slide-up sm:animate-scale-up">
+        <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto my-2.5 sm:hidden shrink-0"></div>
         {{-- Header Modal (Fixed / Diam tidak ikut ter-scroll) --}}
         <div class="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-gray-100 bg-white shrink-0">
             <div>
@@ -233,7 +235,7 @@
             </div>
             <button type="button"
                     onclick="closeModal('modal-edit-note')"
-                    class="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer"
+                    class="p-2 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center"
                     title="Tutup">
                 <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
@@ -246,7 +248,7 @@
             @csrf
             @method('PUT')
 
-            <div class="flex-1 overflow-y-auto px-5 sm:px-6 py-4 space-y-4">
+            <div class="flex-1 overflow-y-auto px-5 sm:px-6 py-4 space-y-4 overscroll-contain">
                 {{-- Judul Catatan --}}
                 <div>
                     <label for="edit-note-judul" class="block text-xs font-bold text-gray-800 mb-1.5">
@@ -273,14 +275,14 @@
             </div>
 
             {{-- Footer Modal (Fixed / Pinned) --}}
-            <div class="flex items-center justify-end gap-2 px-5 sm:px-6 py-3.5 border-t border-gray-100 bg-gray-50/90 shrink-0">
+            <div class="flex items-center justify-end gap-2.5 px-5 sm:px-6 py-3.5 border-t border-gray-100 bg-gray-50/90 shrink-0 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
                 <button type="button"
                         onclick="closeModal('modal-edit-note')"
-                        class="px-4 py-2 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-100 text-xs font-semibold transition-colors cursor-pointer">
+                        class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-100 text-xs font-semibold transition-colors cursor-pointer min-h-[44px] flex items-center justify-center">
                     Batal
                 </button>
                 <button type="submit"
-                        class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs hover:shadow-md transition-all cursor-pointer">
+                        class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs hover:shadow-md transition-all cursor-pointer min-h-[44px] flex items-center justify-center">
                     Simpan Perubahan
                 </button>
             </div>
@@ -300,6 +302,7 @@
         if (m) {
             m.classList.remove('hidden');
             m.classList.add('flex');
+            document.body.classList.add('overflow-hidden');
             const scrollBody = m.querySelector('.overflow-y-auto');
             if (scrollBody) scrollBody.scrollTop = 0;
         }
@@ -310,6 +313,7 @@
         if (m) {
             m.classList.add('hidden');
             m.classList.remove('flex');
+            document.body.classList.remove('overflow-hidden');
         }
     }
 

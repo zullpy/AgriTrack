@@ -477,11 +477,12 @@
     {{-- ── MODAL CATAT PEMBELIAN OBAT UMUM (#general-purchase-modal) ── --}}
     {{-- ══════════════════════════════════════════════════════════════════ --}}
     <div id="general-purchase-modal"
-         class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs items-center justify-center p-3 sm:p-4 transition-opacity duration-200"
+         class="fixed inset-0 z-[99995] hidden bg-black/60 backdrop-blur-xs items-end sm:items-center justify-center p-0 sm:p-4 transition-opacity duration-200"
          onclick="if(event.target === this) closeGeneralPurchaseModal()">
-        <div class="bg-surface rounded-2xl border border-gray-200 shadow-2xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden animate-slide-up"
+        <div class="bg-surface rounded-t-[28px] sm:rounded-2xl border border-gray-200 shadow-2xl max-w-lg w-full max-h-[90dvh] sm:max-h-[90vh] flex flex-col overflow-hidden animate-slide-up sm:animate-scale-up"
              onclick="event.stopPropagation()">
-            <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-amber-50/70 shrink-0">
+            <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto my-2.5 sm:hidden shrink-0"></div>
+            <div class="px-5 sm:px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-amber-50/70 shrink-0">
                 <div class="flex items-center gap-2">
                     <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
                     <div>
@@ -491,16 +492,17 @@
                 </div>
                 <button type="button"
                         onclick="closeGeneralPurchaseModal()"
-                        class="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors">
+                        class="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center">
                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
                     </svg>
                 </button>
             </div>
 
-            <form id="general-purchase-form" action="/stok-obat/pembelian" method="POST" class="p-6 space-y-4 overflow-y-auto flex-1">
+            <form id="general-purchase-form" action="/stok-obat/pembelian" method="POST" class="flex-1 flex flex-col min-h-0 overflow-hidden">
                 @csrf
 
+                <div class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1 overscroll-contain">
                 {{-- Input Ketik Nama Obat dengan Autocomplete Otomatis --}}
                 <div class="space-y-2">
                     <label class="block text-xs font-bold text-gray-700">
@@ -707,15 +709,16 @@
                         </button>
                     </div>
                 </div>
+                </div>
 
-                <div class="pt-3 border-t border-gray-100 flex items-center justify-end gap-2">
+                <div class="px-5 sm:px-6 py-3.5 border-t border-gray-100 bg-gray-50/90 flex items-center justify-end gap-2.5 shrink-0 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
                     <button type="button"
                             onclick="closeGeneralPurchaseModal()"
-                            class="px-4 py-2 rounded-xl border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-100 transition-colors">
+                            class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-100 transition-colors min-h-[44px] flex items-center justify-center">
                         Batal
                     </button>
                     <button type="submit"
-                            class="px-4 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold hover:bg-amber-600 transition-all shadow-sm flex items-center gap-1.5">
+                            class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-amber-500 text-white text-xs font-bold hover:bg-amber-600 transition-all shadow-sm flex items-center justify-center gap-1.5 min-h-[44px]">
                         <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
                         </svg>
@@ -730,11 +733,12 @@
     {{-- ── MODAL PEMBELIAN CEPAT SPESIFIK (#quick-purchase-modal) ── --}}
     {{-- ══════════════════════════════════════════════════════════════════ --}}
     <div id="quick-purchase-modal"
-         class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs items-center justify-center p-3 sm:p-4 transition-opacity duration-200"
+         class="fixed inset-0 z-[99995] hidden bg-black/60 backdrop-blur-xs items-end sm:items-center justify-center p-0 sm:p-4 transition-opacity duration-200"
          onclick="if(event.target === this) closeQuickPurchaseModal()">
-        <div class="bg-surface rounded-2xl border border-gray-200 shadow-2xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden animate-slide-up"
+        <div class="bg-surface rounded-t-[28px] sm:rounded-2xl border border-gray-200 shadow-2xl max-w-lg w-full max-h-[90dvh] sm:max-h-[90vh] flex flex-col overflow-hidden animate-slide-up sm:animate-scale-up"
              onclick="event.stopPropagation()">
-            <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-amber-50/70 shrink-0">
+            <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto my-2.5 sm:hidden shrink-0"></div>
+            <div class="px-5 sm:px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-amber-50/70 shrink-0">
                 <div class="flex items-center gap-2">
                     <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
                     <div>
@@ -744,17 +748,18 @@
                 </div>
                 <button type="button"
                         onclick="closeQuickPurchaseModal()"
-                        class="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors">
+                        class="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center">
                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
                     </svg>
                 </button>
             </div>
 
-            <form id="quick-purchase-form" method="POST" action="" class="p-6 space-y-4 overflow-y-auto flex-1">
+            <form id="quick-purchase-form" method="POST" action="" class="flex-1 flex flex-col min-h-0 overflow-hidden">
                 @csrf
                 <input type="hidden" name="foto_nota_base64" id="qp-foto-nota-base64">
 
+                <div class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1 overscroll-contain">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div>
                         <label class="block text-xs font-bold text-gray-700 mb-1">
@@ -902,15 +907,16 @@
                         </button>
                     </div>
                 </div>
+                </div>
 
-                <div class="pt-3 border-t border-gray-100 flex items-center justify-end gap-2">
+                <div class="px-5 sm:px-6 py-3.5 border-t border-gray-100 bg-gray-50/90 flex items-center justify-end gap-2.5 shrink-0 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
                     <button type="button"
                             onclick="closeQuickPurchaseModal()"
-                            class="px-4 py-2 rounded-xl border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-100 transition-colors">
+                            class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-100 transition-colors min-h-[44px] flex items-center justify-center">
                         Batal
                     </button>
                     <button type="submit"
-                            class="px-4 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold hover:bg-amber-600 transition-all shadow-sm flex items-center gap-1.5">
+                            class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-amber-500 text-white text-xs font-bold hover:bg-amber-600 transition-all shadow-sm flex items-center justify-center gap-1.5 min-h-[44px]">
                         <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
                         </svg>
@@ -925,30 +931,30 @@
     {{-- ── MODAL VIEWER FOTO / NOTA OBAT (#photo-viewer-modal) ── --}}
     {{-- ══════════════════════════════════════════════════════════════════ --}}
     <div id="photo-viewer-modal"
-         class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-xs items-center justify-center p-3 sm:p-4 transition-opacity duration-200"
+         class="fixed inset-0 z-[100000] hidden bg-black/80 backdrop-blur-md items-center justify-center p-3 sm:p-4 transition-opacity duration-200"
          onclick="if(event.target === this) closePhotoViewerModal()">
-        <div class="bg-surface rounded-2xl border border-gray-200 shadow-2xl max-w-xl w-full overflow-hidden animate-scale-up"
+        <div class="bg-surface rounded-2xl border border-gray-200 shadow-2xl max-w-xl w-full max-h-[90dvh] sm:max-h-[90vh] overflow-hidden animate-scale-up flex flex-col"
              onclick="event.stopPropagation()">
-            <div class="px-5 py-3.5 border-b border-gray-100 flex items-center justify-between bg-gray-50/80">
+            <div class="px-5 py-3.5 border-b border-gray-100 flex items-center justify-between bg-gray-50/80 shrink-0">
                 <div class="flex items-center gap-2 min-w-0">
                     <span class="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0"></span>
                     <h3 id="pv-title" class="text-sm font-bold text-gray-900 truncate">Foto Obat / Nota</h3>
                 </div>
                 <button type="button"
                         onclick="closePhotoViewerModal()"
-                        class="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer">
+                        class="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center">
                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
                     </svg>
                 </button>
             </div>
-            <div class="p-4 space-y-3">
+            <div class="p-4 space-y-3 overflow-y-auto flex-1 overscroll-contain">
                 <div class="rounded-xl overflow-hidden border border-gray-200 bg-gray-950/5 relative group flex items-center justify-center min-h-[220px]">
                     <img id="pv-image" src="" alt="Foto / Nota" class="w-full max-h-[60vh] object-contain rounded-lg">
                     <div id="pv-counter" class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-black/65 text-white text-[11px] font-semibold backdrop-blur-xs">
                         Foto 1
                     </div>
-                    <a id="pv-link" href="#" target="_blank" class="absolute bottom-2.5 right-2.5 px-3 py-1.5 rounded-xl bg-black/75 hover:bg-black text-white text-xs font-semibold backdrop-blur-xs flex items-center gap-1.5 transition-colors shadow-sm">
+                    <a id="pv-link" href="#" target="_blank" class="absolute bottom-2.5 right-2.5 px-3 py-1.5 rounded-xl bg-black/75 hover:bg-black text-white text-xs font-semibold backdrop-blur-xs flex items-center gap-1.5 transition-colors shadow-sm min-h-[44px]">
                         <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"/>
                         </svg>
