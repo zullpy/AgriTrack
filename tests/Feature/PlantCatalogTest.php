@@ -836,4 +836,31 @@ class PlantCatalogTest extends TestCase
         $response->assertSee('data-hama=', false);
         $response->assertSee('Embun Tepung (Powdery Mildew)');
     }
+
+    public function test_show_page_hama_modals_are_not_nested_inside_hidden_tip_modal(): void
+    {
+        $catalog = PlantCatalog::create([
+            'key' => 'cabai_rawit',
+            'name' => 'Cabai Rawit',
+            'emoji' => '🌶️',
+            'cycle' => '90 Hari',
+            'urutan' => 1,
+            'aktif' => true,
+        ]);
+
+        $response = $this->get(route('tanaman-katalog.show', $catalog));
+        $response->assertStatus(200);
+
+        $dom = new \DOMDocument;
+        libxml_use_internal_errors(true);
+        $dom->loadHTML($response->getContent());
+        libxml_clear_errors();
+
+        $xpath = new \DOMXPath($dom);
+
+        foreach (['modalAddHama', 'modalEditHama', 'modalQuickPhotoHama', 'modalLightboxHama'] as $modalId) {
+            $nested = $xpath->query("//*[@id='modalEditTip']//*[@id='{$modalId}']");
+            $this->assertSame(0, $nested->length, "Modal #{$modalId} must not be nested inside #modalEditTip.");
+        }
+    }
 }

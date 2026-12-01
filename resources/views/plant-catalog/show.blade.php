@@ -908,6 +908,9 @@
                 </button>
             </div>
         </form>
+    </div>
+</div>
+
 {{-- ── MODAL TAMBAH PROBLEM & SOLUSI HAMA ── --}}
 <div id="modalAddHama" class="fixed inset-0 z-[99995] hidden bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 transition-opacity duration-200" onclick="if(event.target === this) closeModalAddHama()">
     <div class="bg-white rounded-t-[28px] sm:rounded-2xl max-w-lg w-full border border-gray-200 shadow-2xl overflow-hidden max-h-[90dvh] sm:max-h-[90vh] flex flex-col animate-in fade-in zoom-in-95 duration-150" onclick="event.stopPropagation()">
@@ -2389,7 +2392,7 @@
             if (data.success) {
                 closeModalAddHama();
                 form.reset();
-                const preview = document.getElementById('addHamaImagePreview');
+                const preview = document.getElementById('addHamaPreviewGrid');
                 if (preview) { preview.innerHTML = ''; preview.classList.add('hidden'); }
 
                 if (data.hama) {
@@ -2447,7 +2450,7 @@
             if (data.success) {
                 closeEditHama();
                 form.reset();
-                const preview = document.getElementById('editHamaImagePreview');
+                const preview = document.getElementById('editHamaPreviewGrid');
                 if (preview) { preview.innerHTML = ''; preview.classList.add('hidden'); }
 
                 if (data.hama) {
@@ -2507,7 +2510,7 @@
             if (data.success) {
                 closeQuickPhotoHama();
                 form.reset();
-                const preview = document.getElementById('quickPhotoImagePreview');
+                const preview = document.getElementById('quickPhotoPreviewGrid');
                 if (preview) { preview.innerHTML = ''; preview.classList.add('hidden'); }
 
                 if (data.hama) {
