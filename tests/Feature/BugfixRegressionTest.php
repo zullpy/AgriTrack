@@ -290,4 +290,14 @@ class BugfixRegressionTest extends TestCase
         $response->assertSee('<link rel="icon" type="image/png"', false);
         $response->assertSee('<link rel="shortcut icon"', false);
     }
+
+    public function test_pwa_offline_page_and_service_worker_exist_and_avoid_redirect_precache(): void
+    {
+        $this->assertFileExists(public_path('offline.html'));
+        $swContent = file_get_contents(public_path('sw.js'));
+        $this->assertNotFalse($swContent);
+        $this->assertStringContainsString("OFFLINE_FALLBACK_URL = '/offline.html'", $swContent);
+        $this->assertStringContainsString('isChallengeHtml', $swContent);
+        $this->assertStringNotContainsString("    '/',\n", $swContent);
+    }
 }

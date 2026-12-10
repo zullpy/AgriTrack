@@ -171,10 +171,20 @@ window.alert = function(message) {
 // ── PWA Service Worker Registration ──
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/sw.js')
-            .then((reg) => {
+        navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
+            .then(async (reg) => {
                 console.log('AgriTrack Service Worker registered:', reg.scope);
-                reg.update();
+
+                try {
+                    const readyReg = await navigator.serviceWorker.ready;
+                    const sw = readyReg.active || navigator.serviceWorker.controller;
+                    if (sw && navigator.onLine && !sessionStorage.getItem('agri_sw_warmed_v18')) {
+                        sessionStorage.setItem('agri_sw_warmed_v18', '1');
+                        sw.postMessage({ type: 'WARM_CACHE' });
+                    }
+                } catch (_) {
+                    // Abaikan jika SW belum siap
+                }
             })
             .catch((err) => {
                 console.warn('Service Worker registration failed:', err);

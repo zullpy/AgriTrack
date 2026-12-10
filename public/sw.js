@@ -1,13 +1,25 @@
-const CACHE_NAME = 'agritrack-v17';
-const PRECACHE_ASSETS = [
-    '/',
+const CACHE_NAME = 'agritrack-v18';
+const OFFLINE_FALLBACK_URL = '/offline.html';
+
+// Aset ringan wajib saat install (tanpa '/' yang redirect agar install tidak pernah macet)
+const CORE_SHELL_ASSETS = [
+    OFFLINE_FALLBACK_URL,
+    '/manifest.json',
+    '/favicon.ico?v=2',
+    '/images/icon.png?v=2',
+    '/dashboard',
+    'https://cdn.jsdelivr.net/npm/dexie@4.0.11/dist/dexie.min.js',
+    'https://cdn.jsdelivr.net/npm/sweetalert2@11'
+];
+
+// Halaman inti yang di-cache bertahap di background setelah SW aktif (1 per 1 agar aman di shared hosting)
+const WARM_PAGES = [
     '/dashboard',
     '/tanaman-aktif',
     '/kalender-hst',
     '/kalender-hss',
     '/tanaman-katalog',
     '/data-obat',
-    '/data-obat/tambah',
     '/stok-obat',
     '/steps',
     '/steps/fermentasi-pupuk',
@@ -15,70 +27,154 @@ const PRECACHE_ASSETS = [
     '/steps/penanaman-bibit',
     '/steps/catatan',
     '/keuangan',
-    '/config-fonnte',
-    '/favicon.ico',
-    '/images/icon.png',
-    '/manifest.json',
-    'https://cdn.jsdelivr.net/npm/dexie@4.0.11/dist/dexie.min.js',
-    'https://cdn.jsdelivr.net/npm/sweetalert2@11'
+    '/config-fonnte'
 ];
 
-// Install: precache essential shell assets and Vite bundle assets
+function fetchWithTimeout(input, init = {}, timeoutMs = 6000) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+    return fetch(input, { ...init, signal: controller.signal }).finally(() => {
+        clearTimeout(timer);
+    });
+}
+
+async function isChallengeHtml(response) {
+    const contentType = (response.headers.get('content-type') || '').toLowerCase();
+    if (!contentType.includes('text/html')) {
+        return false;
+    }
+
+    try {
+        const snippet = await response.clone().text();
+        return snippet.includes('/aes.js') || snippet.includes('slowAES') || snippet.includes('__test=');
+    } catch (_) {
+        return false;
+    }
+}
+
+async function isCacheableResponse(response, { expectHtml = false, allowOpaque = false } = {}) {
+    if (!response) {
+        return false;
+    }
+
+    if (allowOpaque && response.type === 'opaque') {
+        return true;
+    }
+
+    // Tolak response redirect (Chrome menolak navigation response yang redirected=true)
+    if (!response.ok || response.status !== 200 || response.redirected) {
+        return false;
+    }
+
+    const contentType = (response.headers.get('content-type') || '').toLowerCase();
+
+    // Jangan simpan HTML challenge / error page ke cache aset JS/CSS/JSON/gambar
+    if (!expectHtml && contentType.includes('text/html')) {
+        return false;
+    }
+
+    if (expectHtml && await isChallengeHtml(response)) {
+        return false;
+    }
+
+    return true;
+}
+
+async function safeCachePut(cache, requestOrUrl, response, options = {}) {
+    if (await isCacheableResponse(response, options)) {
+        await cache.put(requestOrUrl, response.clone());
+        return true;
+    }
+    return false;
+}
+
+async function precacheViteAssets(cache) {
+    try {
+        const manifestRes = await fetchWithTimeout('/build/manifest.json', { cache: 'no-cache' }, 5000);
+        if (!await isCacheableResponse(manifestRes)) {
+            return;
+        }
+        await cache.put('/build/manifest.json', manifestRes.clone());
+
+        const manifest = await manifestRes.json();
+        const assetUrls = new Set();
+        for (const key in manifest) {
+            if (manifest[key].file) {
+                assetUrls.add('/build/' + manifest[key].file);
+            }
+            if (Array.isArray(manifest[key].css)) {
+                manifest[key].css.forEach((cssFile) => assetUrls.add('/build/' + cssFile));
+            }
+        }
+
+        for (const assetUrl of assetUrls) {
+            try {
+                const res = await fetchWithTimeout(assetUrl, {}, 5000);
+                await safeCachePut(cache, assetUrl, res);
+            } catch (_) {
+                // Abaikan error per aset agar install tetap selesai
+            }
+        }
+    } catch (_) {
+        // Abaikan jika manifest belum tersedia
+    }
+}
+
+let isWarming = false;
+async function warmCorePages() {
+    if (isWarming) {
+        return;
+    }
+    isWarming = true;
+
+    try {
+        const cache = await caches.open(CACHE_NAME);
+        for (const pageUrl of WARM_PAGES) {
+            try {
+                const existing = await cache.match(pageUrl, { ignoreSearch: true });
+                if (existing) {
+                    continue;
+                }
+                const res = await fetchWithTimeout(pageUrl, { credentials: 'same-origin' }, 6000);
+                await safeCachePut(cache, pageUrl, res, { expectHtml: true });
+            } catch (_) {
+                // Lanjut ke halaman berikutnya jika timeout/offline
+            }
+            await new Promise((r) => setTimeout(r, 200));
+        }
+    } finally {
+        isWarming = false;
+    }
+}
+
+// Install: cepat & non-blocking terhadap rute berat agar tidak nyangkut di "trying to install"
 self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(CACHE_NAME).then(async (cache) => {
-            // 1. Precache main navigation pages & libraries
             await Promise.allSettled(
-                PRECACHE_ASSETS.map(async (url) => {
+                CORE_SHELL_ASSETS.map(async (url) => {
+                    const isHtmlPage = url === OFFLINE_FALLBACK_URL || url === '/dashboard';
+                    const isCdn = url.startsWith('http');
                     try {
-                        const response = await fetch(url);
-                        if (response.ok) {
-                            await cache.put(url, response);
-                        }
-                    } catch (err) {
-                        console.warn('Precache failed for asset:', url, err);
+                        const res = await fetchWithTimeout(
+                            url,
+                            isCdn ? { mode: 'cors' } : { credentials: 'same-origin' },
+                            6000
+                        );
+                        await safeCachePut(cache, url, res, { expectHtml: isHtmlPage });
+                    } catch (_) {
+                        // Jangan gagalkan install jika salah satu resource gagal
                     }
                 })
             );
 
-            // 2. Precache compiled Vite assets directly from manifest
-            try {
-                const manifestRes = await fetch('/build/manifest.json');
-                if (manifestRes.ok) {
-                    await cache.put('/build/manifest.json', manifestRes.clone());
-                    const manifest = await manifestRes.json();
-                    const viteAssetUrls = [];
-                    for (const key in manifest) {
-                        if (manifest[key].file) {
-                            viteAssetUrls.push('/build/' + manifest[key].file);
-                        }
-                        if (Array.isArray(manifest[key].css)) {
-                            manifest[key].css.forEach(cssFile => {
-                                viteAssetUrls.push('/build/' + cssFile);
-                            });
-                        }
-                    }
-                    await Promise.allSettled(
-                        viteAssetUrls.map(async (assetUrl) => {
-                            try {
-                                const aRes = await fetch(assetUrl);
-                                if (aRes.ok) {
-                                    await cache.put(assetUrl, aRes);
-                                }
-                            } catch (e) {
-                                console.warn('Failed to precache Vite asset:', assetUrl, e);
-                            }
-                        })
-                    );
-                }
-            } catch (mErr) {
-                console.warn('Could not precache Vite manifest assets:', mErr);
-            }
+            await precacheViteAssets(cache);
         }).then(() => self.skipWaiting())
     );
 });
 
-// Activate: clean up outdated caches
+// Activate: bersihkan cache lama dan klaim semua tab aktif
 self.addEventListener('activate', (event) => {
     event.waitUntil(
         caches.keys().then((keys) => {
@@ -89,22 +185,81 @@ self.addEventListener('activate', (event) => {
     );
 });
 
-// Fetch: Network-first for HTML pages with cache fallback; Cache-first for images & assets
+self.addEventListener('message', (event) => {
+    if (event.data && event.data.type === 'WARM_CACHE') {
+        event.waitUntil(warmCorePages());
+    }
+});
+
+async function resolveOfflineNavigation(request) {
+    const reqUrl = new URL(request.url);
+    const cache = await caches.open(CACHE_NAME);
+
+    // 1. Cocokkan persis (abaikan query string)
+    let match = await cache.match(request, { ignoreSearch: true });
+    if (match && !match.redirected) {
+        return match;
+    }
+
+    // 2. Cocokkan pathname
+    match = await cache.match(reqUrl.pathname, { ignoreSearch: true });
+    if (match && !match.redirected) {
+        return match;
+    }
+
+    // 3. Root '/' diarahkan ke '/dashboard'
+    if (reqUrl.pathname === '/' || reqUrl.pathname === '') {
+        const dash = await cache.match('/dashboard');
+        if (dash && !dash.redirected) {
+            return dash;
+        }
+    }
+
+    // 4. Fallback sub-halaman ke halaman induk section
+    const sectionPrefixes = [
+        ['/kalender-hst', '/kalender-hst'],
+        ['/kalender-hss', '/kalender-hss'],
+        ['/tanaman-katalog', '/tanaman-katalog'],
+        ['/data-obat', '/data-obat'],
+        ['/stok-obat', '/data-obat'],
+        ['/steps', '/steps']
+    ];
+    for (const [prefix, target] of sectionPrefixes) {
+        if (reqUrl.pathname.startsWith(prefix)) {
+            const sectionMatch = await cache.match(target);
+            if (sectionMatch && !sectionMatch.redirected) {
+                return sectionMatch;
+            }
+        }
+    }
+
+    // 5. Fallback ke halaman inti yang tersedia, lalu offline.html
+    return (await cache.match('/dashboard'))
+        || (await cache.match('/tanaman-aktif'))
+        || (await cache.match('/kalender-hst'))
+        || (await cache.match('/data-obat'))
+        || (await cache.match('/keuangan'))
+        || (await cache.match(OFFLINE_FALLBACK_URL))
+        || new Response(
+            '<!DOCTYPE html><html lang="id"><meta charset="utf-8"><title>Offline</title><body><h1>Mode Offline</h1><p>Halaman belum tersimpan di cache. Silakan muat ulang saat online.</p></body></html>',
+            { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
+        );
+}
+
+// Fetch: Network-first untuk HTML (dengan cache + offline.html fallback), Cache-first untuk aset statis
 self.addEventListener('fetch', (event) => {
     const request = event.request;
     const url = new URL(request.url);
 
-    // Skip non-GET requests and non-http(s)
     if (request.method !== 'GET' || !url.protocol.startsWith('http')) {
         return;
     }
 
-    // Skip API sync requests so the offline-store handles queueing
-    if (url.pathname.startsWith('/api/')) {
+    // Lewati API sync & internal boost logs agar offline-store menangani antrean
+    if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/_boost/')) {
         return;
     }
 
-    // Skip AJAX/XHR requests — always go to network for JSON data fetches
     const acceptHeader = request.headers.get('Accept') || '';
     const xhrHeader = request.headers.get('X-Requested-With') || '';
     if (acceptHeader.includes('application/json') || xhrHeader === 'XMLHttpRequest') {
@@ -114,81 +269,35 @@ self.addEventListener('fetch', (event) => {
     // Navigation requests (HTML pages)
     if (request.mode === 'navigate') {
         event.respondWith(
-            fetch(request)
-                .then((response) => {
-                    if (response && response.status === 200) {
-                        const clone = response.clone();
-                        caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+            fetchWithTimeout(request, {}, 8000)
+                .then(async (response) => {
+                    if (await isCacheableResponse(response, { expectHtml: true })) {
+                        const cache = await caches.open(CACHE_NAME);
+                        await cache.put(request, response.clone());
+                        if (url.origin === self.location.origin) {
+                            await cache.put(url.pathname, response.clone());
+                        }
                     }
                     return response;
                 })
-                .catch(async () => {
-                    const reqUrl = new URL(request.url);
-
-                    // 1. Coba cari match langsung dengan request (abaikan query params)
-                    let cachedResponse = await caches.match(request, { ignoreSearch: true });
-                    if (cachedResponse) {
-                        return cachedResponse;
-                    }
-
-                    // 2. Coba cari match berdasarkan pathname (misal /keuangan, /kalender-hst, dll)
-                    cachedResponse = await caches.match(reqUrl.pathname, { ignoreSearch: true });
-                    if (cachedResponse) {
-                        return cachedResponse;
-                    }
-
-                    // 3. Jika buka root '/', kembalikan /dashboard
-                    if (reqUrl.pathname === '/' || reqUrl.pathname === '') {
-                        const dashMatch = await caches.match('/dashboard');
-                        if (dashMatch) return dashMatch;
-                    }
-
-                    // 4. Jika sub-halaman kalender, katalog, obat, atau steps
-                    if (reqUrl.pathname.startsWith('/kalender-hst')) {
-                        const hstMatch = await caches.match('/kalender-hst');
-                        if (hstMatch) return hstMatch;
-                    }
-                    if (reqUrl.pathname.startsWith('/kalender-hss')) {
-                        const hssMatch = await caches.match('/kalender-hss');
-                        if (hssMatch) return hssMatch;
-                    }
-                    if (reqUrl.pathname.startsWith('/tanaman-katalog')) {
-                        const katMatch = await caches.match('/tanaman-katalog');
-                        if (katMatch) return katMatch;
-                    }
-                    if (reqUrl.pathname.startsWith('/data-obat') || reqUrl.pathname.startsWith('/stok-obat')) {
-                        const obatMatch = await caches.match('/data-obat');
-                        if (obatMatch) return obatMatch;
-                    }
-                    if (reqUrl.pathname.startsWith('/steps')) {
-                        const stepMatch = await caches.match('/steps');
-                        if (stepMatch) return stepMatch;
-                    }
-
-                    // 5. Fallback ke shell yang tersedia jika URL belum pernah di-cache
-                    return (await caches.match('/dashboard'))
-                        || (await caches.match('/tanaman-aktif'))
-                        || (await caches.match('/kalender-hst'))
-                        || (await caches.match('/data-obat'))
-                        || (await caches.match('/keuangan'));
-                })
+                .catch(() => resolveOfflineNavigation(request))
         );
         return;
     }
 
-    // Static assets & Images (including cross-origin Cloudinary images)
+    // Static assets & Images
     event.respondWith(
-        caches.match(request).then((cachedResponse) => {
+        caches.match(request, { ignoreSearch: false }).then((cachedResponse) => {
             if (cachedResponse) {
                 return cachedResponse;
             }
 
             return fetch(request)
-                .then((networkResponse) => {
-                    // Cache standard 200 and opaque (cross-origin Cloudinary) image responses
-                    if (networkResponse && (networkResponse.status === 200 || networkResponse.type === 'opaque')) {
-                        const clone = networkResponse.clone();
-                        caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+                .then(async (networkResponse) => {
+                    const isOpaque = networkResponse && networkResponse.type === 'opaque';
+                    if (await isCacheableResponse(networkResponse, { expectHtml: false, allowOpaque: isOpaque })) {
+                        const cache = await caches.open(CACHE_NAME);
+                        await cache.put(request, networkResponse.clone());
                     }
                     return networkResponse;
                 })
