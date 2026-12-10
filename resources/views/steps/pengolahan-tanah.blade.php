@@ -121,7 +121,7 @@
                         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                             <div>
                                 <h2 class="text-base sm:text-lg font-bold text-gray-900 group-hover:text-amber-900 transition-colors">
-                                    {!! $step->judul !!}
+                                    {{ $step->judul }}
                                 </h2>
                                 @if($step->waktu)
                                     <span class="inline-flex items-center gap-1 mt-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-gray-100 text-gray-700 w-fit">

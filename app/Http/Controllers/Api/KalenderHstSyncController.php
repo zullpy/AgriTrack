@@ -7,6 +7,7 @@ use App\Models\Crop;
 use App\Models\CropActivity;
 use App\Services\CloudinaryService;
 use App\Services\ImageCompressionService;
+use App\Services\MedicineStockService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,7 +18,8 @@ class KalenderHstSyncController extends Controller
 {
     public function __construct(
         protected ImageCompressionService $compressionService,
-        protected CloudinaryService $cloudinaryService
+        protected CloudinaryService $cloudinaryService,
+        protected MedicineStockService $stockService
     ) {}
 
     /**
@@ -142,9 +144,16 @@ class KalenderHstSyncController extends Controller
                     }
                 } elseif ($action === 'delete' || $action === 'delete_activity') {
                     $id = $data['id'] ?? null;
+                    if ($id && isset($idMappings[$id])) {
+                        $id = $idMappings[$id];
+                    }
                     if ($id) {
                         $activity = CropActivity::find($id);
                         if ($activity) {
+                            if ($activity->stok_dipotong) {
+                                $this->stockService->restoreForActivity($activity);
+                            }
+
                             // Destroy physical photos
                             $photos = $activity->foto_kegiatan ?? [];
                             if (is_string($photos)) {
@@ -154,7 +163,10 @@ class KalenderHstSyncController extends Controller
                                 foreach ($photos as $p) {
                                     $publicId = is_array($p) ? ($p['public_id'] ?? null) : null;
                                     $url = is_array($p) ? ($p['url'] ?? null) : $p;
-                                    $this->cloudinaryService->destroy($publicId, $url);
+                                    $target = $url ?: $publicId;
+                                    if ($target) {
+                                        $this->cloudinaryService->deleteImage((string) $target);
+                                    }
                                 }
                             }
                             $activity->delete();
@@ -163,6 +175,9 @@ class KalenderHstSyncController extends Controller
                     }
                 } elseif ($action === 'delete_photo') {
                     $activityId = $data['activity_id'] ?? null;
+                    if ($activityId && isset($idMappings[$activityId])) {
+                        $activityId = $idMappings[$activityId];
+                    }
                     $targetUrl = $data['target'] ?? null;
                     if ($activityId && $targetUrl) {
                         $activity = CropActivity::find($activityId);
@@ -176,7 +191,10 @@ class KalenderHstSyncController extends Controller
                                 $url = is_array($p) ? ($p['url'] ?? $p['secure_url'] ?? null) : $p;
                                 if ($url === $targetUrl) {
                                     $publicId = is_array($p) ? ($p['public_id'] ?? null) : null;
-                                    $this->cloudinaryService->destroy($publicId, $url);
+                                    $target = $url ?: $publicId;
+                                    if ($target) {
+                                        $this->cloudinaryService->deleteImage((string) $target);
+                                    }
                                 } else {
                                     $updated[] = $p;
                                 }

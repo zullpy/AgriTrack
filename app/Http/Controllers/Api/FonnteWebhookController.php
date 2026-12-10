@@ -31,9 +31,15 @@ class FonnteWebhookController extends Controller
 
         Log::info('Fonnte Webhook Received at Controller', $payload);
 
-        $replyMessage = $this->fonnteService->handleIncomingMessage($payload);
-
         $sender = trim((string) ($request->input('sender') ?: $request->input('phone') ?: ''));
+        if (! $this->fonnteService->isAuthorizedWebhookSender($sender)) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Pengirim tidak diizinkan.',
+            ], 403);
+        }
+
+        $replyMessage = $this->fonnteService->handleIncomingMessage($payload);
 
         // Kirim juga secara proaktif via API Fonnte untuk memastikan pesan terkirim
         if (! empty($sender) && ! empty($replyMessage)) {

@@ -31,8 +31,8 @@ class StepTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('Tahapan Pengolahan Tanah');
-        $response->assertSee('Sanitasi & Pembersihan Lahan', false);
-        $response->assertSee('Pembalikan & Penggemburan Tanah', false);
+        $response->assertSee('Sanitasi & Pembersihan Lahan');
+        $response->assertSee('Pembalikan & Penggemburan Tanah');
         $response->assertSee('Aplikasi Kapur Dolomit', false);
         $response->assertSee('Aplikasi Pupuk Dasar', false);
         $response->assertSee('Pembuatan Bedengan', false);

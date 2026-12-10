@@ -8,12 +8,14 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="manifest" href="/manifest.json">
+    <link rel="manifest" href="{{ asset('manifest.json') }}">
     <meta name="theme-color" content="#2FB344">
-    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="AgriTrack">
-    <link rel="apple-touch-icon" href="/images/icon.png">
+    <link rel="icon" type="image/png" sizes="499x499" href="{{ asset('images/icon.png') }}?v=2">
+    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}?v=2">
+    <link rel="apple-touch-icon" href="{{ asset('images/icon.png') }}?v=2">
     {{-- Dexie.js for Offline-First IndexedDB Client Persistence --}}
     <script src="https://cdn.jsdelivr.net/npm/dexie@4.0.11/dist/dexie.min.js"></script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -1030,11 +1032,17 @@
     <script>
         // Ensure AgriSwal is available if bundled module runs later
         if (!window.AgriSwal && window.Swal) {
+            const escapeFallbackHtml = (str) => String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
             window.AgriSwal = {
                 confirmDelete: function(title, itemName, onConfirm) {
                     return Swal.fire({
                         title: title || 'Hapus Data?',
-                        html: `Apakah Anda yakin ingin menghapus <strong>"${itemName}"</strong>?<br><span class="agri-swal-subtitle">Data yang dihapus tidak dapat dipulihkan kembali.</span>`,
+                        html: `Apakah Anda yakin ingin menghapus <strong>"${escapeFallbackHtml(itemName)}"</strong>?<br><span class="agri-swal-subtitle">Data yang dihapus tidak dapat dipulihkan kembali.</span>`,
                         icon: 'warning',
                         iconColor: '#E4574C',
                         showCancelButton: true,
@@ -1163,96 +1171,6 @@
                     window.AgriSwal.toastInfo(String(message));
                 }
             };
-
-            // Global listener for forms with data-confirm-delete
-            document.addEventListener('submit', function(e) {
-                const form = e.target.closest('form[data-confirm-delete]');
-                if (!form || form.dataset.confirmed === 'true') return;
-
-                e.preventDefault();
-                const itemName = form.dataset.confirmDelete || 'data ini';
-                const title = form.dataset.confirmTitle || 'Hapus Data?';
-
-                window.AgriSwal.confirmDelete(title, itemName, async function() {
-                    const actionPath = (new URL(form.action, window.location.origin)).pathname;
-                    const isDetailPage = form.hasAttribute('data-detail-redirect') ||
-                        actionPath === window.location.pathname ||
-                        (window.location.pathname.startsWith(actionPath) && window.location.pathname.length > actionPath.length);
-
-                    if (isDetailPage) {
-                        form.dataset.confirmed = 'true';
-                        form.submit();
-                        return;
-                    }
-
-                    const csrfToken = form.querySelector('input[name="_token"]')?.value
-                        || document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
-                        || '';
-
-                    const formData = new FormData(form);
-                    if (!formData.has('_method')) {
-                        const methodInput = form.querySelector('input[name="_method"]');
-                        if (methodInput) formData.append('_method', methodInput.value);
-                    }
-
-                    try {
-                        const response = await fetch(form.action, {
-                            method: 'POST',
-                            headers: {
-                                'Accept': 'application/json',
-                                'X-Requested-With': 'XMLHttpRequest',
-                                'X-CSRF-TOKEN': csrfToken
-                            },
-                            body: formData
-                        });
-
-                        const result = await response.json().catch(() => null);
-
-                        if (response.ok && result && result.success !== false) {
-                            if (window.AgriSwal) {
-                                window.AgriSwal.toastSuccess(result.message || 'Data berhasil dihapus.');
-                            }
-
-                            const targetId = result.id || form.action.split('/').filter(Boolean).pop();
-                            const possibleElements = [
-                                document.getElementById(`medicine-card-${targetId}`),
-                                document.getElementById(`medicine-row-${targetId}`),
-                                document.getElementById(`crop-card-${targetId}`),
-                                document.getElementById(`harvested-crop-card-${targetId}`),
-                                document.getElementById(`activity-item-${targetId}`),
-                                form.closest('tr'),
-                                form.closest('.medicine-card'),
-                                form.closest('.crop-card'),
-                                form.closest('[data-item-card]')
-                            ];
-
-                            let removed = false;
-                            possibleElements.forEach(el => {
-                                if (el) {
-                                    el.style.transition = 'all 0.3s ease-out';
-                                    el.style.opacity = '0';
-                                    el.style.transform = 'scale(0.95)';
-                                    setTimeout(() => el.remove(), 300);
-                                    removed = true;
-                                }
-                            });
-
-                            if (!removed && result.redirect) {
-                                window.location.href = result.redirect;
-                            }
-                        } else if (response.redirected) {
-                            window.location.href = response.url;
-                        } else {
-                            form.dataset.confirmed = 'true';
-                            form.submit();
-                        }
-                    } catch (err) {
-                        console.warn('Network error during delete, fallback to form submit:', err);
-                        form.dataset.confirmed = 'true';
-                        form.submit();
-                    }
-                });
-            });
         }
 
         // Auto-trigger Toast on Laravel Flash Sessions

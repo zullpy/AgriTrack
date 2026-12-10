@@ -10,11 +10,18 @@ window.AgriFormHelper = AgriFormHelper;
 window.AgriSyncManager = AgriSyncManager;
 
 // AgriTrack SweetAlert Custom Theme Preset
+const escapeSwalHtml = (str) => String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+
 window.AgriSwal = {
     confirmDelete: function(title, itemName, onConfirm) {
         return Swal.fire({
             title: title || 'Hapus Data?',
-            html: `Apakah Anda yakin ingin menghapus <strong>"${itemName}"</strong>?<br><span class="agri-swal-subtitle">Data yang dihapus tidak dapat dipulihkan kembali.</span>`,
+            html: `Apakah Anda yakin ingin menghapus <strong>"${escapeSwalHtml(itemName)}"</strong>?<br><span class="agri-swal-subtitle">Data yang dihapus tidak dapat dipulihkan kembali.</span>`,
             icon: 'warning',
             iconColor: '#E4574C',
             showCancelButton: true,
@@ -246,9 +253,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // 4. Global Delete confirmation with AJAX & offline support (Zero Full Page Refresh)
     document.addEventListener('submit', async (e) => {
         const form = e.target.closest('form[data-confirm-delete]');
-        if (!form) return;
-
-        if (form.dataset.confirmed === 'true') {
+        if (!form || form.dataset.confirmed === 'true') {
             return;
         }
 
@@ -258,74 +263,124 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         AgriSwal.confirmDelete(title, itemName, async () => {
             const actionUrl = form.getAttribute('action') || '';
-            const parts = actionUrl.split('/');
-            const id = parseInt(parts[parts.length - 1], 10);
-            const row = form.closest('tr, .divide-y > div, .grid > div, [data-row-id], .card-item');
+            const actionPath = (new URL(actionUrl, window.location.origin)).pathname;
+            const isMedicineDelete = actionPath.startsWith('/data-obat/');
+            const isDetailPage = form.hasAttribute('data-detail-redirect') ||
+                actionPath === window.location.pathname ||
+                (window.location.pathname.startsWith(actionPath) && window.location.pathname.length > actionPath.length);
 
-            if (row) {
-                row.style.transition = 'all 0.3s ease';
-                row.style.opacity = '0.4';
-                row.style.pointerEvents = 'none';
-            }
+            const parts = actionPath.split('/').filter(Boolean);
+            const id = parseInt(parts[parts.length - 1], 10);
 
             if (!navigator.onLine) {
-                // Offline deletion in Dexie
+                if (!isMedicineDelete) {
+                    AgriSwal.toastError('Penghapusan data ini memerlukan koneksi internet.');
+                    return;
+                }
+
                 await offlineStore.deleteMedicineOffline(id);
                 AgriSwal.toastSuccess(`"${itemName}" dihapus secara offline.`);
 
-                if (row) {
-                    row.style.transform = 'scale(0.95)';
-                    row.style.opacity = '0';
-                    setTimeout(() => row.remove(), 300);
-                }
+                const targets = [
+                    document.getElementById(`medicine-card-${id}`),
+                    document.getElementById(`medicine-row-${id}`),
+                    form.closest('tr, .medicine-card, .card-item')
+                ].filter(Boolean);
+                [...new Set(targets)].forEach((el) => {
+                    el.style.transition = 'all 0.3s ease';
+                    el.style.transform = 'scale(0.95)';
+                    el.style.opacity = '0';
+                    setTimeout(() => el.remove(), 300);
+                });
+
                 const p = await offlineStore.getPendingCount();
                 updateConnectionBadges('offline', p);
-            } else {
-                // Online deletion via AJAX (No page reload)
-                const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-                try {
-                    const response = await fetch(actionUrl, {
-                        method: 'POST',
-                        headers: {
-                            'Accept': 'application/json',
-                            'X-Requested-With': 'XMLHttpRequest',
-                            'Content-Type': 'application/json',
-                            'X-CSRF-TOKEN': csrfToken
-                        },
-                        body: JSON.stringify({ _method: 'DELETE' })
+                return;
+            }
+
+            if (isDetailPage) {
+                form.dataset.confirmed = 'true';
+                form.submit();
+                return;
+            }
+
+            const csrfToken = form.querySelector('input[name="_token"]')?.value
+                || document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
+                || '';
+
+            try {
+                const response = await fetch(actionUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken
+                    },
+                    body: JSON.stringify({ _method: 'DELETE' })
+                });
+
+                const result = await response.json().catch(() => null);
+
+                if (response.ok && result && result.success !== false) {
+                    AgriSwal.toastSuccess(result.message || `"${itemName}" berhasil dihapus.`);
+
+                    const targetId = result.id || parts[parts.length - 1];
+                    const targets = [
+                        document.getElementById(`medicine-card-${targetId}`),
+                        document.getElementById(`medicine-row-${targetId}`),
+                        document.getElementById(`crop-card-${targetId}`),
+                        document.getElementById(`harvested-crop-card-${targetId}`),
+                        document.getElementById(`activity-item-${targetId}`),
+                        form.closest('tr'),
+                        form.closest('.medicine-card'),
+                        form.closest('.crop-card'),
+                        form.closest('[data-item-card]'),
+                        form.closest('.card-item')
+                    ].filter(Boolean);
+
+                    const uniqueTargets = [...new Set(targets)];
+                    uniqueTargets.forEach((el) => {
+                        el.style.transition = 'all 0.3s ease-out';
+                        el.style.opacity = '0';
+                        el.style.transform = 'scale(0.95)';
+                        setTimeout(() => el.remove(), 300);
                     });
 
-                    const result = await response.json().catch(() => null);
-
-                    if (response.ok && result && result.success !== false) {
-                        AgriSwal.toastSuccess(result.message || `"${itemName}" berhasil dihapus.`);
-                        if (row) {
-                            row.style.transform = 'scale(0.95)';
-                            row.style.opacity = '0';
-                            setTimeout(() => row.remove(), 300);
-                        }
-                        if (id) {
-                            await agriDb.medicines.where('server_id').equals(id).delete().catch(() => {});
-                            await agriDb.crops.where('server_id').equals(id).delete().catch(() => {});
-                        }
-                    } else {
-                        if (row) {
-                            row.style.opacity = '1';
-                            row.style.pointerEvents = 'auto';
-                        }
-                        AgriSwal.toastError(result?.message || 'Gagal menghapus data.');
+                    if (uniqueTargets.length === 0 && result.redirect) {
+                        window.location.href = result.redirect;
                     }
-                } catch (err) {
-                    console.warn('Network error during online delete, fallback to offline:', err);
+
+                    if (id) {
+                        await agriDb.medicines.where('server_id').equals(id).delete().catch(() => {});
+                        await agriDb.crops.where('server_id').equals(id).delete().catch(() => {});
+                    }
+                } else if (response.redirected) {
+                    window.location.href = response.url;
+                } else {
+                    AgriSwal.toastError(result?.message || 'Gagal menghapus data.');
+                }
+            } catch (err) {
+                console.warn('Network error during online delete:', err);
+                if (isMedicineDelete && id) {
                     await offlineStore.deleteMedicineOffline(id);
                     AgriSwal.toastSuccess(`"${itemName}" dihapus secara offline.`);
-                    if (row) {
-                        row.style.transform = 'scale(0.95)';
-                        row.style.opacity = '0';
-                        setTimeout(() => row.remove(), 300);
-                    }
+                    const targets = [
+                        document.getElementById(`medicine-card-${id}`),
+                        document.getElementById(`medicine-row-${id}`),
+                        form.closest('tr, .medicine-card, .card-item')
+                    ].filter(Boolean);
+                    [...new Set(targets)].forEach((el) => {
+                        el.style.transition = 'all 0.3s ease';
+                        el.style.transform = 'scale(0.95)';
+                        el.style.opacity = '0';
+                        setTimeout(() => el.remove(), 300);
+                    });
                     const p = await offlineStore.getPendingCount();
                     updateConnectionBadges('offline', p);
+                } else {
+                    form.dataset.confirmed = 'true';
+                    form.submit();
                 }
             }
         });

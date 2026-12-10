@@ -12,6 +12,36 @@ class AgriOfflineStore {
         this.isSyncing = false;
     }
 
+    _isLocalOfflineId(id, legacyPrefix) {
+        const s = String(id ?? '');
+        return s.startsWith(legacyPrefix)
+            || s.startsWith('uuid_')
+            || /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
+    }
+
+    _removeQueuedLocalMutations(queueStore, localId, types = []) {
+        const target = String(localId ?? '');
+        if (!target) return;
+        const req = queueStore.openCursor();
+        req.onsuccess = (e) => {
+            const cursor = e.target.result;
+            if (!cursor) return;
+            const val = cursor.value || {};
+            const typeMatches = types.length === 0 || types.includes(val.type);
+            const data = val.data || {};
+            if (typeMatches && (
+                String(val.local_id ?? '') === target ||
+                String(val.uuid ?? '') === target ||
+                String(data.id ?? '') === target ||
+                String(data.raw_id ?? '') === target ||
+                String(data.step_id ?? '') === target
+            )) {
+                cursor.delete();
+            }
+            cursor.continue();
+        };
+    }
+
     async init() {
         if (this.db) return this.db;
 
@@ -386,12 +416,20 @@ class AgriOfflineStore {
             });
 
             if (mutations.length === 0) {
-                // No pending mutations, fetch fresh server snapshot for medicines
-                const res = await fetch('/api/medicines');
-                if (res.ok) {
-                    const json = await res.json();
-                    if (json.success && json.data) {
-                        await this.cacheServerMedicines(json.data);
+                const path = window.location.pathname || '';
+                const needsMedicines = ['/data-obat', '/stok-obat', '/kalender-hst', '/kalender-hss', '/dashboard', '/tanaman-aktif']
+                    .some((prefix) => path.startsWith(prefix));
+                const lastMedSync = Number(sessionStorage.getItem('agri_med_sync_ts') || 0);
+                const isStale = (Date.now() - lastMedSync) > 60000;
+
+                if (needsMedicines && isStale) {
+                    const res = await fetch('/api/medicines');
+                    if (res.ok) {
+                        const json = await res.json();
+                        if (json.success && json.data) {
+                            await this.cacheServerMedicines(json.data);
+                            sessionStorage.setItem('agri_med_sync_ts', String(Date.now()));
+                        }
                     }
                 }
                 this.isSyncing = false;
@@ -839,7 +877,8 @@ class AgriOfflineStore {
             await this._ensureOfflineCategoryHierarchy(catStore, queueStore, data.kategori, data.sub_kategori, data.tipe);
         }
 
-        const targetKey = String(id).startsWith('offline_trx_') ? id : ('srv_' + id);
+        const isLocal = this._isLocalOfflineId(id, 'offline_trx_');
+        const targetKey = isLocal ? String(id) : ('srv_' + id);
         const req = trxStore.get(targetKey);
 
         return new Promise((resolve) => {
@@ -859,7 +898,7 @@ class AgriOfflineStore {
                 queueStore.add({
                     type: 'keuangan',
                     action: 'update_transaction',
-                    data: { raw_id: current.raw_id || id, ...data },
+                    data: { raw_id: isLocal ? targetKey : (current.raw_id || id), ...data },
                     timestamp: Date.now()
                 });
             };
@@ -876,10 +915,13 @@ class AgriOfflineStore {
         const trxStore = tx.objectStore('keuangan_transactions');
         const queueStore = tx.objectStore('sync_queue');
 
-        const targetKey = String(id).startsWith('offline_trx_') ? id : ('srv_' + id);
+        const isLocal = this._isLocalOfflineId(id, 'offline_trx_');
+        const targetKey = isLocal ? String(id) : ('srv_' + id);
         trxStore.delete(targetKey);
 
-        if (!String(id).startsWith('offline_trx_')) {
+        if (isLocal) {
+            this._removeQueuedLocalMutations(queueStore, targetKey, ['keuangan']);
+        } else {
             queueStore.add({
                 type: 'keuangan',
                 action: 'delete_transaction',
@@ -975,7 +1017,7 @@ class AgriOfflineStore {
                 clearReq.onsuccess = (e) => {
                     const cursor = e.target.result;
                     if (cursor) {
-                        if (!localIds.has(cursor.value.client_id) && !String(cursor.value.client_id).startsWith('offline_land_')) {
+                        if (!localIds.has(cursor.value.client_id) && !this._isLocalOfflineId(cursor.value.client_id, 'offline_land_')) {
                             cursor.delete();
                         }
                         cursor.continue();
@@ -1078,7 +1120,8 @@ class AgriOfflineStore {
         const landStore = tx.objectStore('land_preparation_steps');
         const queueStore = tx.objectStore('sync_queue');
 
-        const targetKey = String(id).startsWith('offline_land_') ? id : ('srv_' + id);
+        const isLocal = this._isLocalOfflineId(id, 'offline_land_');
+        const targetKey = isLocal ? String(id) : ('srv_' + id);
         const req = landStore.get(targetKey);
 
         return new Promise((resolve) => {
@@ -1140,10 +1183,13 @@ class AgriOfflineStore {
         const landStore = tx.objectStore('land_preparation_steps');
         const queueStore = tx.objectStore('sync_queue');
 
-        const targetKey = String(id).startsWith('offline_land_') ? id : ('srv_' + id);
+        const isLocal = this._isLocalOfflineId(id, 'offline_land_');
+        const targetKey = isLocal ? String(id) : ('srv_' + id);
         landStore.delete(targetKey);
 
-        if (!String(id).startsWith('offline_land_')) {
+        if (isLocal) {
+            this._removeQueuedLocalMutations(queueStore, targetKey, ['land_step']);
+        } else {
             queueStore.add({
                 type: 'land_step',
                 action: 'delete',
@@ -1165,7 +1211,8 @@ class AgriOfflineStore {
         const landStore = tx.objectStore('land_preparation_steps');
         const queueStore = tx.objectStore('sync_queue');
 
-        const targetKey = String(stepId).startsWith('offline_land_') ? stepId : ('srv_' + stepId);
+        const isLocal = this._isLocalOfflineId(stepId, 'offline_land_');
+        const targetKey = isLocal ? String(stepId) : ('srv_' + stepId);
         const req = landStore.get(targetKey);
 
         return new Promise((resolve) => {
@@ -1209,7 +1256,8 @@ class AgriOfflineStore {
         const landStore = tx.objectStore('land_preparation_steps');
         const queueStore = tx.objectStore('sync_queue');
 
-        const targetKey = String(stepId).startsWith('offline_land_') ? stepId : ('srv_' + stepId);
+        const isLocal = this._isLocalOfflineId(stepId, 'offline_land_');
+        const targetKey = isLocal ? String(stepId) : ('srv_' + stepId);
         const req = landStore.get(targetKey);
 
         return new Promise((resolve) => {
@@ -1231,7 +1279,7 @@ class AgriOfflineStore {
                 };
                 landStore.put(updated);
 
-                if (!String(stepId).startsWith('offline_land_')) {
+                if (!isLocal) {
                     queueStore.add({
                         type: 'land_step',
                         action: 'delete_photo',
@@ -1274,7 +1322,7 @@ class AgriOfflineStore {
                 clearSeedReq.onsuccess = (e) => {
                     const cursor = e.target.result;
                     if (cursor) {
-                        if (!pendingSeedLocalIds.has(cursor.value.client_id) && !String(cursor.value.client_id).startsWith('offline_seed_')) {
+                        if (!pendingSeedLocalIds.has(cursor.value.client_id) && !this._isLocalOfflineId(cursor.value.client_id, 'offline_seed_')) {
                             cursor.delete();
                         }
                         cursor.continue();
@@ -1284,7 +1332,7 @@ class AgriOfflineStore {
                         clearStepReq.onsuccess = (e2) => {
                             const cursor2 = e2.target.result;
                             if (cursor2) {
-                                if (!pendingStepLocalIds.has(cursor2.value.client_id) && !String(cursor2.value.client_id).startsWith('offline_pstep_')) {
+                                if (!pendingStepLocalIds.has(cursor2.value.client_id) && !this._isLocalOfflineId(cursor2.value.client_id, 'offline_pstep_')) {
                                     cursor2.delete();
                                 }
                                 cursor2.continue();
@@ -1498,7 +1546,8 @@ class AgriOfflineStore {
         const seedStore = tx.objectStore('planting_seeds');
         const queueStore = tx.objectStore('sync_queue');
 
-        const targetKey = String(id).startsWith('offline_seed_') ? id : ('srv_' + id);
+        const isLocal = this._isLocalOfflineId(id, 'offline_seed_');
+        const targetKey = isLocal ? String(id) : ('srv_' + id);
         const req = seedStore.get(targetKey);
 
         return new Promise((resolve) => {
@@ -1531,7 +1580,8 @@ class AgriOfflineStore {
         const stepStore = tx.objectStore('planting_steps');
         const queueStore = tx.objectStore('sync_queue');
 
-        const targetKey = String(id).startsWith('offline_seed_') ? id : ('srv_' + id);
+        const isLocal = this._isLocalOfflineId(id, 'offline_seed_');
+        const targetKey = isLocal ? String(id) : ('srv_' + id);
         seedStore.delete(targetKey);
 
         // Delete associated steps
@@ -1540,13 +1590,18 @@ class AgriOfflineStore {
             const cursor = e.target.result;
             if (cursor) {
                 if (String(cursor.value.planting_seed_id) === String(id) || String(cursor.value.planting_seed_id) === String(targetKey)) {
+                    if (isLocal && cursor.value.client_id) {
+                        this._removeQueuedLocalMutations(queueStore, cursor.value.client_id, ['planting_step']);
+                    }
                     cursor.delete();
                 }
                 cursor.continue();
             }
         };
 
-        if (!String(id).startsWith('offline_seed_')) {
+        if (isLocal) {
+            this._removeQueuedLocalMutations(queueStore, targetKey, ['planting_seed']);
+        } else {
             queueStore.add({
                 type: 'planting_seed',
                 action: 'delete_seed',
@@ -1628,7 +1683,8 @@ class AgriOfflineStore {
         const stepStore = tx.objectStore('planting_steps');
         const queueStore = tx.objectStore('sync_queue');
 
-        const targetKey = String(stepId).startsWith('offline_pstep_') ? stepId : ('srv_' + stepId);
+        const isLocal = this._isLocalOfflineId(stepId, 'offline_pstep_');
+        const targetKey = isLocal ? String(stepId) : ('srv_' + stepId);
         const req = stepStore.get(targetKey);
 
         return new Promise((resolve) => {
@@ -1690,10 +1746,13 @@ class AgriOfflineStore {
         const stepStore = tx.objectStore('planting_steps');
         const queueStore = tx.objectStore('sync_queue');
 
-        const targetKey = String(stepId).startsWith('offline_pstep_') ? stepId : ('srv_' + stepId);
+        const isLocal = this._isLocalOfflineId(stepId, 'offline_pstep_');
+        const targetKey = isLocal ? String(stepId) : ('srv_' + stepId);
         stepStore.delete(targetKey);
 
-        if (!String(stepId).startsWith('offline_pstep_')) {
+        if (isLocal) {
+            this._removeQueuedLocalMutations(queueStore, targetKey, ['planting_step']);
+        } else {
             queueStore.add({
                 type: 'planting_step',
                 action: 'delete_step',
@@ -1715,7 +1774,8 @@ class AgriOfflineStore {
         const stepStore = tx.objectStore('planting_steps');
         const queueStore = tx.objectStore('sync_queue');
 
-        const targetKey = String(stepId).startsWith('offline_pstep_') ? stepId : ('srv_' + stepId);
+        const isLocal = this._isLocalOfflineId(stepId, 'offline_pstep_');
+        const targetKey = isLocal ? String(stepId) : ('srv_' + stepId);
         const req = stepStore.get(targetKey);
 
         return new Promise((resolve) => {
@@ -1759,7 +1819,8 @@ class AgriOfflineStore {
         const stepStore = tx.objectStore('planting_steps');
         const queueStore = tx.objectStore('sync_queue');
 
-        const targetKey = String(stepId).startsWith('offline_pstep_') ? stepId : ('srv_' + stepId);
+        const isLocal = this._isLocalOfflineId(stepId, 'offline_pstep_');
+        const targetKey = isLocal ? String(stepId) : ('srv_' + stepId);
         const req = stepStore.get(targetKey);
 
         return new Promise((resolve) => {
@@ -1781,7 +1842,7 @@ class AgriOfflineStore {
                 };
                 stepStore.put(updated);
 
-                if (!String(stepId).startsWith('offline_pstep_')) {
+                if (!isLocal) {
                     queueStore.add({
                         type: 'planting_step',
                         action: 'delete_step_photo',

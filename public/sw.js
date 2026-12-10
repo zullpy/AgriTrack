@@ -1,4 +1,4 @@
-const CACHE_NAME = 'agritrack-v16';
+const CACHE_NAME = 'agritrack-v17';
 const PRECACHE_ASSETS = [
     '/',
     '/dashboard',
@@ -16,6 +16,7 @@ const PRECACHE_ASSETS = [
     '/steps/catatan',
     '/keuangan',
     '/config-fonnte',
+    '/favicon.ico',
     '/images/icon.png',
     '/manifest.json',
     'https://cdn.jsdelivr.net/npm/dexie@4.0.11/dist/dexie.min.js',

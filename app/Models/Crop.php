@@ -4,11 +4,14 @@ namespace App\Models;
 
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Crop extends Model
 {
+    protected ?Collection $resolvedMedicines = null;
+
     protected $fillable = [
         'nama_tanaman',
         'varietas',
@@ -454,10 +457,7 @@ class Crop extends Model
             ? $this->activities
             : $this->activities()->orderBy('target_hst')->get();
 
-        static $allMedicines = null;
-        if ($allMedicines === null) {
-            $allMedicines = Medicine::all(['id', 'nama', 'jenis', 'harga', 'kemasan_jumlah', 'kemasan_satuan']);
-        }
+        $allMedicines = $this->resolvedMedicines ??= Medicine::all(['id', 'nama', 'jenis', 'harga', 'kemasan_jumlah', 'kemasan_satuan']);
 
         $aggregated = [];
         $totalAplikasiCount = 0;

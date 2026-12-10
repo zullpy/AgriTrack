@@ -267,8 +267,11 @@ class KalenderHstController extends Controller
         $status = $crop->status;
         $isHss = $crop->is_hss;
 
-        // Bersihkan seluruh file fisik foto kegiatan tanaman ini dari Cloudinary/lokal
+        // Kembalikan stok obat dan bersihkan file fisik foto kegiatan tanaman ini
         foreach ($crop->activities as $act) {
+            if ($act->stok_dipotong) {
+                $this->stockService->restoreForActivity($act);
+            }
             foreach ($act->foto_urls as $url) {
                 $this->cloudinaryService->deleteImage($url);
             }

@@ -134,7 +134,7 @@
                         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                             <div>
                                 <h2 class="text-base sm:text-lg font-bold text-gray-900 group-hover:text-teal-900 transition-colors">
-                                    {!! $step->judul !!}
+                                    {{ $step->judul }}
                                 </h2>
                                 @if($step->waktu)
                                     <span class="inline-flex items-center gap-1 mt-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-gray-100 text-gray-700 w-fit">
@@ -1004,7 +1004,7 @@
         if (photoCount > 0) {
             photoSection = `
                 <button type="button"
-                        onclick='openStepPhotosModal(${JSON.stringify(step)})'
+                        onclick="openStepPhotosModal(${stepJsonAttr})"
                         class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-semibold transition-all shadow-2xs">
                     <svg class="w-4 h-4 text-teal-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/>
@@ -1048,7 +1048,7 @@
                         </div>
                         <div class="flex items-center gap-1.5 self-start shrink-0 flex-wrap">
                             <button type="button"
-                                    onclick='openEditStepModal(${JSON.stringify(step)})'
+                                    onclick="openEditStepModal(${stepJsonAttr})"
                                     title="Edit tahapan ini"
                                     class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100 hover:text-gray-900 text-xs font-semibold transition-all">
                                 <svg class="w-3.5 h-3.5 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">

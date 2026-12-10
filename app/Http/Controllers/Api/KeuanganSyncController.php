@@ -166,6 +166,9 @@ class KeuanganSyncController extends Controller
                             if ($base64 && is_string($base64)) {
                                 $newPhoto = $this->saveBase64Photo($base64);
                                 if ($newPhoto) {
+                                    if (! empty($trx->foto_nota) && $trx->foto_nota !== $newPhoto) {
+                                        $this->cloudinaryService->deleteImage($trx->foto_nota);
+                                    }
                                     $updateData['foto_nota'] = $newPhoto;
                                 }
                             }
@@ -190,6 +193,9 @@ class KeuanganSyncController extends Controller
                     if ($rawId) {
                         $trx = FinancialTransaction::find($rawId);
                         if ($trx) {
+                            if (! empty($trx->foto_nota)) {
+                                $this->cloudinaryService->deleteImage($trx->foto_nota);
+                            }
                             $trx->delete();
                             $processedCount++;
                         }

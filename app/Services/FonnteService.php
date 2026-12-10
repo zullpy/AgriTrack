@@ -131,13 +131,13 @@ class FonnteService
 
             foreach ($values as $key => $val) {
                 $valStr = (string) $val;
-                if (preg_match('/\s/', $valStr)) {
-                    $valStr = '"'.$valStr.'"';
+                if (preg_match('/[\s#"\'\\\\$]/', $valStr)) {
+                    $valStr = '"'.str_replace(['\\', '"', '$'], ['\\\\', '\\"', '\\$'], $valStr).'"';
                 }
 
                 $pattern = "/^{$key}=.*/m";
                 if (preg_match($pattern, $content)) {
-                    $content = preg_replace($pattern, "{$key}={$valStr}", $content);
+                    $content = preg_replace_callback($pattern, static fn (): string => "{$key}={$valStr}", $content);
                 } else {
                     $content = rtrim($content)."\n{$key}={$valStr}\n";
                 }
@@ -419,6 +419,36 @@ class FonnteService
         ];
     }
 
+    public function normalizePhone(string $phone): string
+    {
+        $digits = preg_replace('/[^0-9]/', '', $phone) ?? '';
+        if ($digits === '') {
+            return '';
+        }
+
+        if (str_starts_with($digits, '0')) {
+            return '62'.substr($digits, 1);
+        }
+
+        if (str_starts_with($digits, '8')) {
+            return '62'.$digits;
+        }
+
+        return $digits;
+    }
+
+    public function isAuthorizedWebhookSender(string $sender): bool
+    {
+        $target = $this->normalizePhone($this->getConfig()['target_phone']);
+        $normalizedSender = $this->normalizePhone($sender);
+
+        if ($target === '' || $normalizedSender === '') {
+            return false;
+        }
+
+        return hash_equals($target, $normalizedSender);
+    }
+
     /**
      * Proses pesan masuk dari WhatsApp Webhook Fonnte.
      *
@@ -426,7 +456,7 @@ class FonnteService
      */
     public function handleIncomingMessage(array $payload): string
     {
-        $sender = trim((string) ($payload['sender'] ?? ''));
+        $sender = trim((string) ($payload['sender'] ?? $payload['phone'] ?? ''));
         $rawMessage = trim((string) ($payload['message'] ?? $payload['text'] ?? ''));
         $lower = strtolower($rawMessage);
 
@@ -434,6 +464,12 @@ class FonnteService
             'sender' => $sender,
             'message' => $rawMessage,
         ]);
+
+        if (! $this->isAuthorizedWebhookSender($sender)) {
+            Log::warning('Fonnte Webhook rejected unauthorized sender', ['sender' => $sender]);
+
+            return '';
+        }
 
         if (empty($lower)) {
             return 'Pesan kosong diterima.';

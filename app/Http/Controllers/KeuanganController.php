@@ -357,7 +357,8 @@ class KeuanganController extends Controller
             return back()->withErrors(['nominal' => 'Nominal harus lebih dari 0'])->withInput();
         }
 
-        $fotoPath = $transaction->foto_nota;
+        $oldFoto = $transaction->foto_nota;
+        $fotoPath = $oldFoto;
         if ($request->filled('foto_nota_base64')) {
             $newPhoto = $this->uploadSingleBase64Photo($request->input('foto_nota_base64'), $cloudinaryService);
             if ($newPhoto) {
@@ -366,6 +367,10 @@ class KeuanganController extends Controller
         } elseif ($request->hasFile('foto_nota')) {
             $uploadResult = $cloudinaryService->upload($request->file('foto_nota'), 'pertanian/keuangan');
             $fotoPath = $uploadResult['url'] ?? null;
+        }
+
+        if ($fotoPath !== $oldFoto && ! empty($oldFoto)) {
+            $cloudinaryService->deleteImage($oldFoto);
         }
 
         // Pastikan hierarki kategori dan sub-kategori tersimpan di master kategori
@@ -399,8 +404,12 @@ class KeuanganController extends Controller
         return redirect()->route('keuangan.index')->with('success', 'Transaksi keuangan berhasil diperbarui!');
     }
 
-    public function destroy(Request $request, FinancialTransaction $transaction): RedirectResponse|JsonResponse
+    public function destroy(Request $request, FinancialTransaction $transaction, CloudinaryService $cloudinaryService): RedirectResponse|JsonResponse
     {
+        if (! empty($transaction->foto_nota)) {
+            $cloudinaryService->deleteImage($transaction->foto_nota);
+        }
+
         $transaction->delete();
 
         if ($request->expectsJson() || $request->ajax()) {

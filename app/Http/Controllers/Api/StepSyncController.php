@@ -109,6 +109,9 @@ class StepSyncController extends Controller
                     $processedCount++;
                 } elseif ($action === 'update' || $action === 'update_step') {
                     $id = $data['id'] ?? null;
+                    if ($id && isset($idMappings[$id])) {
+                        $id = $idMappings[$id];
+                    }
                     if ($id) {
                         $step = LandPreparationStep::find($id);
                         if ($step) {
@@ -170,6 +173,9 @@ class StepSyncController extends Controller
                     }
                 } elseif ($action === 'delete' || $action === 'delete_step') {
                     $id = $data['id'] ?? null;
+                    if ($id && isset($idMappings[$id])) {
+                        $id = $idMappings[$id];
+                    }
                     if ($id) {
                         $step = LandPreparationStep::find($id);
                         if ($step) {
@@ -191,6 +197,9 @@ class StepSyncController extends Controller
                     }
                 } elseif ($action === 'upload_photos') {
                     $id = $data['step_id'] ?? $data['id'] ?? null;
+                    if ($id && isset($idMappings[$id])) {
+                        $id = $idMappings[$id];
+                    }
                     if ($id) {
                         $step = LandPreparationStep::find($id);
                         if ($step && ! empty($data['photos_base64']) && is_array($data['photos_base64'])) {
@@ -204,6 +213,9 @@ class StepSyncController extends Controller
                     }
                 } elseif ($action === 'delete_photo') {
                     $id = $data['step_id'] ?? $data['id'] ?? null;
+                    if ($id && isset($idMappings[$id])) {
+                        $id = $idMappings[$id];
+                    }
                     $targetUrl = $data['photo_url'] ?? null;
                     if ($id && $targetUrl) {
                         $step = LandPreparationStep::find($id);

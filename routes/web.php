@@ -192,11 +192,11 @@ Route::prefix('api')->group(function () {
 
 // Remote Migration & Maintenance Runner for Shared Hosting (InfinityFree)
 Route::get('/run-migrate', function () {
-    $expectedToken = env('MIGRATE_TOKEN', 'pertanian2026');
+    $expectedToken = env('MIGRATE_TOKEN');
     $token = request('token');
 
-    if (empty($token) || $token !== $expectedToken) {
-        abort(403, 'Akses Ditolak: Token tidak valid. Masukkan ?token='.$expectedToken);
+    if (empty($expectedToken) || empty($token) || ! hash_equals((string) $expectedToken, (string) $token)) {
+        abort(403, 'Akses Ditolak: Token tidak valid atau MIGRATE_TOKEN belum dikonfigurasi.');
     }
 
     $action = request('action', 'migrate');
