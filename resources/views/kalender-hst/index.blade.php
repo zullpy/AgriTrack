@@ -959,7 +959,7 @@
                 @php
                     $cSum = $overallMedicineSummary['crop_summaries'][$cropItem->id] ?? null;
                 @endphp
-                @if ($cSum && !empty($cSum['items']))
+                @if ($cSum && (!empty($cSum['items']) || ($cSum['total_aplikasi_count'] ?? 0) > 0))
                     <div class="bg-surface rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
                         {{-- Crop Header Card --}}
                         <div class="p-4 sm:p-5 border-b border-gray-100 bg-gray-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -988,7 +988,10 @@
                             <div class="flex items-center gap-3 self-end sm:self-auto shrink-0 flex-wrap">
                                 <div class="text-right">
                                     <span class="text-[10px] text-gray-500 block uppercase font-bold tracking-wider">Subtotal Biaya</span>
-                                    <span class="text-sm font-black text-emerald-900">{{ $cSum['formatted_total_biaya'] }}</span>
+                                    <span class="text-sm font-black text-emerald-900 block">{{ $cSum['formatted_total_biaya'] }}</span>
+                                    @if (!empty($cSum['formatted_biaya_per_populasi']) && $cSum['formatted_biaya_per_populasi'] !== '—')
+                                        <span class="text-[10px] font-bold text-teal-700 block">≈ {{ $cSum['formatted_biaya_per_populasi'] }}</span>
+                                    @endif
                                 </div>
                                 <div class="text-right border-l border-gray-200 pl-3">
                                     <span class="text-[10px] text-gray-500 block uppercase font-bold tracking-wider">Volume Tangki</span>
@@ -1005,46 +1008,53 @@
                         </div>
 
                         {{-- Table of Medicines for this Crop --}}
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left text-xs border-collapse">
-                                <thead>
-                                    <tr class="bg-gray-50/70 border-b border-gray-100 text-gray-500 font-bold uppercase text-[10px] tracking-wider">
-                                        <th class="py-2.5 px-4">Nama Obat</th>
-                                        <th class="py-2.5 px-4">Kategori</th>
-                                        <th class="py-2.5 px-4 text-center">Frekuensi & Tangki</th>
-                                        <th class="py-2.5 px-4 text-center">Total Dosis</th>
-                                        <th class="py-2.5 px-4 text-right">Estimasi Biaya</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="divide-y divide-gray-100">
-                                    @foreach ($cSum['items'] as $item)
-                                        <tr class="hover:bg-gray-50/50 transition-colors">
-                                            <td class="py-3 px-4 font-bold text-gray-900 whitespace-nowrap">
-                                                <div class="flex items-center gap-2">
-                                                    <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
-                                                    <span>{{ $item['nama'] }}</span>
-                                                </div>
-                                            </td>
-                                            <td class="py-3 px-4 text-gray-600 whitespace-nowrap">
-                                                <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-gray-100 text-gray-700">
-                                                    {{ $item['jenis'] ?? 'Obat Pertanian' }}
-                                                </span>
-                                            </td>
-                                            <td class="py-3 px-4 text-center whitespace-nowrap">
-                                                <span class="font-bold text-gray-900">{{ $item['frekuensi'] }}x</span>
-                                                <span class="text-blue-700 font-semibold ml-1 text-[11px]">({{ $item['formatted_total_tank'] }})</span>
-                                            </td>
-                                            <td class="py-3 px-4 text-center font-mono font-bold text-emerald-800 whitespace-nowrap">
-                                                {{ $item['total_dosis_text'] }}
-                                            </td>
-                                            <td class="py-3 px-4 text-right font-black text-emerald-950 whitespace-nowrap">
-                                                {{ $item['formatted_total_biaya'] }}
-                                            </td>
+                        @if (!empty($cSum['items']))
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-xs border-collapse">
+                                    <thead>
+                                        <tr class="bg-gray-50/70 border-b border-gray-100 text-gray-500 font-bold uppercase text-[10px] tracking-wider">
+                                            <th class="py-2.5 px-4">Nama Obat</th>
+                                            <th class="py-2.5 px-4">Kategori</th>
+                                            <th class="py-2.5 px-4 text-center">Frekuensi & Tangki</th>
+                                            <th class="py-2.5 px-4 text-center">Total Dosis</th>
+                                            <th class="py-2.5 px-4 text-right">Total Biaya</th>
                                         </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
+                                    </thead>
+                                    <tbody class="divide-y divide-gray-100">
+                                        @foreach ($cSum['items'] as $item)
+                                            <tr class="hover:bg-gray-50/50 transition-colors">
+                                                <td class="py-3 px-4 font-bold text-gray-900 whitespace-nowrap">
+                                                    <div class="flex items-center gap-2">
+                                                        <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+                                                        <span>{{ $item['nama'] }}</span>
+                                                    </div>
+                                                </td>
+                                                <td class="py-3 px-4 text-gray-600 whitespace-nowrap">
+                                                    <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-gray-100 text-gray-700">
+                                                        {{ $item['jenis'] ?? 'Obat Pertanian' }}
+                                                    </span>
+                                                </td>
+                                                <td class="py-3 px-4 text-center whitespace-nowrap">
+                                                    <span class="font-bold text-gray-900">{{ $item['frekuensi'] }}x</span>
+                                                    <span class="text-blue-700 font-semibold ml-1 text-[11px]">({{ $item['formatted_total_tank'] }})</span>
+                                                </td>
+                                                <td class="py-3 px-4 text-center font-mono font-bold text-emerald-800 whitespace-nowrap">
+                                                    {{ $item['total_dosis_text'] }}
+                                                </td>
+                                                <td class="py-3 px-4 text-right font-black text-emerald-950 whitespace-nowrap">
+                                                    {{ $item['formatted_total_biaya'] }}
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        @else
+                            <div class="px-4 py-3 text-xs text-gray-600 flex items-center justify-between bg-white">
+                                <span>Catatan biaya obat manual ({{ $cSum['total_aplikasi_count'] }}x aplikasi)</span>
+                                <span class="font-black text-emerald-900">{{ $cSum['formatted_total_biaya'] }}</span>
+                            </div>
+                        @endif
                     </div>
                 @endif
             @endforeach

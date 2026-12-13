@@ -7,7 +7,6 @@ use App\Models\Crop;
 use App\Models\CropActivity;
 use App\Services\CloudinaryService;
 use App\Services\ImageCompressionService;
-use App\Services\MedicineStockService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,8 +17,7 @@ class KalenderHstSyncController extends Controller
 {
     public function __construct(
         protected ImageCompressionService $compressionService,
-        protected CloudinaryService $cloudinaryService,
-        protected MedicineStockService $stockService
+        protected CloudinaryService $cloudinaryService
     ) {}
 
     /**
@@ -116,8 +114,8 @@ class KalenderHstSyncController extends Controller
                             if (isset($data['jumlah_tank'])) {
                                 $updateData['jumlah_tank'] = (float) $data['jumlah_tank'];
                             }
-                            if (isset($data['total_biaya_obat'])) {
-                                $updateData['total_biaya_obat'] = (float) $data['total_biaya_obat'];
+                            if (array_key_exists('total_biaya_obat', $data)) {
+                                $updateData['total_biaya_obat'] = ($data['total_biaya_obat'] !== null && $data['total_biaya_obat'] !== '') ? (float) $data['total_biaya_obat'] : null;
                             }
                             if (isset($data['sasaran'])) {
                                 $updateData['sasaran'] = $data['sasaran'];
@@ -150,10 +148,6 @@ class KalenderHstSyncController extends Controller
                     if ($id) {
                         $activity = CropActivity::find($id);
                         if ($activity) {
-                            if ($activity->stok_dipotong) {
-                                $this->stockService->restoreForActivity($activity);
-                            }
-
                             // Destroy physical photos
                             $photos = $activity->foto_kegiatan ?? [];
                             if (is_string($photos)) {

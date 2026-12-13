@@ -124,9 +124,9 @@ class MedicineConversionAndDosageTest extends TestCase
         ]);
     }
 
-    public function test_kalender_hst_crop_page_provides_medicines_with_conversion(): void
+    public function test_kalender_hst_crop_page_uses_manual_medicine_input_without_database_medicines(): void
     {
-        $med = Medicine::create([
+        Medicine::create([
             'nama' => 'KALSIUM CALHA 1 kg',
             'jenis' => 'Pupuk',
             'tanaman_sasaran' => 'Cabai',
@@ -137,18 +137,17 @@ class MedicineConversionAndDosageTest extends TestCase
 
         $crop = Crop::create([
             'nama_tanaman' => 'Cabai Merah',
+            'populasi' => '1.000 Tanaman',
             'tanggal_tanam' => now()->toDateString(),
             'status' => 'Sedang Ditanam',
         ]);
 
         $response = $this->get("/kalender-hst/tanaman/{$crop->id}");
         $response->assertOk();
-        $response->assertSee('KALSIUM CALHA 1 kg');
-        $response->assertViewHas('medicines', function ($medicines) use ($med) {
-            $found = $medicines->firstWhere('id', $med->id);
-
-            return $found && $found->harga_per_base_unit == 25.0 && $found->base_unit_label === 'gram';
-        });
+        $response->assertViewMissing('medicines');
+        $response->assertDontSee('KALSIUM CALHA 1 kg');
+        $response->assertSee('Total Biaya Obat');
+        $response->assertSee('Biaya per Populasi');
     }
 
     public function test_can_save_crop_activity_with_dosis_obat_and_render_price(): void

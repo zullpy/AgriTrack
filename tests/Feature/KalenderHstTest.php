@@ -654,8 +654,9 @@ class KalenderHstTest extends TestCase
         // Check show page output
         $response = $this->get("/kalender-hst/tanaman/{$crop->id}");
         $response->assertStatus(200);
-        $response->assertSee('Biaya per Populasi:');
+        $response->assertSee('Biaya per Populasi');
         $response->assertSee('Rp 20 / tanaman');
+        $response->assertSee('Rp 25.000');
     }
 
     public function test_can_store_crop_with_custom_emoji(): void

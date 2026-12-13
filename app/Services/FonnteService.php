@@ -14,9 +14,8 @@ class FonnteService
 {
     protected string $storagePath;
 
-    public function __construct(
-        protected MedicineStockService $stockService
-    ) {
+    public function __construct()
+    {
         $this->storagePath = (app()->runningUnitTests() || app()->environment('testing'))
             ? storage_path('app/fonnte_testing.json')
             : storage_path('app/fonnte.json');
@@ -407,7 +406,7 @@ class FonnteService
         }
 
         $lines[] = '────────────────────';
-        $lines[] = '💡 Jangan lupa balas *SUDAH* jika kegiatan di atas telah selesai dikerjakan agar stok obat otomatis dipotong dan pengeluaran tercatat.';
+        $lines[] = '💡 Jangan lupa balas *SUDAH* jika kegiatan di atas telah selesai dikerjakan.';
 
         $message = implode("\n", $lines);
         $res = $this->sendMessage($target, $message);
@@ -521,7 +520,7 @@ class FonnteService
 
                     $this->completeActivity($activity);
 
-                    return "✅ *Alhamdulillah!*\nKegiatan *{$activity->nama_kegiatan}* pada tanaman *{$activity->crop?->nama_tanaman}* (#{$activity->id}) berhasil ditandai *SELESAI*.\n📦 Stok obat terkait telah dipotong otomatis. Terima kasih! 🌾";
+                    return "✅ *Alhamdulillah!*\nKegiatan *{$activity->nama_kegiatan}* pada tanaman *{$activity->crop?->nama_tanaman}* (#{$activity->id}) berhasil ditandai *SELESAI*. Terima kasih! 🌾";
                 }
 
                 return "⚠️ Kegiatan dengan kode / nomor *{$param}* tidak ditemukan atau sudah selesai.";
@@ -536,7 +535,7 @@ class FonnteService
                 $first = $overdueActivities->first();
                 $this->completeActivity($first);
 
-                return "✅ Kegiatan terlewat *{$first->nama_kegiatan}* pada tanaman *{$first->crop?->nama_tanaman}* berhasil ditandai *SELESAI*.\n📦 Stok obat telah dipotong otomatis.";
+                return "✅ Kegiatan terlewat *{$first->nama_kegiatan}* pada tanaman *{$first->crop?->nama_tanaman}* berhasil ditandai *SELESAI*.";
             }
 
             return 'ℹ️ Tidak ada agenda pending untuk hari ini yang perlu diselesaikan. Ketik *AGENDA* untuk melihat agenda mendatang.';
@@ -547,7 +546,7 @@ class FonnteService
             $activity = $todayActivities->first();
             $this->completeActivity($activity);
 
-            return "✅ *Alhamdulillah!*\nKegiatan *{$activity->nama_kegiatan}* pada tanaman *{$activity->crop?->nama_tanaman}* berhasil ditandai *SELESAI*.\n📦 Stok obat telah dipotong otomatis. Semangat bertani! 🌾";
+            return "✅ *Alhamdulillah!*\nKegiatan *{$activity->nama_kegiatan}* pada tanaman *{$activity->crop?->nama_tanaman}* berhasil ditandai *SELESAI*. Semangat bertani! 🌾";
         }
 
         // Jika ada lebih dari 1 kegiatan hari ini, tandai semua selesai dan rangkum
@@ -559,11 +558,11 @@ class FonnteService
 
         $summaryList = implode("\n", $completedNames);
 
-        return "✅ *Alhamdulillah!*\nSebanyak *{$todayActivities->count()} kegiatan hari ini* berhasil ditandai *SELESAI*:\n{$summaryList}\n\n📦 Seluruh stok obat terkait telah dipotong otomatis. Luar biasa! 🎉";
+        return "✅ *Alhamdulillah!*\nSebanyak *{$todayActivities->count()} kegiatan hari ini* berhasil ditandai *SELESAI*:\n{$summaryList}\n\nLuar biasa! 🎉";
     }
 
     /**
-     * Selesaikan kegiatan dan potong stok obat.
+     * Selesaikan kegiatan.
      */
     protected function completeActivity(CropActivity $activity): void
     {
@@ -571,8 +570,6 @@ class FonnteService
             'status' => 'Selesai',
             'tanggal_selesai' => now(),
         ]);
-
-        $this->stockService->deductForActivity($activity);
     }
 
     /**
@@ -654,6 +651,6 @@ class FonnteService
      */
     protected function buildHelpReply(): string
     {
-        return "🤖 *ASISTEN WHATSAPP AGRI-TRACK*\n\nPerintah yang bisa Anda gunakan:\n👉 *SUDAH* : Tandai agenda hari ini selesai & potong stok obat otomatis\n👉 *SUDAH 1* : Tandai nomor urut agenda tertentu selesai\n👉 *AGENDA* : Cek agenda hari ini & besok\n👉 *BANTUAN* : Menampilkan pesan panduan ini";
+        return "🤖 *ASISTEN WHATSAPP AGRI-TRACK*\n\nPerintah yang bisa Anda gunakan:\n👉 *SUDAH* : Tandai agenda hari ini selesai\n👉 *SUDAH 1* : Tandai nomor urut agenda tertentu selesai\n👉 *AGENDA* : Cek agenda hari ini & besok\n👉 *BANTUAN* : Menampilkan pesan panduan ini";
     }
 }

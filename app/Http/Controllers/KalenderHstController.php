@@ -5,11 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Crop;
 use App\Models\CropActivity;
 use App\Models\CropHarvest;
-use App\Models\Medicine;
 use App\Models\PlantCatalog;
 use App\Services\CloudinaryService;
 use App\Services\ImageCompressionService;
-use App\Services\MedicineStockService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -21,8 +19,7 @@ class KalenderHstController extends Controller
 {
     public function __construct(
         protected ImageCompressionService $compressionService,
-        protected CloudinaryService $cloudinaryService,
-        protected MedicineStockService $stockService
+        protected CloudinaryService $cloudinaryService
     ) {}
 
     public function index(Request $request): View
@@ -139,14 +136,20 @@ class KalenderHstController extends Controller
             }
         }
 
-        // Ambil tanaman yang memiliki catatan aplikasi obat (aktif maupun riwayat)
+        // Ambil tanaman yang memiliki catatan aplikasi obat atau total biaya obat (aktif maupun riwayat)
         $cropsWithMedicines = Crop::$cropScope()->with(['activities' => function ($query) {
             $query->where(function ($q) {
-                $q->whereNotNull('aplikasi_obat')->where('aplikasi_obat', '!=', '');
+                $q->where(function ($sub) {
+                    $sub->whereNotNull('aplikasi_obat')->where('aplikasi_obat', '!=', '');
+                })->orWhere('total_biaya_obat', '>', 0);
             })->orderBy('target_hst');
         }])
             ->whereHas('activities', function ($query) {
-                $query->whereNotNull('aplikasi_obat')->where('aplikasi_obat', '!=', '');
+                $query->where(function ($q) {
+                    $q->where(function ($sub) {
+                        $sub->whereNotNull('aplikasi_obat')->where('aplikasi_obat', '!=', '');
+                    })->orWhere('total_biaya_obat', '>', 0);
+                });
             })
             ->latest('tanggal_tanam')
             ->get();
@@ -267,11 +270,8 @@ class KalenderHstController extends Controller
         $status = $crop->status;
         $isHss = $crop->is_hss;
 
-        // Kembalikan stok obat dan bersihkan file fisik foto kegiatan tanaman ini
+        // Bersihkan file fisik foto kegiatan tanaman ini
         foreach ($crop->activities as $act) {
-            if ($act->stok_dipotong) {
-                $this->stockService->restoreForActivity($act);
-            }
             foreach ($act->foto_urls as $url) {
                 $this->cloudinaryService->deleteImage($url);
             }
@@ -537,9 +537,6 @@ class KalenderHstController extends Controller
         $currentHst = $crop->current_hst;
         $plantDate = Carbon::parse($crop->tanggal_tanam)->startOfDay();
 
-        // Ambil data obat untuk kemudahan input aplikasi obat & konversi dosis
-        $medicines = Medicine::orderBy('nama')->get(['id', 'nama', 'jenis', 'dosis_anjuran', 'sasaran_obat', 'harga', 'kemasan_jumlah', 'kemasan_satuan', 'stok', 'stok_volume']);
-
         $activitiesByHst = $crop->activities->groupBy('target_hst');
         $harvestsByHst = $crop->harvests->groupBy('hst_saat_panen');
         $maxActivityHst = (int) ($crop->activities->max('target_hst') ?? 0);
@@ -632,7 +629,6 @@ class KalenderHstController extends Controller
             'currentHst',
             'maxRowHst',
             'tableRows',
-            'medicines',
             'medicineSummary',
             'otherActiveCrops',
             'totalActivities',
@@ -737,7 +733,7 @@ class KalenderHstController extends Controller
         if ($request->filled('status') && in_array($request->input('status'), ['Belum', 'Selesai'], true)) {
             $status = $request->input('status');
         } else {
-            $status = ! empty($validated['aplikasi_obat']) ? 'Selesai' : 'Belum';
+            $status = (! empty($validated['aplikasi_obat']) || ($totalBiayaObat !== null && $totalBiayaObat > 0)) ? 'Selesai' : 'Belum';
         }
 
         $createdActivity = $crop->activities()->create([
@@ -756,16 +752,6 @@ class KalenderHstController extends Controller
             'catatan' => $keteranganFinal,
             'foto_kegiatan' => ! empty($uploadedPhotos) ? $uploadedPhotos : null,
         ]);
-
-        $stockShortages = [];
-        if ($status === 'Selesai') {
-            $deductions = $this->stockService->deductForActivity($createdActivity);
-            foreach ($deductions as $d) {
-                if (! empty($d['shortage']) && $d['shortage'] > 0) {
-                    $stockShortages[] = "{$d['medicine_name']} (kurang {$d['shortage']} {$d['unit']})";
-                }
-            }
-        }
 
         // Terapkan kegiatan ke tanaman lain yang dipilih
         $appliedOtherCrops = [];
@@ -787,7 +773,7 @@ class KalenderHstController extends Controller
                 $otherHst = max(0, (int) $otherPlantDate->diffInDays($activityDate, false));
                 $otherPopulasiTarget = $otherCrop->numeric_populasi ?: $populasiTarget;
 
-                $otherActivity = $otherCrop->activities()->create([
+                $otherCrop->activities()->create([
                     'nama_kegiatan' => $validated['nama_kegiatan'],
                     'metode_aplikasi' => $metodeAplikasi,
                     'populasi_target' => $otherPopulasiTarget,
@@ -804,15 +790,6 @@ class KalenderHstController extends Controller
                     'foto_kegiatan' => ! empty($uploadedPhotos) ? $uploadedPhotos : null,
                 ]);
 
-                if ($status === 'Selesai') {
-                    $otherDeductions = $this->stockService->deductForActivity($otherActivity);
-                    foreach ($otherDeductions as $od) {
-                        if (! empty($od['shortage']) && $od['shortage'] > 0) {
-                            $stockShortages[] = "{$od['medicine_name']} (kurang {$od['shortage']} {$od['unit']})";
-                        }
-                    }
-                }
-
                 $appliedOtherCrops[] = $otherCrop->nama_tanaman;
             }
         }
@@ -823,10 +800,6 @@ class KalenderHstController extends Controller
             $msg = "Kegiatan '{$validated['nama_kegiatan']}' berhasil dicatat untuk {$crop->nama_tanaman} dan diterapkan juga ke: {$otherNames}.";
         } else {
             $msg = "Kegiatan '{$validated['nama_kegiatan']}' berhasil dicatat pada {$labelCode} {$targetHst}.";
-        }
-
-        if (! empty($stockShortages)) {
-            $msg .= ' • Peringatan: Stok obat berikut melebihi persediaan gudang dan kini tersisa 0: '.implode(', ', array_unique($stockShortages)).'.';
         }
 
         if ($request->expectsJson() || $request->ajax()) {
@@ -893,7 +866,9 @@ class KalenderHstController extends Controller
         $keteranganFinal = $validated['keterangan'] ?? $validated['catatan'] ?? null;
         $rawTank = $request->filled('jumlah_tank') ? (float) $request->input('jumlah_tank') : null;
         $jumlahTank = ($rawTank !== null && $rawTank > 0) ? $rawTank : ($activity->jumlah_tank ?? 1.0);
-        $totalBiayaObat = $request->filled('total_biaya_obat') ? (float) $request->input('total_biaya_obat') : $activity->total_biaya_obat;
+        $totalBiayaObat = $request->has('total_biaya_obat')
+            ? ($request->filled('total_biaya_obat') ? (float) $request->input('total_biaya_obat') : null)
+            : $activity->total_biaya_obat;
 
         // Tangani foto yang ditandai untuk dihapus dan hapus file fisiknya
         $existingPhotos = is_array($activity->foto_kegiatan) ? $activity->foto_kegiatan : [];
@@ -954,11 +929,6 @@ class KalenderHstController extends Controller
             }
         }
 
-        $wasDeducted = (bool) $activity->stok_dipotong;
-        if ($wasDeducted) {
-            $this->stockService->restoreForActivity($activity);
-        }
-
         $activity->update([
             'nama_kegiatan' => $validated['nama_kegiatan'],
             'metode_aplikasi' => $metodeAplikasi,
@@ -974,20 +944,7 @@ class KalenderHstController extends Controller
             'foto_kegiatan' => ! empty($remainingPhotos) ? array_values($remainingPhotos) : null,
         ]);
 
-        $stockShortages = [];
-        if ($activity->status === 'Selesai') {
-            $deductions = $this->stockService->deductForActivity($activity);
-            foreach ($deductions as $d) {
-                if (! empty($d['shortage']) && $d['shortage'] > 0) {
-                    $stockShortages[] = "{$d['medicine_name']} (kurang {$d['shortage']} {$d['unit']})";
-                }
-            }
-        }
-
         $msg = 'Data kegiatan perawatan berhasil diperbarui.';
-        if (! empty($stockShortages)) {
-            $msg .= ' • Peringatan: Stok obat berikut melebihi persediaan gudang dan kini tersisa 0: '.implode(', ', array_unique($stockShortages)).'.';
-        }
 
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([
@@ -1042,24 +999,9 @@ class KalenderHstController extends Controller
     public function toggleActivityStatus(Request $request, CropActivity $activity)
     {
         $newStatus = $activity->status === 'Selesai' ? 'Belum' : 'Selesai';
-        $shortageMsg = '';
-
-        if ($newStatus === 'Selesai') {
-            $deductions = $this->stockService->deductForActivity($activity);
-            $stockShortages = [];
-            foreach ($deductions as $d) {
-                if (! empty($d['shortage']) && $d['shortage'] > 0) {
-                    $stockShortages[] = "{$d['medicine_name']} (kurang {$d['shortage']} {$d['unit']})";
-                }
-            }
-            if (! empty($stockShortages)) {
-                $shortageMsg = ' • Peringatan: Stok obat berikut melebihi persediaan dan kini tersisa 0: '.implode(', ', array_unique($stockShortages)).'.';
-            }
-            $statusMsg = 'Status kegiatan selesai dan stok obat/perlengkapan berhasil dipotong.'.$shortageMsg;
-        } else {
-            $this->stockService->restoreForActivity($activity);
-            $statusMsg = 'Status kegiatan dibatalkan dan stok obat/perlengkapan telah dikembalikan.';
-        }
+        $statusMsg = $newStatus === 'Selesai'
+            ? 'Kegiatan berhasil ditandai selesai.'
+            : 'Status kegiatan dikembalikan ke Belum.';
 
         $activity->update([
             'status' => $newStatus,
@@ -1070,22 +1012,19 @@ class KalenderHstController extends Controller
             return response()->json([
                 'success' => true,
                 'status' => $newStatus,
-                'stok_dipotong' => $activity->stok_dipotong,
+                'stok_dipotong' => (bool) $activity->stok_dipotong,
                 'message' => $statusMsg,
             ]);
         }
 
         return redirect()->back()->with('success', $newStatus === 'Selesai'
-            ? ('Kegiatan ditandai selesai! Stok obat/perlengkapan telah dipotong otomatis.'.$shortageMsg)
-            : 'Status kegiatan diubah ke Belum! Stok obat/perlengkapan telah dikembalikan.');
+            ? 'Kegiatan ditandai selesai!'
+            : 'Status kegiatan diubah ke Belum!');
     }
 
     public function destroyActivity(Request $request, CropActivity $activity): RedirectResponse|JsonResponse
     {
         $id = $activity->id;
-        if ($activity->stok_dipotong) {
-            $this->stockService->restoreForActivity($activity);
-        }
 
         // Bersihkan seluruh file fisik foto dari Cloudinary / lokal
         foreach ($activity->foto_urls as $url) {
@@ -1097,11 +1036,11 @@ class KalenderHstController extends Controller
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,
-                'message' => 'Kegiatan perawatan berhasil dihapus dan stok yang pernah dipotong telah dikembalikan.',
+                'message' => 'Kegiatan perawatan berhasil dihapus.',
                 'id' => $id,
             ]);
         }
 
-        return redirect()->back()->with('success', 'Kegiatan perawatan berhasil dihapus dan stok yang pernah dipotong telah dikembalikan.');
+        return redirect()->back()->with('success', 'Kegiatan perawatan berhasil dihapus.');
     }
 }

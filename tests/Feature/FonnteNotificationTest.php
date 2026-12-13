@@ -230,7 +230,7 @@ class FonnteNotificationTest extends TestCase
         });
     }
 
-    public function test_webhook_can_mark_activity_completed_and_deduct_medicine_stock_on_sudah_reply(): void
+    public function test_webhook_can_mark_activity_completed_without_deducting_medicine_stock_on_sudah_reply(): void
     {
         Http::fake([
             'https://api.fonnte.com/send' => Http::response(['status' => true], 200),
@@ -282,14 +282,16 @@ class FonnteNotificationTest extends TestCase
                 'status' => true,
             ]);
 
-        // Activity should now be 'Selesai'
+        $this->assertStringNotContainsString('Stok obat', (string) $response->json('reply'));
+
+        // Activity should now be 'Selesai' without deducting medicine stock
         $activity->refresh();
         $this->assertEquals('Selesai', $activity->status);
         $this->assertNotNull($activity->tanggal_selesai);
+        $this->assertFalse((bool) $activity->stok_dipotong);
 
-        // Medicine stock volume should be deducted (1000 - 50 = 950)
         $medicine->refresh();
-        $this->assertEquals(950.0, (float) $medicine->stok_volume);
+        $this->assertEquals(1000.0, (float) $medicine->stok_volume);
     }
 
     public function test_webhook_can_mark_specific_activity_with_id(): void

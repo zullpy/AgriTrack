@@ -4,14 +4,11 @@ namespace App\Models;
 
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Crop extends Model
 {
-    protected ?Collection $resolvedMedicines = null;
-
     protected $fillable = [
         'nama_tanaman',
         'varietas',
@@ -457,8 +454,6 @@ class Crop extends Model
             ? $this->activities
             : $this->activities()->orderBy('target_hst')->get();
 
-        $allMedicines = $this->resolvedMedicines ??= Medicine::all(['id', 'nama', 'jenis', 'harga', 'kemasan_jumlah', 'kemasan_satuan']);
-
         $aggregated = [];
         $totalAplikasiCount = 0;
         $totalTankCount = 0.0;
@@ -469,7 +464,10 @@ class Crop extends Model
                 continue;
             }
 
-            if (empty($act->aplikasi_obat) && empty($act->total_biaya_obat)) {
+            $hasObatText = ! empty(trim((string) $act->aplikasi_obat));
+            $rowExplicitBiaya = (float) ($act->total_biaya_obat ?? 0);
+
+            if (! $hasObatText && $rowExplicitBiaya <= 0) {
                 continue;
             }
 
@@ -489,11 +487,10 @@ class Crop extends Model
                 $totalTankCount += $tanks;
             }
 
-            $rowExplicitBiaya = (float) ($act->total_biaya_obat ?? 0);
-
-            // Parse obat dari string aplikasi_obat jika ada
-            $rawItems = array_filter(array_map('trim', explode(',', (string) $act->aplikasi_obat)));
+            // Parse obat dari string aplikasi_obat secara manual (tanpa lookup database obat)
+            $rawItems = array_values(array_filter(array_map('trim', explode(',', (string) $act->aplikasi_obat))));
             $rowParsedBiayaTotal = 0.0;
+            $itemCountInActivity = count($rawItems);
 
             foreach ($rawItems as $rawItem) {
                 $itemBiaya = 0.0;
@@ -511,11 +508,15 @@ class Crop extends Model
                     [$namePart, $dPart] = explode(':', $rawItem, 2);
                     $medName = trim($namePart);
                     $doseText = trim($dPart);
-                } elseif (preg_match('/^(.*?)\s*(\d+(?:[.,]\d+)?\s*(?:ml|liter|ltr|lt|l|gram|gr|g|kg|sachet|bungkus|sendok|sdm|sdt)\b.*)$/i', $rawItem, $mDose)) {
+                } elseif (preg_match('/^(.*?)\s*(\d+(?:[.,]\d+)?\s*(?:mg|miligram|ml|liter|ltr|lt|l|gram|gr|g|kg|sachet|bungkus|sendok|sdm|sdt|pcs|buah|lembar|rol|roll|gulung|karung|unit|pack|pak|meter|m|biji|ikat|batang|sak|tali|kresek)\b.*)$/i', $rawItem, $mDose)) {
                     $medName = trim($mDose[1]);
                     $doseText = trim($mDose[2]);
                 } else {
                     $medName = $rawItem;
+                }
+
+                if ($medName === '') {
+                    continue;
                 }
 
                 if (! empty($doseText) && preg_match('/^(\d+(?:[.,]\d+)?)\s*(.*)$/i', $doseText, $mUnit)) {
@@ -523,34 +524,23 @@ class Crop extends Model
                     $doseUnit = strtolower(trim($mUnit[2]));
                 }
 
-                $matched = $allMedicines->first(function ($m) use ($medName) {
-                    return strcasecmp($m->nama, $medName) === 0 || str_contains(strtolower($medName), strtolower($m->nama));
-                });
+                // Bersihkan suffix "/ tanaman" jika masih ada pada data lama
+                $doseUnit = trim(preg_replace('/\/\s*(?:tanaman|pohon|polybag|polibag|bedeng|titik)\b/i', '', $doseUnit));
 
-                $canonicalName = $matched ? $matched->nama : $medName;
-                $jenis = $matched ? $matched->jenis : null;
-                $isMg = in_array(strtolower($doseUnit), ['mg', 'miligram'], true);
-                $baseUnit = $isMg ? ($matched ? $matched->base_unit_label : 'gram') : ($doseUnit ?: ($matched ? $matched->base_unit_label : 'satuan'));
-
-                $unitMultiplier = 1.0;
-                if (in_array(strtolower($doseUnit), ['kg', 'kilogram', 'liter', 'ltr', 'lt', 'l'], true)) {
-                    $unitMultiplier = 1000.0;
-                } elseif ($isMg) {
-                    $unitMultiplier = 0.001;
+                if ($itemBiaya <= 0 && $itemCountInActivity === 1 && $rowExplicitBiaya > 0) {
+                    $itemBiaya = $rowExplicitBiaya;
                 }
 
-                if ($itemBiaya <= 0 && $doseQty > 0 && $matched && $matched->harga_per_base_unit > 0) {
-                    $itemBiaya = round($doseQty * $unitMultiplier * $matched->harga_per_base_unit * $multiplierUnits);
-                }
+                $baseUnit = $doseUnit ?: ($isPerPlant ? ($metode === 'Tabur' ? 'gram' : 'ml') : 'satuan');
 
                 $rowParsedBiayaTotal += $itemBiaya;
-                $totalDoseInField = $doseQty > 0 ? ($doseQty * $unitMultiplier * $multiplierUnits) : 0.0;
+                $totalDoseInField = $doseQty > 0 ? ($doseQty * $multiplierUnits) : 0.0;
 
-                $normKey = strtolower($canonicalName);
+                $normKey = strtolower($medName);
                 if (! isset($aggregated[$normKey])) {
                     $aggregated[$normKey] = [
-                        'nama' => $canonicalName,
-                        'jenis' => $jenis,
+                        'nama' => $medName,
+                        'jenis' => null,
                         'frekuensi' => 0,
                         'total_tank' => 0.0,
                         'total_dosis_qty' => [],
@@ -573,9 +563,8 @@ class Crop extends Model
                     ? (((float) $totalDoseInField == (int) $totalDoseInField ? (string) (int) $totalDoseInField : (string) round($totalDoseInField, 1)).' '.$baseUnit)
                     : '—';
 
-                $unitLabelForDose = $doseUnit ?: ($isPerPlant ? ($metode === 'Tabur' ? 'gram' : 'ml') : $baseUnit);
                 $doseTextLabel = $isPerPlant
-                    ? ($doseQty > 0 ? (((float) $doseQty == (int) $doseQty ? (string) (int) $doseQty : (string) $doseQty).' '.$unitLabelForDose.($hasPerPlantSuffix ? '/tanaman' : '')) : '—')
+                    ? ($doseQty > 0 ? (((float) $doseQty == (int) $doseQty ? (string) (int) $doseQty : (string) $doseQty).' '.$baseUnit.($hasPerPlantSuffix ? '/tanaman' : '')) : '—')
                     : ($doseQty > 0 ? (((float) $doseQty == (int) $doseQty ? (string) (int) $doseQty : (string) $doseQty).' '.$baseUnit.'/tank') : '—');
 
                 $aggregated[$normKey]['riwayat'][] = [

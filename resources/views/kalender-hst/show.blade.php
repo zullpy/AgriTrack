@@ -406,7 +406,7 @@
                             <span class="text-lg sm:text-xl font-black text-sky-950 mt-0.5 block">
                                 {{ $medicineSummary['total_jenis_obat'] }} Obat
                             </span>
-                            <span class="text-[10px] text-sky-700 font-medium">Bahan & formulasi terdaftar</span>
+                            <span class="text-[10px] text-sky-700 font-medium">Obat / bahan yang dicatat</span>
                         </div>
                         <div class="w-10 h-10 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0 shadow-xs">
                             <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -420,15 +420,26 @@
 
                 {{-- Table of Medicines Breakdown --}}
                 @if (empty($medicineSummary['items']))
-                    <div class="p-6 rounded-2xl border border-dashed border-gray-200 text-center bg-gray-50/50">
-                        <div class="w-10 h-10 rounded-full bg-emerald-50 text-emerald-600 mx-auto flex items-center justify-center mb-2">
-                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 22V12m0 0C12 7.58 8.42 4 4 4c0 4.42 3.58 8 8 8zm0 0c0-4.42 3.58-8 8-8 0 4.42-3.58 8-8 8z"/>
-                            </svg>
+                    @if (($medicineSummary['total_biaya'] ?? 0) > 0)
+                        <div class="p-5 rounded-2xl border border-emerald-200 bg-emerald-50/40 text-center">
+                            <p class="text-xs font-bold text-emerald-950">Total Biaya Obat Manual Tercatat: {{ $medicineSummary['formatted_total_biaya'] }}</p>
+                            @if (!empty($medicineSummary['formatted_biaya_per_populasi']) && $medicineSummary['formatted_biaya_per_populasi'] !== '—')
+                                <p class="text-[11px] font-semibold text-teal-800 mt-1">
+                                    Biaya per Populasi: ≈ {{ $medicineSummary['formatted_biaya_per_populasi'] }} ({{ $crop->formatted_populasi_label }})
+                                </p>
+                            @endif
                         </div>
-                        <p class="text-xs font-semibold text-gray-700">Belum ada pemakaian obat yang dicatat untuk {{ $crop->nama_tanaman }}</p>
-                        <p class="text-[11px] text-gray-500 mt-0.5">Obat, dosis, dan jumlah tangki yang Anda masukkan saat mencatat kegiatan perawatan akan otomatis terakumulasi di sini.</p>
-                    </div>
+                    @else
+                        <div class="p-6 rounded-2xl border border-dashed border-gray-200 text-center bg-gray-50/50">
+                            <div class="w-10 h-10 rounded-full bg-emerald-50 text-emerald-600 mx-auto flex items-center justify-center mb-2">
+                                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 22V12m0 0C12 7.58 8.42 4 4 4c0 4.42 3.58 8 8 8zm0 0c0-4.42 3.58-8 8-8 0 4.42-3.58 8-8 8z"/>
+                                </svg>
+                            </div>
+                            <p class="text-xs font-semibold text-gray-700">Belum ada pemakaian obat yang dicatat untuk {{ $crop->nama_tanaman }}</p>
+                            <p class="text-[11px] text-gray-500 mt-0.5">Obat, dosis, dan biaya obat yang Anda masukkan saat mencatat kegiatan perawatan akan otomatis terakumulasi di sini.</p>
+                        </div>
+                    @endif
                 @else
                     <div class="rounded-2xl border border-gray-200 overflow-hidden shadow-2xs">
                         <div class="overflow-x-auto">
@@ -633,7 +644,7 @@
                                                     {{-- Tombol Toggle Status Selesai / Belum --}}
                                                     <button type="button"
                                                             onclick="toggleActivityStatus({{ $act->id }})"
-                                                            title="{{ $isDone ? 'Status: Selesai. Klik untuk batalkan (stok obat/perlengkapan akan dikembalikan).' : 'Status: Belum. Klik untuk tandai Selesai (stok obat/perlengkapan akan otomatis dipotong).' }}"
+                                                            title="{{ $isDone ? 'Status: Selesai. Klik untuk batalkan.' : 'Status: Belum. Klik untuk tandai Selesai.' }}"
                                                             class="w-5 h-5 mt-0.5 rounded-md flex items-center justify-center transition-all cursor-pointer shrink-0 {{ $isDone ? 'bg-emerald-600 border-2 border-emerald-600 text-white shadow-2xs hover:bg-emerald-700' : 'border-2 border-gray-300 hover:border-emerald-500 hover:bg-emerald-50 text-transparent hover:text-emerald-600' }}">
                                                         <svg class="w-3.5 h-3.5 {{ $isDone ? 'block' : 'opacity-0 hover:opacity-100' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
                                                             <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/>
@@ -764,61 +775,66 @@
                                 @if ($hasAct)
                                     <div class="space-y-2.5">
                                         @foreach ($row['activities'] as $act)
+                                            @php
+                                                $hasObatOrBiaya = !empty($act->aplikasi_obat) || ($act->total_biaya_obat && $act->total_biaya_obat > 0);
+                                            @endphp
                                             <div>
-                                                @if ($act->aplikasi_obat)
-                                                    @php
-                                                        $rawObat = $act->aplikasi_obat;
-                                                        // Pecah berdasarkan koma jika ada multi-obat
-                                                        $obatItems = array_filter(array_map('trim', explode(',', $rawObat)));
-                                                    @endphp
-                                                    @if (count($obatItems) > 1)
-                                                        <div class="space-y-1.5 obat-group-container">
-                                                            @foreach ($obatItems as $oIdx => $oItem)
-                                                                @php
-                                                                    $itemText = $oItem;
-                                                                    $itemPrice = null;
-                                                                    if (preg_match('/^(.*?)\s*\((Rp\s*[\d.,]+)\)$/i', $oItem, $mPrice)) {
-                                                                        $itemText = trim($mPrice[1]);
-                                                                        $itemPrice = trim($mPrice[2]);
-                                                                    }
-                                                                @endphp
-                                                                <div class="text-xs leading-snug flex items-start gap-1.5 {{ $oIdx >= 2 ? 'obat-extra-item hidden' : '' }}">
-                                                                    <span class="text-emerald-600 font-bold shrink-0 mt-0.5">•</span>
-                                                                    <div class="min-w-0 flex flex-wrap items-center gap-1">
-                                                                        <span class="font-medium {{ $isToday ? 'text-emerald-950 font-semibold' : 'text-gray-900' }} break-words">{{ $itemText }}</span>
-                                                                        @if ($itemPrice)
-                                                                            <span class="inline-block px-1.5 py-0.2 rounded text-[10px] font-bold bg-emerald-100/90 text-emerald-800 border border-emerald-300 whitespace-nowrap">{{ $itemPrice }}</span>
-                                                                        @endif
-                                                                    </div>
-                                                                </div>
-                                                            @endforeach
-                                                            @if (count($obatItems) > 2)
-                                                                <button type="button"
-                                                                        onclick="toggleObatItems(this)"
-                                                                        class="text-[10px] text-emerald-700 hover:text-emerald-900 font-bold underline cursor-pointer mt-0.5 block">
-                                                                    + Lihat {{ count($obatItems) - 2 }} obat lainnya...
-                                                                </button>
-                                                            @endif
-                                                        </div>
-                                                    @else
+                                                @if ($hasObatOrBiaya)
+                                                    @if ($act->aplikasi_obat)
                                                         @php
-                                                            $singleText = $rawObat;
-                                                            $singlePrice = null;
-                                                            if (preg_match('/^(.*?)\s*\((Rp\s*[\d.,]+)\)$/i', $rawObat, $mPrice)) {
-                                                                $singleText = trim($mPrice[1]);
-                                                                $singlePrice = trim($mPrice[2]);
-                                                            }
+                                                            $rawObat = $act->aplikasi_obat;
+                                                            // Pecah berdasarkan koma jika ada multi-obat
+                                                            $obatItems = array_filter(array_map('trim', explode(',', $rawObat)));
                                                         @endphp
-                                                        <div class="text-xs font-medium leading-relaxed {{ $isToday ? 'text-emerald-950 font-semibold' : 'text-gray-900' }} break-words flex flex-wrap items-center gap-1">
-                                                            <span>{{ $singleText }}</span>
-                                                            @if ($singlePrice)
-                                                                <span class="inline-block px-1.5 py-0.2 rounded text-[10px] font-bold bg-emerald-100/90 text-emerald-800 border border-emerald-300 whitespace-nowrap">{{ $singlePrice }}</span>
-                                                            @endif
-                                                        </div>
+                                                        @if (count($obatItems) > 1)
+                                                            <div class="space-y-1.5 obat-group-container">
+                                                                @foreach ($obatItems as $oIdx => $oItem)
+                                                                    @php
+                                                                        $itemText = $oItem;
+                                                                        $itemPrice = null;
+                                                                        if (preg_match('/^(.*?)\s*\((Rp\s*[\d.,]+)\)$/i', $oItem, $mPrice)) {
+                                                                            $itemText = trim($mPrice[1]);
+                                                                            $itemPrice = trim($mPrice[2]);
+                                                                        }
+                                                                    @endphp
+                                                                    <div class="text-xs leading-snug flex items-start gap-1.5 {{ $oIdx >= 2 ? 'obat-extra-item hidden' : '' }}">
+                                                                        <span class="text-emerald-600 font-bold shrink-0 mt-0.5">•</span>
+                                                                        <div class="min-w-0 flex flex-wrap items-center gap-1">
+                                                                            <span class="font-medium {{ $isToday ? 'text-emerald-950 font-semibold' : 'text-gray-900' }} break-words">{{ $itemText }}</span>
+                                                                            @if ($itemPrice)
+                                                                                <span class="inline-block px-1.5 py-0.2 rounded text-[10px] font-bold bg-emerald-100/90 text-emerald-800 border border-emerald-300 whitespace-nowrap">{{ $itemPrice }}</span>
+                                                                            @endif
+                                                                        </div>
+                                                                    </div>
+                                                                @endforeach
+                                                                @if (count($obatItems) > 2)
+                                                                    <button type="button"
+                                                                            onclick="toggleObatItems(this)"
+                                                                            class="text-[10px] text-emerald-700 hover:text-emerald-900 font-bold underline cursor-pointer mt-0.5 block">
+                                                                        + Lihat {{ count($obatItems) - 2 }} obat lainnya...
+                                                                    </button>
+                                                                @endif
+                                                            </div>
+                                                        @else
+                                                            @php
+                                                                $singleText = $rawObat;
+                                                                $singlePrice = null;
+                                                                if (preg_match('/^(.*?)\s*\((Rp\s*[\d.,]+)\)$/i', $rawObat, $mPrice)) {
+                                                                    $singleText = trim($mPrice[1]);
+                                                                    $singlePrice = trim($mPrice[2]);
+                                                                }
+                                                            @endphp
+                                                            <div class="text-xs font-medium leading-relaxed {{ $isToday ? 'text-emerald-950 font-semibold' : 'text-gray-900' }} break-words flex flex-wrap items-center gap-1">
+                                                                <span>{{ $singleText }}</span>
+                                                                @if ($singlePrice)
+                                                                    <span class="inline-block px-1.5 py-0.2 rounded text-[10px] font-bold bg-emerald-100/90 text-emerald-800 border border-emerald-300 whitespace-nowrap">{{ $singlePrice }}</span>
+                                                                @endif
+                                                            </div>
+                                                        @endif
                                                     @endif
 
                                                     @if ($act->metode_aplikasi === 'Kocor' || $act->metode_aplikasi === 'Tabur' || ($act->jumlah_tank && $act->jumlah_tank > 1) || $act->total_biaya_obat)
-                                                        <div class="flex items-center gap-1.5 flex-wrap mt-1.5 pt-1 border-t border-emerald-100/60">
+                                                        <div class="flex items-center gap-1.5 flex-wrap {{ $act->aplikasi_obat ? 'mt-1.5 pt-1 border-t border-emerald-100/60' : '' }}">
                                                             @if ($act->metode_aplikasi === 'Kocor')
                                                                 <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200" title="Metode Kocor">
                                                                     <span>🪣 Kocor @if ($act->dosis_per_tanaman) ({{ (float) $act->dosis_per_tanaman }} ml/{{ $crop->populasi_unit_label }}) @endif</span>
@@ -1056,14 +1072,14 @@
                 </div>
             </div>
 
-            {{-- Aplikasi Obat & Dosis Terintegrasi --}}
+            {{-- Aplikasi Obat & Dosis (Manual) --}}
             <div class="rounded-2xl border border-emerald-200/90 bg-emerald-50/40 p-3 sm:p-4 space-y-3" id="add-obat-section">
                 <div class="flex items-center justify-between flex-wrap gap-2">
                     <div class="flex items-center gap-2">
                         <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
                         <div>
                             <label class="block text-xs font-bold text-emerald-950 uppercase tracking-wider">
-                                Aplikasi Obat & Dosis (Terintegrasi)
+                                Aplikasi Obat & Dosis
                             </label>
                         </div>
                     </div>
@@ -1204,52 +1220,58 @@
                         </div>
                     </div>
 
-                    {{-- Total Summary Bar --}}
-                    <div id="add-obat-total-bar" class="p-3 sm:p-3.5 rounded-xl bg-gradient-to-br from-emerald-50/90 to-teal-50/90 border border-emerald-200/90 shadow-2xs space-y-2 text-xs">
-                        {{-- Baris 1: Item Count Header --}}
+                    {{-- Total Biaya Obat (Input Manual) & Biaya per Populasi --}}
+                    <div id="add-obat-total-bar" class="p-3 sm:p-3.5 rounded-xl bg-gradient-to-br from-emerald-50/90 to-teal-50/90 border border-emerald-200/90 shadow-2xs space-y-2.5 text-xs">
                         <div class="flex items-center justify-between pb-1.5 border-b border-emerald-200/70">
-                            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-950">Rincian Estimasi Biaya</span>
-                            <span id="add-obat-count-badge" class="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">0 Item</span>
-                        </div>
-
-                        {{-- Baris 2: Subtotal --}}
-                        <div class="flex items-baseline justify-between gap-2">
-                            <span id="add-obat-subtotal-label" class="text-gray-600 font-medium text-[11px] truncate">Subtotal Dosis</span>
-                            <div class="text-right shrink-0">
-                                <span id="add-obat-subtotal-display" class="font-bold text-gray-900 text-xs">Rp 0</span>
-                                <span id="add-obat-tank-display" class="text-[10px] font-semibold text-emerald-800 ml-1">× 1 Tank</span>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-950">Biaya Obat & Pembagian Populasi</span>
+                            <div class="flex items-center gap-1.5">
+                                <span id="add-obat-tank-display" class="text-[10px] font-semibold text-emerald-800">1 Tank</span>
+                                <span id="add-obat-count-badge" class="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">0 Item</span>
                             </div>
                         </div>
 
-                        {{-- Baris 3: Biaya per Batang / Populasi --}}
-                        <div id="add-obat-populasi-wrapper" class="flex items-baseline justify-between gap-2 pt-1 border-t border-emerald-100/70">
-                            <span class="text-teal-800 font-medium text-[11px] truncate">
-                                Biaya per Populasi:
-                            </span>
-                            <div class="text-right shrink-0">
-                                <span id="add-obat-per-populasi-display" class="font-extrabold text-teal-900 text-xs">Rp 0 / {{ $crop->populasi_unit_label }}</span>
+                        <div>
+                            <label for="add-total-biaya-obat-display" class="block text-[11px] font-bold text-emerald-950 mb-1">
+                                Total Biaya Obat <span class="text-gray-500 font-normal">(opsional)</span>
+                            </label>
+                            <div class="flex items-center rounded-xl border border-emerald-300 bg-white overflow-hidden focus-within:border-emerald-600 focus-within:ring-1 focus-within:ring-emerald-500 transition-all">
+                                <span class="px-3 py-2 text-xs font-bold text-emerald-800 bg-emerald-50 border-r border-emerald-200 select-none shrink-0">
+                                    Rp
+                                </span>
+                                <input type="text"
+                                       id="add-total-biaya-obat-display"
+                                       inputmode="numeric"
+                                       placeholder="0"
+                                       oninput="handleManualBiayaInput('add', this)"
+                                       class="w-full px-3 py-2 text-sm font-black text-emerald-950 bg-transparent border-0 focus:outline-none focus:ring-0">
                             </div>
+                            <p class="text-[10px] text-gray-500 mt-1">
+                                Isi total biaya obat untuk kegiatan ini agar otomatis dibagi ke populasi tanaman dan masuk laporan panen.
+                            </p>
                         </div>
 
-                        {{-- Baris 4: Total Biaya (Highlighted) --}}
-                        <div class="pt-2 border-t border-emerald-200/80 flex items-center justify-between gap-2">
+                        {{-- Biaya per Batang / Populasi --}}
+                        <div id="add-obat-populasi-wrapper" class="pt-2 border-t border-emerald-200/80 flex items-center justify-between gap-2">
                             <div class="min-w-0">
-                                <span class="text-xs font-bold uppercase tracking-wider text-emerald-950 block">Total Biaya</span>
-                                <span class="text-[10px] text-gray-500 font-medium block">Masuk ke pengeluaran</span>
+                                <span class="text-[11px] font-bold text-teal-900 block">Biaya per Populasi</span>
+                                <span class="text-[10px] text-teal-700 block truncate">
+                                    @if ($crop->numeric_populasi > 0)
+                                        Dibagi {{ $crop->formatted_populasi_label }}
+                                    @else
+                                        Populasi tanaman belum diatur
+                                    @endif
+                                </span>
                             </div>
                             <div class="text-right shrink-0 whitespace-nowrap">
-                                <span id="add-obat-total-display" class="font-black text-emerald-700 text-base sm:text-lg whitespace-nowrap block leading-tight">Rp 0</span>
+                                <span id="add-obat-per-populasi-display" class="font-black text-teal-900 text-sm sm:text-base whitespace-nowrap block leading-tight">Rp 0 / {{ $crop->populasi_unit_label }}</span>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                {{-- Alert Peringatan Melebihi Stok Gudang --}}
-                <div id="add-stok-summary-alert" class="hidden"></div>
-
                 {{-- Input tersembunyi untuk menyimpan rincian aplikasi_obat dan total_biaya_obat saat submit --}}
                 <input type="hidden" id="add-aplikasi-obat" name="aplikasi_obat" value="">
-                <input type="hidden" id="add-total-biaya-obat" name="total_biaya_obat" value="0">
+                <input type="hidden" id="add-total-biaya-obat" name="total_biaya_obat" value="">
             </div>
 
             {{-- Sasaran --}}
@@ -1288,7 +1310,7 @@
                            class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-gray-300">
                     <span>Tandai Langsung Selesai</span>
                 </label>
-                <span class="text-[10px] text-emerald-700 font-medium text-right">Stok otomatis langsung dipotong</span>
+                <span class="text-[10px] text-emerald-700 font-medium text-right">Catat sebagai kegiatan selesai</span>
             </div>
 
             </div>
@@ -1382,14 +1404,14 @@
                        class="field-input w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:border-primary">
             </div>
 
-            {{-- Aplikasi Obat & Dosis Terintegrasi (Edit Mode) --}}
+            {{-- Aplikasi Obat & Dosis (Edit Mode) --}}
             <div class="rounded-2xl border border-emerald-200/90 bg-emerald-50/40 p-3 sm:p-4 space-y-3" id="edit-obat-section">
                 <div class="flex items-center justify-between flex-wrap gap-2">
                     <div class="flex items-center gap-2">
                         <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
                         <div>
                             <label class="block text-xs font-bold text-emerald-950 uppercase tracking-wider">
-                                Aplikasi Obat & Dosis (Terintegrasi)
+                                Aplikasi Obat & Dosis
                             </label>
                         </div>
                     </div>
@@ -1530,52 +1552,58 @@
                         </div>
                     </div>
 
-                    {{-- Total Summary Bar --}}
-                    <div id="edit-obat-total-bar" class="p-3 sm:p-3.5 rounded-xl bg-gradient-to-br from-emerald-50/90 to-teal-50/90 border border-emerald-200/90 shadow-2xs space-y-2 text-xs">
-                        {{-- Baris 1: Item Count Header --}}
+                    {{-- Total Biaya Obat (Input Manual) & Biaya per Populasi --}}
+                    <div id="edit-obat-total-bar" class="p-3 sm:p-3.5 rounded-xl bg-gradient-to-br from-emerald-50/90 to-teal-50/90 border border-emerald-200/90 shadow-2xs space-y-2.5 text-xs">
                         <div class="flex items-center justify-between pb-1.5 border-b border-emerald-200/70">
-                            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-950">Rincian Estimasi Biaya</span>
-                            <span id="edit-obat-count-badge" class="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">0 Item</span>
-                        </div>
-
-                        {{-- Baris 2: Subtotal --}}
-                        <div class="flex items-baseline justify-between gap-2">
-                            <span id="edit-obat-subtotal-label" class="text-gray-600 font-medium text-[11px] truncate">Subtotal Dosis</span>
-                            <div class="text-right shrink-0">
-                                <span id="edit-obat-subtotal-display" class="font-bold text-gray-900 text-xs">Rp 0</span>
-                                <span id="edit-obat-tank-display" class="text-[10px] font-semibold text-emerald-800 ml-1">× 1 Tank</span>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-950">Biaya Obat & Pembagian Populasi</span>
+                            <div class="flex items-center gap-1.5">
+                                <span id="edit-obat-tank-display" class="text-[10px] font-semibold text-emerald-800">1 Tank</span>
+                                <span id="edit-obat-count-badge" class="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">0 Item</span>
                             </div>
                         </div>
 
-                        {{-- Baris 3: Biaya per Batang / Populasi --}}
-                        <div id="edit-obat-populasi-wrapper" class="flex items-baseline justify-between gap-2 pt-1 border-t border-emerald-100/70">
-                            <span class="text-teal-800 font-medium text-[11px] truncate">
-                                Biaya per Populasi:
-                            </span>
-                            <div class="text-right shrink-0">
-                                <span id="edit-obat-per-populasi-display" class="font-extrabold text-teal-900 text-xs">Rp 0 / {{ $crop->populasi_unit_label }}</span>
+                        <div>
+                            <label for="edit-total-biaya-obat-display" class="block text-[11px] font-bold text-emerald-950 mb-1">
+                                Total Biaya Obat <span class="text-gray-500 font-normal">(opsional)</span>
+                            </label>
+                            <div class="flex items-center rounded-xl border border-emerald-300 bg-white overflow-hidden focus-within:border-emerald-600 focus-within:ring-1 focus-within:ring-emerald-500 transition-all">
+                                <span class="px-3 py-2 text-xs font-bold text-emerald-800 bg-emerald-50 border-r border-emerald-200 select-none shrink-0">
+                                    Rp
+                                </span>
+                                <input type="text"
+                                       id="edit-total-biaya-obat-display"
+                                       inputmode="numeric"
+                                       placeholder="0"
+                                       oninput="handleManualBiayaInput('edit', this)"
+                                       class="w-full px-3 py-2 text-sm font-black text-emerald-950 bg-transparent border-0 focus:outline-none focus:ring-0">
                             </div>
+                            <p class="text-[10px] text-gray-500 mt-1">
+                                Isi total biaya obat untuk kegiatan ini agar otomatis dibagi ke populasi tanaman dan masuk laporan panen.
+                            </p>
                         </div>
 
-                        {{-- Baris 4: Total Biaya (Highlighted) --}}
-                        <div class="pt-2 border-t border-emerald-200/80 flex items-center justify-between gap-2">
+                        {{-- Biaya per Batang / Populasi --}}
+                        <div id="edit-obat-populasi-wrapper" class="pt-2 border-t border-emerald-200/80 flex items-center justify-between gap-2">
                             <div class="min-w-0">
-                                <span class="text-xs font-bold uppercase tracking-wider text-emerald-950 block">Total Biaya</span>
-                                <span class="text-[10px] text-gray-500 font-medium block">Masuk ke pengeluaran</span>
+                                <span class="text-[11px] font-bold text-teal-900 block">Biaya per Populasi</span>
+                                <span class="text-[10px] text-teal-700 block truncate">
+                                    @if ($crop->numeric_populasi > 0)
+                                        Dibagi {{ $crop->formatted_populasi_label }}
+                                    @else
+                                        Populasi tanaman belum diatur
+                                    @endif
+                                </span>
                             </div>
                             <div class="text-right shrink-0 whitespace-nowrap">
-                                <span id="edit-obat-total-display" class="font-black text-emerald-700 text-base sm:text-lg whitespace-nowrap block leading-tight">Rp 0</span>
+                                <span id="edit-obat-per-populasi-display" class="font-black text-teal-900 text-sm sm:text-base whitespace-nowrap block leading-tight">Rp 0 / {{ $crop->populasi_unit_label }}</span>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                {{-- Alert Peringatan Melebihi Stok Gudang --}}
-                <div id="edit-stok-summary-alert" class="hidden"></div>
-
                 {{-- Input tersembunyi untuk menyimpan rincian aplikasi_obat dan total_biaya_obat saat submit --}}
                 <input type="hidden" id="edit-aplikasi-obat" name="aplikasi_obat" value="">
-                <input type="hidden" id="edit-total-biaya-obat" name="total_biaya_obat" value="0">
+                <input type="hidden" id="edit-total-biaya-obat" name="total_biaya_obat" value="">
             </div>
 
             <div>
@@ -2290,9 +2318,31 @@
         if (input) input.value = nama;
     }
 
-    const ALL_MEDICINES = @json($medicines);
     const OTHER_ACTIVE_CROPS = @json($otherActiveCrops ?? []);
     let isAddActivityConfirmed = false;
+
+    const MANUAL_OBAT_UNITS = [
+        'ml', 'gram', 'kg', 'liter', 'sachet', 'bungkus', 'sdm', 'pcs', 'buah', 'karung', 'meter', 'unit'
+    ];
+
+    function normalizeManualUnit(rawUnit) {
+        const trimmed = (rawUnit || '').trim();
+        if (!trimmed) return 'ml';
+        const u = trimmed.toLowerCase();
+        const map = {
+            'g': 'gram',
+            'gr': 'gram',
+            'l': 'liter',
+            'lt': 'liter',
+            'ltr': 'liter',
+            'pak': 'pack',
+            'm': 'meter',
+            'bks': 'bungkus',
+        };
+        if (map[u]) return map[u];
+        if (MANUAL_OBAT_UNITS.includes(u)) return u;
+        return trimmed;
+    }
 
     function escapeHtml(str) {
         if (!str) return '';
@@ -2304,91 +2354,49 @@
             .replace(/'/g, '&#039;');
     }
 
-    function highlightMatch(text, query) {
-        if (!text) return '';
-        if (!query) return escapeHtml(text);
-        const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        const regex = new RegExp(`(${escapedQuery})`, 'gi');
-        const safeText = escapeHtml(text);
-        return safeText.replace(regex, '<span class="text-emerald-700 bg-emerald-100 font-extrabold px-0.5 rounded-xs">$1</span>');
-    }
-
-    function addObatRow(prefix, medId = '', initialDose = '', customName = '') {
+    function addObatRow(prefix, initialName = '', initialDose = '', initialUnit = 'ml') {
         const container = document.getElementById(`${prefix}-obat-rows-container`);
         if (!container) return;
 
-        let selectedMed = null;
-        if (medId) {
-            selectedMed = ALL_MEDICINES.find(m => String(m.id) === String(medId));
-        }
-        if (!selectedMed && customName) {
-            selectedMed = ALL_MEDICINES.find(m => m.nama.toLowerCase() === customName.trim().toLowerCase());
-        }
-
-        const medName = selectedMed ? selectedMed.nama : (customName || '');
-        const medUnit = selectedMed ? (selectedMed.base_unit_label || 'gram') : 'gram';
-        const medRate = selectedMed ? (selectedMed.harga_per_base_unit || 0) : 0;
-        const medDosis = selectedMed ? (selectedMed.dosis_anjuran || '') : '';
-        const medSasaran = selectedMed ? (selectedMed.sasaran_obat || '') : '';
-        const medJenis = selectedMed ? (selectedMed.jenis || '') : '';
-
         const currentMetode = getMetodeAplikasi(prefix);
-        const isCurrentEq = isEquipment(medUnit, medJenis, medName);
-        const activeUnit = medUnit;
-        const activePlaceholder = isCurrentEq ? 'Misal: 1' : (medDosis ? 'Misal: ' + medDosis : (medUnit === 'ml' ? 'Misal: 50' : 'Misal: 250'));
-        const activeLabel = isCurrentEq 
-            ? 'Jumlah Dipakai (Langsung)' 
-            : (currentMetode === 'Semprot' ? 'Dosis Obat (per Tank)' : (currentMetode === 'Kocor' ? 'Dosis Obat (Campuran Kocor)' : 'Total Dosis Obat (Tabur)'));
-        const activeCostLabel = isCurrentEq
-            ? 'Biaya Perlengkapan (Langsung)'
-            : (currentMetode === 'Semprot' ? 'Perkiraan Biaya Dosis' : 'Total Biaya Obat');
-        const activeHint = isCurrentEq
-            ? 'Langsung (tidak dikali tangki)'
-            : (medDosis ? 'Anjuran: ' + escapeHtml(medDosis) : '');
+        const activeUnit = normalizeManualUnit(initialUnit || 'ml');
+        const isCustomUnit = Boolean(activeUnit && !MANUAL_OBAT_UNITS.includes(activeUnit));
+        const activeLabel = currentMetode === 'Semprot'
+            ? 'Dosis Obat (per Tank)'
+            : (currentMetode === 'Kocor' ? 'Dosis Obat (Campuran Kocor)' : 'Total Dosis Obat (Tabur)');
+        const activePlaceholder = activeUnit === 'ml' ? 'Misal: 50' : (activeUnit === 'gram' ? 'Misal: 25' : 'Misal: 1');
+
+        const unitOptionsHtml = MANUAL_OBAT_UNITS
+            .map(u => `<option value="${escapeHtml(u)}" ${!isCustomUnit && u === activeUnit ? 'selected' : ''}>${escapeHtml(u)}</option>`)
+            .join('') + `<option value="__custom__">+ Ketik satuan sendiri...</option>`;
 
         const row = document.createElement('div');
         row.className = 'obat-row bg-white rounded-xl p-3 border border-emerald-100 shadow-2xs space-y-2 transition-all';
-        
+
         row.innerHTML = `
             <div class="flex items-start justify-between gap-2">
-                <div class="flex-1 min-w-0 relative obat-combobox-wrapper">
-                    <div class="flex items-center justify-between mb-1">
-                        <label class="block text-[10px] font-bold text-gray-500 uppercase tracking-wider">
-                            Nama Obat (Ketik untuk mencari)
-                        </label>
-                    </div>
+                <div class="flex-1 min-w-0">
+                    <label class="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">
+                        Nama Obat / Bahan
+                    </label>
                     <div class="relative flex items-center">
-                        <div class="absolute left-3 top-1/2 -translate-y-1/2 flex items-center pointer-events-none text-gray-400 z-10">
-                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                        </div>
                         <input type="text"
-                               class="obat-search-input field-input w-full rounded-xl border border-gray-300 text-xs font-bold text-gray-900 bg-white placeholder:text-gray-400 focus:border-primary focus:ring-1 focus:ring-emerald-500"
-                               style="padding-left: 2.75rem !important; padding-right: 2.25rem !important; padding-top: 0.6rem; padding-bottom: 0.6rem;"
+                               class="obat-name-input field-input w-full rounded-xl border border-gray-300 text-xs font-bold text-gray-900 bg-white placeholder:text-gray-400 focus:border-primary focus:ring-1 focus:ring-emerald-500"
+                               style="padding-left: 0.875rem !important; padding-right: 2.25rem !important; padding-top: 0.6rem; padding-bottom: 0.6rem;"
                                placeholder="Ketik nama obat (misal: Decis, Dithane, NPK...)"
-                               value="${escapeHtml(medName)}"
+                               value="${escapeHtml(initialName)}"
                                autocomplete="off">
-                        <button type="button" 
-                                class="btn-clear-obat absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 p-1 rounded-full hover:bg-gray-100 cursor-pointer z-10 ${medName ? '' : 'hidden'}"
-                                title="Hapus / Cari Ulang">
+                        <button type="button"
+                                class="btn-clear-obat absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 p-1 rounded-full hover:bg-gray-100 cursor-pointer z-10 ${initialName ? '' : 'hidden'}"
+                                title="Hapus nama obat">
                             <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                         </button>
                     </div>
-
-                    {{-- Hidden attributes --}}
-                    <input type="hidden" class="obat-id-val" value="${selectedMed ? selectedMed.id : ''}">
-                    <input type="hidden" class="obat-name-val" value="${escapeHtml(medName)}">
-                    <input type="hidden" class="obat-unit-val" value="${escapeHtml(medUnit)}">
-                    <input type="hidden" class="obat-rate-val" value="${medRate}">
-                    <input type="hidden" class="obat-dosis-val" value="${escapeHtml(medDosis)}">
-                    <input type="hidden" class="obat-sasaran-val" value="${escapeHtml(medSasaran)}">
-
-                    {{-- Dropdown Container for search suggestions --}}
-                    <div class="obat-dropdown-results absolute left-0 right-0 top-full mt-1.5 max-h-56 overflow-y-auto bg-white rounded-xl shadow-xl border border-gray-200 z-50 hidden divide-y divide-gray-100" style="box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);"></div>
                 </div>
 
-                <button type="button" 
-                        onclick="removeObatRow(this, '${prefix}')" 
-                        class="btn-remove-obat-row p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors cursor-pointer shrink-0" 
+                <button type="button"
+                        onclick="removeObatRow(this, '${prefix}')"
+                        class="btn-remove-obat-row p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors cursor-pointer shrink-0"
                         style="margin-top: 1.15rem;"
                         title="Hapus baris obat">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -2397,328 +2405,98 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-end pt-1.5 border-t border-gray-100">
                 <div>
-                    <div class="flex items-center justify-between mb-1">
-                        <label class="dosis-label-title block text-[10px] font-bold text-gray-500 uppercase tracking-wider">
-                            ${escapeHtml(activeLabel)}
-                        </label>
-                        <span class="dosis-hint text-[10px] text-emerald-800 font-medium truncate max-w-[150px]">
-                            ${escapeHtml(activeHint)}
-                        </span>
-                    </div>
-                    <div class="relative flex items-center">
-                        <input type="number" 
-                               step="any" 
-                               min="0" 
-                               value="${initialDose}" 
-                               placeholder="${escapeHtml(activePlaceholder)}" 
-                               class="dosis-input field-input w-full rounded-xl border border-gray-300 text-xs font-bold text-gray-900 focus:border-primary"
-                               style="padding-left: 0.875rem !important; padding-right: 4.5rem !important; padding-top: 0.6rem; padding-bottom: 0.6rem;">
-                        <span class="dosis-unit-badge absolute right-2.5 top-1/2 -translate-y-1/2 px-2 py-0.5 rounded text-[10px] font-black tracking-wider bg-emerald-100 text-emerald-900 border border-emerald-200 select-none z-10">
-                            ${escapeHtml(activeUnit)}
-                        </span>
-                    </div>
+                    <label class="dosis-label-title block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">
+                        ${escapeHtml(activeLabel)}
+                    </label>
+                    <input type="number"
+                           step="any"
+                           min="0"
+                           value="${escapeHtml(initialDose)}"
+                           placeholder="${escapeHtml(activePlaceholder)}"
+                           class="dosis-input field-input w-full rounded-xl border border-gray-300 text-xs font-bold text-gray-900 focus:border-primary"
+                           style="padding-left: 0.875rem !important; padding-right: 0.875rem !important; padding-top: 0.6rem; padding-bottom: 0.6rem;">
                 </div>
 
                 <div>
-                    <label class="cost-label-title block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">
-                        ${escapeHtml(activeCostLabel)}
+                    <label class="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">
+                        Satuan
                     </label>
-                    <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 font-bold text-xs" style="min-height: 38px;">
-                        <span class="cost-calc-detail text-[11px] text-emerald-800 font-medium truncate max-w-[150px]">0 ${escapeHtml(activeUnit)} × Rp 0</span>
-                        <span class="cost-amount font-black text-emerald-900 text-sm whitespace-nowrap ml-2">Rp 0</span>
+                    <select class="obat-unit-select field-input w-full rounded-xl border border-gray-300 text-xs font-bold text-gray-900 bg-white focus:border-primary ${isCustomUnit ? 'hidden' : ''}"
+                            style="padding-left: 0.75rem !important; padding-right: 2rem !important; padding-top: 0.6rem; padding-bottom: 0.6rem;">
+                        ${unitOptionsHtml}
+                    </select>
+                    <div class="obat-unit-custom-wrap relative flex items-center ${isCustomUnit ? '' : 'hidden'}">
+                        <input type="text"
+                               class="obat-unit-custom field-input w-full rounded-xl border border-emerald-400 text-xs font-bold text-gray-900 bg-white placeholder:text-gray-400 focus:border-primary focus:ring-1 focus:ring-emerald-500"
+                               style="padding-left: 0.75rem !important; padding-right: 2.25rem !important; padding-top: 0.6rem; padding-bottom: 0.6rem;"
+                               placeholder="Ketik satuan (cc, tutup, tetes...)"
+                               value="${isCustomUnit ? escapeHtml(activeUnit) : ''}"
+                               autocomplete="off">
+                        <button type="button"
+                                class="btn-cancel-custom-unit absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 p-1 rounded-full hover:bg-gray-100 cursor-pointer z-10"
+                                title="Kembali ke daftar satuan">
+                            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                        </button>
                     </div>
                 </div>
             </div>
-
-            {{-- Dedicated Slot for Stock Alert --}}
-            <div class="stok-alert-slot"></div>
         `;
 
         container.appendChild(row);
 
-        const searchInput = row.querySelector('.obat-search-input');
+        const nameInput = row.querySelector('.obat-name-input');
         const clearBtn = row.querySelector('.btn-clear-obat');
         const doseInput = row.querySelector('.dosis-input');
+        const unitSelect = row.querySelector('.obat-unit-select');
+        const customWrap = row.querySelector('.obat-unit-custom-wrap');
+        const customInput = row.querySelector('.obat-unit-custom');
+        const cancelCustomBtn = row.querySelector('.btn-cancel-custom-unit');
 
-        // Typing in search input: filter medicines and show dropdown
-        searchInput.addEventListener('focus', () => {
-            renderObatSuggestions(row, searchInput.value, prefix);
-        });
-
-        searchInput.addEventListener('input', () => {
-            const val = searchInput.value;
-            const nameInput = row.querySelector('.obat-name-val');
-            if (nameInput) nameInput.value = val;
-
-            if (val.trim()) {
-                clearBtn.classList.remove('hidden');
-            } else {
-                clearBtn.classList.add('hidden');
-            }
-
-            // Check if exact match against in-stock medicines
-            const exactMatch = ALL_MEDICINES.find(m => {
-                const vol = parseFloat(m.stok_volume !== undefined && m.stok_volume !== null ? m.stok_volume : 0);
-                const qty = parseInt(m.stok !== undefined && m.stok !== null ? m.stok : 0);
-                return (vol > 0 || qty > 0) && m.nama.toLowerCase() === val.trim().toLowerCase();
-            });
-            if (exactMatch) {
-                bindObatDataToRow(row, exactMatch, prefix, false);
-            } else {
-                const idInput = row.querySelector('.obat-id-val');
-                const rateInput = row.querySelector('.obat-rate-val');
-                const badge = row.querySelector('.selected-med-badge');
-                if (idInput) idInput.value = '';
-                if (rateInput) rateInput.value = 0;
-                if (badge) badge.classList.add('hidden');
-            }
-
-            renderObatSuggestions(row, val, prefix);
-            calculateObatRowCost(row);
+        nameInput.addEventListener('input', () => {
+            clearBtn.classList.toggle('hidden', !nameInput.value.trim());
             updateObatSummary(prefix);
         });
 
-        searchInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') {
-                const dropdown = row.querySelector('.obat-dropdown-results');
-                if (dropdown) dropdown.classList.add('hidden');
-            }
-        });
-
-        // Clear button
         clearBtn.addEventListener('click', () => {
-            searchInput.value = '';
+            nameInput.value = '';
             clearBtn.classList.add('hidden');
-            const idInput = row.querySelector('.obat-id-val');
-            const nameInput = row.querySelector('.obat-name-val');
-            const unitInput = row.querySelector('.obat-unit-val');
-            const rateInput = row.querySelector('.obat-rate-val');
-            const dosisInputVal = row.querySelector('.obat-dosis-val');
-            const sasaranInputVal = row.querySelector('.obat-sasaran-val');
-            const badge = row.querySelector('.selected-med-badge');
-            const unitBadge = row.querySelector('.dosis-unit-badge');
-            const dosisHint = row.querySelector('.dosis-hint');
-
-            if (idInput) idInput.value = '';
-            if (nameInput) nameInput.value = '';
-            if (unitInput) unitInput.value = 'gram';
-            if (rateInput) rateInput.value = 0;
-            if (dosisInputVal) dosisInputVal.value = '';
-            if (sasaranInputVal) sasaranInputVal.value = '';
-            if (badge) badge.classList.add('hidden');
-            if (unitBadge) unitBadge.textContent = 'gram';
-            if (dosisHint) dosisHint.textContent = '';
-
-            calculateObatRowCost(row);
             updateObatSummary(prefix);
-            renderObatSuggestions(row, '', prefix);
-            searchInput.focus();
+            nameInput.focus();
         });
 
-        // Dosage input
         doseInput.addEventListener('input', () => {
-            calculateObatRowCost(row, prefix);
-            updateObatSummary(prefix, true);
+            updateObatSummary(prefix);
         });
 
-        calculateObatRowCost(row, prefix);
-        updateObatSummary(prefix, false);
-    }
-
-    function renderObatSuggestions(row, query, prefix) {
-        const dropdown = row.querySelector('.obat-dropdown-results');
-        if (!dropdown) return;
-
-        const q = (query || '').trim().toLowerCase();
-
-        // Filter: Hanya obat yang memiliki persediaan stok yang muncul di daftar pilihan
-        const inStockMeds = ALL_MEDICINES.filter(m => {
-            const vol = parseFloat(m.stok_volume !== undefined && m.stok_volume !== null ? m.stok_volume : 0);
-            const qty = parseInt(m.stok !== undefined && m.stok !== null ? m.stok : 0);
-            return vol > 0 || qty > 0;
-        });
-
-        if (inStockMeds.length === 0) {
-            dropdown.innerHTML = `
-                <div class="p-3 text-center text-xs text-gray-500">
-                    <p class="font-bold text-gray-700">Tidak ada stok obat yang tersedia</p>
-                    <p class="text-[11px] text-gray-400 mt-1">Semua obat saat ini berstatus habis (stok 0). Silakan catat pembelian atau tambah stok di menu Stok Obat.</p>
-                </div>
-            `;
-            dropdown.classList.remove('hidden');
-            return;
-        }
-
-        let filtered = [];
-
-        if (!q) {
-            filtered = inStockMeds;
-        } else {
-            filtered = inStockMeds.filter(m => {
-                const name = (m.nama || '').toLowerCase();
-                const jenis = (m.jenis || '').toLowerCase();
-                const sasaran = (m.sasaran_obat || '').toLowerCase();
-                const bahan = (m.bahan_aktif || '').toLowerCase();
-                return name.includes(q) || jenis.includes(q) || sasaran.includes(q) || bahan.includes(q);
-            });
-        }
-
-        if (filtered.length === 0) {
-            dropdown.innerHTML = `
-                <div class="p-3 text-center text-xs text-gray-500">
-                    <p class="font-medium text-gray-700">Tidak ada obat berstok dengan nama "<b>${escapeHtml(query)}</b>"</p>
-                    <p class="text-[10px] text-gray-400 mt-0.5">Hanya obat yang memiliki sisa stok yang muncul di daftar pilihan.</p>
-                </div>
-            `;
-            dropdown.classList.remove('hidden');
-            return;
-        }
-
-        let itemsHtml = '';
-        filtered.forEach(m => {
-            const rateStr = m.formatted_harga_per_base_unit 
-                ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-black bg-emerald-100 text-emerald-900 border border-emerald-200">${escapeHtml(m.formatted_harga_per_base_unit)}</span>` 
-                : '';
-            const kemasanStr = m.kemasan_label ? `<span class="text-[10px] text-gray-500">Kemasan: ${escapeHtml(m.kemasan_label)}</span>` : '';
-            const jenisStr = m.jenis ? `<span class="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-semibold bg-gray-100 text-gray-700">${escapeHtml(m.jenis)}</span>` : '';
-            const stokText = m.stok_volume_label || m.stok_label || '';
-            const stokStr = stokText 
-                ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Stok: ${escapeHtml(stokText)}</span>` 
-                : '';
-            const highlightedName = highlightMatch(m.nama, q);
-
-            itemsHtml += `
-                <div class="obat-suggestion-item px-3 py-2 hover:bg-emerald-50 cursor-pointer transition-colors flex items-center justify-between gap-2"
-                     data-id="${m.id}"
-                     data-nama="${escapeHtml(m.nama)}"
-                     data-jenis="${escapeHtml(m.jenis || '')}"
-                     data-unit="${escapeHtml(m.base_unit_label || 'gram')}"
-                     data-rate="${m.harga_per_base_unit || 0}"
-                     data-rate-formatted="${escapeHtml(m.formatted_harga_per_base_unit || '')}"
-                     data-dosis="${escapeHtml(m.dosis_anjuran || '')}"
-                     data-stok="${escapeHtml(stokText)}"
-                     data-sasaran="${escapeHtml(m.sasaran_obat || '')}">
-                    <div class="min-w-0 flex-1">
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                            <span class="text-xs font-bold text-gray-900 truncate">${highlightedName}</span>
-                            ${jenisStr}
-                            ${stokStr}
-                        </div>
-                        <div class="flex items-center gap-2 mt-0.5 flex-wrap">
-                            ${kemasanStr}
-                            ${m.sasaran_obat ? `<span class="text-[10px] text-gray-500 truncate max-w-[180px]">Sasaran: ${escapeHtml(m.sasaran_obat)}</span>` : ''}
-                        </div>
-                    </div>
-                    <div class="shrink-0 text-right">
-                        ${rateStr}
-                    </div>
-                </div>
-            `;
-        });
-
-        dropdown.innerHTML = itemsHtml;
-        dropdown.classList.remove('hidden');
-
-        dropdown.querySelectorAll('.obat-suggestion-item').forEach(item => {
-            item.addEventListener('click', (e) => {
-                e.stopPropagation();
-                bindObatDataToRow(row, item.dataset, prefix, true);
-            });
-        });
-    }
-
-    const EQUIPMENT_UNITS = [
-        'pcs', 'buah', 'lembar', 'rol', 'roll', 'gulung', 'ikat', 'batang', 'set', 'karung', 'unit', 'biji', 'pack', 'pak', 'meter', 'm', 'tali', 'kresek', 'sak', 'kantong'
-    ];
-
-    function isEquipment(unit, jenis, name) {
-        unit = (unit || '').toLowerCase().trim();
-        jenis = (jenis || '').toLowerCase().trim();
-        name = (name || '').toLowerCase().trim();
-        if (EQUIPMENT_UNITS.includes(unit)) return true;
-        if (jenis.includes('perlengkapan') || jenis.includes('peralatan') || jenis.includes('alat')) return true;
-        if (/(karung|kresek|tali|rapia|mulsa|ajir|bambu|polybag|polibag|tray|selang|terpal|kardus|plastik|kantong)/i.test(name)) return true;
-        return false;
-    }
-
-    function bindObatDataToRow(row, data, prefix, autoFocusDose = false) {
-        const searchInput = row.querySelector('.obat-search-input');
-        const clearBtn = row.querySelector('.btn-clear-obat');
-        const dropdown = row.querySelector('.obat-dropdown-results');
-        const badge = row.querySelector('.selected-med-badge');
-        const unitBadge = row.querySelector('.dosis-unit-badge');
-        const dosisHint = row.querySelector('.dosis-hint');
-        const doseInput = row.querySelector('.dosis-input');
-
-        const idInput = row.querySelector('.obat-id-val');
-        const nameInput = row.querySelector('.obat-name-val');
-        const unitInput = row.querySelector('.obat-unit-val');
-        const rateInput = row.querySelector('.obat-rate-val');
-        const dosisInputVal = row.querySelector('.obat-dosis-val');
-        const sasaranInputVal = row.querySelector('.obat-sasaran-val');
-
-        const nama = data.nama || '';
-        const unit = data.base_unit_label || data.unit || 'gram';
-        const rate = data.harga_per_base_unit || data.rate || 0;
-        const dosis = data.dosis_anjuran || data.dosis || '';
-        const sasaran = data.sasaran_obat || data.sasaran || '';
-        const jenis = data.jenis || '';
-
-        const isEq = isEquipment(unit, jenis, nama);
-
-        if (searchInput) searchInput.value = nama;
-        if (idInput) idInput.value = data.id || '';
-        if (nameInput) nameInput.value = nama;
-        if (unitInput) unitInput.value = unit;
-        if (rateInput) rateInput.value = rate;
-        if (dosisInputVal) dosisInputVal.value = dosis;
-        if (sasaranInputVal) sasaranInputVal.value = sasaran;
-
-        const doseLabel = row.querySelector('.dosis-label-title');
-        const costLabel = row.querySelector('.cost-label-title');
-        const metode = getMetodeAplikasi(prefix);
-        const isPerPlant = (metode === 'Kocor' || metode === 'Tabur');
-        const activeUnit = unit;
-
-        if (doseLabel) {
-            doseLabel.textContent = isEq 
-                ? 'Jumlah Dipakai (Langsung)' 
-                : (metode === 'Semprot' ? 'Dosis Obat (per Tank)' : (metode === 'Kocor' ? 'Dosis Obat (Campuran Kocor)' : 'Total Dosis Obat (Tabur)'));
-        }
-        if (costLabel) {
-            costLabel.textContent = isEq ? 'Biaya Perlengkapan (Langsung)' : (isPerPlant ? 'Total Biaya Obat' : 'Perkiraan Biaya Dosis');
-        }
-
-        if (unitBadge) unitBadge.textContent = activeUnit;
-        if (doseInput) {
-            doseInput.placeholder = isEq ? 'Misal: 1' : (dosis ? 'Misal: ' + dosis : (unit === 'ml' ? 'Misal: 50' : 'Misal: 250'));
-        }
-        if (dosisHint) {
-            if (isEq) {
-                dosisHint.textContent = 'Langsung (tidak dikali tangki)';
-            } else {
-                dosisHint.textContent = dosis ? `Anjuran: ${dosis}` : '';
+        unitSelect.addEventListener('change', () => {
+            if (unitSelect.value === '__custom__') {
+                unitSelect.classList.add('hidden');
+                customWrap.classList.remove('hidden');
+                doseInput.placeholder = 'Misal: 1';
+                updateObatSummary(prefix);
+                customInput.focus();
+                return;
             }
-        }
-        if (clearBtn) clearBtn.classList.remove('hidden');
+            const u = unitSelect.value || 'ml';
+            doseInput.placeholder = u === 'ml' ? 'Misal: 50' : (u === 'gram' ? 'Misal: 25' : 'Misal: 1');
+            updateObatSummary(prefix);
+        });
 
-        if (badge) {
-            const stokInfo = data.stok || data.stok_volume_label || data.stok_label || '';
-            const typeLabel = isEq ? (jenis || 'Perlengkapan') : (jenis || 'Obat');
-            const suffix = isEq ? ' • Non-Tank' : '';
-            badge.textContent = stokInfo ? `${typeLabel}${suffix} • Sisa ${stokInfo}` : `${typeLabel}${suffix}`;
-            badge.classList.remove('hidden');
-        }
+        customInput.addEventListener('input', () => {
+            updateObatSummary(prefix);
+        });
 
-        if (dropdown) dropdown.classList.add('hidden');
+        cancelCustomBtn.addEventListener('click', () => {
+            customWrap.classList.add('hidden');
+            unitSelect.classList.remove('hidden');
+            unitSelect.value = 'ml';
+            customInput.value = '';
+            doseInput.placeholder = 'Misal: 50';
+            updateObatSummary(prefix);
+            unitSelect.focus();
+        });
 
-        calculateObatRowCost(row, prefix);
         updateObatSummary(prefix);
-
-        if (autoFocusDose && doseInput) {
-            doseInput.focus();
-            if (!doseInput.value) doseInput.select();
-        }
     }
 
     function getMetodeAplikasi(prefix) {
@@ -2789,124 +2567,16 @@
         const container = document.getElementById(`${prefix}-obat-rows-container`);
         if (container) {
             container.querySelectorAll('.obat-row').forEach(row => {
-                const unitInput = row.querySelector('.obat-unit-val');
-                const nameInput = row.querySelector('.obat-name-val');
-                const searchInput = row.querySelector('.obat-search-input');
-                const idInput = row.querySelector('.obat-id-val');
-                const medName = (nameInput?.value || searchInput?.value || '').trim();
-                const medObj = ALL_MEDICINES.find(m => String(m.id) === String(idInput?.value || ''))
-                    || ALL_MEDICINES.find(m => m.nama.toLowerCase() === medName.toLowerCase());
-                const medUnit = unitInput?.value || 'gram';
-                const isEq = isEquipment(medUnit, medObj?.jenis || '', medName);
-
-                const unitBadge = row.querySelector('.dosis-unit-badge');
-                const doseInput = row.querySelector('.dosis-input');
-                const dosisHint = row.querySelector('.dosis-hint');
                 const doseLabel = row.querySelector('.dosis-label-title');
-                const costLabel = row.querySelector('.cost-label-title');
-                const dosisAnjuran = row.querySelector('.obat-dosis-val')?.value;
-
-                if (unitBadge) {
-                    unitBadge.textContent = medUnit;
-                }
-                if (doseInput) {
-                    doseInput.placeholder = isEq ? 'Misal: 1' : (dosisAnjuran ? 'Misal: ' + dosisAnjuran : (medUnit === 'ml' ? 'Misal: 50' : 'Misal: 250'));
-                }
                 if (doseLabel) {
-                    doseLabel.textContent = isEq 
-                        ? 'Jumlah Dipakai (Langsung)' 
-                        : (newMetode === 'Semprot' ? 'Dosis Obat (per Tank)' : (newMetode === 'Kocor' ? 'Dosis Obat (Campuran Kocor)' : 'Total Dosis Obat (Tabur)'));
+                    doseLabel.textContent = newMetode === 'Semprot'
+                        ? 'Dosis Obat (per Tank)'
+                        : (newMetode === 'Kocor' ? 'Dosis Obat (Campuran Kocor)' : 'Total Dosis Obat (Tabur)');
                 }
-                if (costLabel) {
-                    costLabel.textContent = isEq 
-                        ? 'Biaya Perlengkapan (Langsung)' 
-                        : (isPerPlant ? 'Total Biaya Obat' : 'Perkiraan Biaya Dosis');
-                }
-                if (dosisHint) {
-                    if (isEq) {
-                        dosisHint.textContent = 'Langsung (tidak dikali tangki)';
-                    } else {
-                        dosisHint.textContent = dosisAnjuran ? `Anjuran: ${dosisAnjuran}` : '';
-                    }
-                }
-
-                calculateObatRowCost(row, prefix);
             });
         }
 
         updateObatSummary(prefix);
-    }
-
-    function calculateObatRowCost(row, prefix = null) {
-        if (!prefix) {
-            prefix = row.closest('#modal-edit-activity') ? 'edit' : 'add';
-        }
-        const metode = getMetodeAplikasi(prefix);
-        const isKocor = (metode === 'Kocor');
-        const isTabur = (metode === 'Tabur');
-        const isPerPlant = (isKocor || isTabur);
-
-        const doseInput = row.querySelector('.dosis-input');
-        const costCalc = row.querySelector('.cost-calc-detail');
-        const costAmount = row.querySelector('.cost-amount');
-        const rateInput = row.querySelector('.obat-rate-val');
-        const unitInput = row.querySelector('.obat-unit-val');
-        const nameInput = row.querySelector('.obat-name-val');
-        const searchInput = row.querySelector('.obat-search-input');
-        const idInput = row.querySelector('.obat-id-val');
-        const unitBadge = row.querySelector('.dosis-unit-badge');
-        const doseLabel = row.querySelector('.dosis-label-title');
-        const costLabel = row.querySelector('.cost-label-title');
-
-        const medName = (nameInput?.value || searchInput?.value || '').trim();
-        if (!medName) {
-            if (costCalc) costCalc.textContent = 'Ketik & pilih obat / perlengkapan';
-            if (costAmount) costAmount.textContent = 'Rp 0';
-            return 0;
-        }
-
-        const rate = parseFloat(rateInput?.value || '0');
-        const unit = unitInput?.value || 'gram';
-        const dose = parseFloat(doseInput?.value || '0');
-
-        const medObj = ALL_MEDICINES.find(m => String(m.id) === String(idInput?.value || ''))
-            || ALL_MEDICINES.find(m => m.nama.toLowerCase() === medName.toLowerCase());
-        const isEq = isEquipment(unit, medObj?.jenis || '', medName);
-
-        const activeUnit = unit;
-        if (unitBadge) unitBadge.textContent = activeUnit;
-
-        if (doseLabel) {
-            doseLabel.textContent = isEq 
-                ? 'Jumlah Dipakai (Langsung)' 
-                : (metode === 'Semprot' ? 'Dosis Obat (per Tank)' : (metode === 'Kocor' ? 'Dosis Obat (Campuran Kocor)' : 'Total Dosis Obat (Tabur)'));
-        }
-        if (costLabel) {
-            costLabel.textContent = isEq 
-                ? 'Biaya Perlengkapan (Langsung)' 
-                : (isPerPlant ? 'Total Biaya Obat' : 'Perkiraan Biaya Dosis');
-        }
-
-        const eqTag = isEq ? ' (Langsung)' : (metode === 'Semprot' ? ' (per Tank)' : ' (Campuran)');
-
-        if (dose > 0 && rate > 0) {
-            const cost = Math.round(dose * rate);
-            const formattedRate = 'Rp ' + (rate < 10 && rate % 1 !== 0 ? rate.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : Math.round(rate).toLocaleString('id-ID'));
-
-            if (costCalc) costCalc.textContent = `${dose} ${unit} × ${formattedRate}/${unit}${eqTag}`;
-            const formattedCost = 'Rp ' + Number(cost).toLocaleString('id-ID');
-            if (costAmount) costAmount.textContent = formattedCost;
-            return cost;
-        } else if (dose > 0) {
-            if (costCalc) costCalc.textContent = `${dose} ${activeUnit} (Harga belum diset)${eqTag}`;
-            if (costAmount) costAmount.textContent = 'Rp —';
-            return 0;
-        } else {
-            const formattedRate = rate > 0 ? `Rp ${Math.round(rate).toLocaleString('id-ID')}/${unit}` : 'Rp 0';
-            if (costCalc) costCalc.textContent = `0 ${activeUnit} × ${formattedRate}${eqTag}`;
-            if (costAmount) costAmount.textContent = 'Rp 0';
-            return 0;
-        }
     }
 
     function stepTank(prefix, step) {
@@ -2915,233 +2585,42 @@
         let val = parseFloat(input.value) || 1;
         val = Math.max(0.1, Math.round((val + step) * 10) / 10);
         input.value = val;
-        updateObatSummary(prefix, true);
+        updateObatSummary(prefix);
     }
 
     function setTank(prefix, val) {
         const input = document.getElementById(`${prefix}-jumlah-tank`);
         if (!input) return;
         input.value = val;
-        updateObatSummary(prefix, true);
+        updateObatSummary(prefix);
     }
 
     function removeObatRow(btn, prefix) {
         const row = btn.closest('.obat-row');
         if (row) {
             row.remove();
-            updateObatSummary(prefix, false);
+            updateObatSummary(prefix);
         }
     }
 
-    // ── Helper Validasi & Format Stok Obat ──
-    function getMedicineAvailableStock(medObj) {
-        if (!medObj) return 0;
-        const vol = parseFloat(medObj.stok_volume !== undefined && medObj.stok_volume !== null ? medObj.stok_volume : 0);
-        const qty = parseFloat(medObj.stok !== undefined && medObj.stok !== null ? medObj.stok : 0);
-        const baseTotal = parseFloat(medObj.base_total_unit !== undefined && medObj.base_total_unit !== null ? medObj.base_total_unit : 1);
-
-        if (vol > 0) return vol;
-        if (qty > 0) return qty * baseTotal;
-        return 0;
+    function parseManualBiayaDigits(rawValue) {
+        const digits = String(rawValue || '').replace(/[^0-9]/g, '');
+        return digits ? parseInt(digits, 10) : 0;
     }
 
-    function formatStockQty(qty, unit = '') {
-        if (isNaN(qty) || qty === null || qty === undefined) return '0 ' + (unit || '');
-        const num = Math.round(qty * 100) / 100;
-        const str = num.toLocaleString('id-ID', { maximumFractionDigits: 2 });
-        const u = (unit || '').toLowerCase().trim();
-
-        if (u === 'gram' && num >= 1000) {
-            const kg = Math.round((num / 1000) * 100) / 100;
-            return `${str} gram (${kg.toLocaleString('id-ID', { maximumFractionDigits: 2 })} kg)`;
-        }
-        if (u === 'ml' && num >= 1000) {
-            const ltr = Math.round((num / 1000) * 100) / 100;
-            return `${str} ml (${ltr.toLocaleString('id-ID', { maximumFractionDigits: 2 })} L)`;
-        }
-
-        return unit ? `${str} ${unit}` : str;
+    function handleManualBiayaInput(prefix, inputEl) {
+        const amount = parseManualBiayaDigits(inputEl.value);
+        inputEl.value = amount > 0 ? amount.toLocaleString('id-ID') : '';
+        updateObatSummary(prefix);
     }
 
-    let stockToastDebounceTimer = null;
-    function triggerStockToastAlert(exceededList) {
-        clearTimeout(stockToastDebounceTimer);
-        stockToastDebounceTimer = setTimeout(() => {
-            if (!exceededList || exceededList.length === 0) return;
-            const first = exceededList[0];
-            const msg = `⚠️ Stok "${first.nama}" tidak cukup! Butuh ${formatStockQty(first.needed, first.unit)}, stok tersedia hanya ${formatStockQty(first.available, first.unit)}.`;
-            if (window.AgriSwal && typeof window.AgriSwal.toastError === 'function') {
-                window.AgriSwal.toastError(msg);
-            } else if (window.Swal) {
-                Swal.fire({
-                    toast: true,
-                    position: 'top-end',
-                    icon: 'error',
-                    title: msg,
-                    showConfirmButton: false,
-                    timer: 4500
-                });
-            }
-        }, 550);
-    }
-
-    function getExceededStockList(prefix) {
+    function updateObatSummary(prefix) {
         const container = document.getElementById(`${prefix}-obat-rows-container`);
-        if (!container) return [];
-
-        const metode = getMetodeAplikasi(prefix);
-        const isPerPlant = (metode === 'Kocor' || metode === 'Tabur');
-        const tankInput = document.getElementById(`${prefix}-jumlah-tank`);
-        const popInput = document.getElementById(`${prefix}-populasi-target`);
-
-        let jumlahTank = parseFloat(tankInput?.value || '1');
-        if (isNaN(jumlahTank) || jumlahTank <= 0) jumlahTank = 1;
-
-        let populasiTarget = parseFloat(popInput?.value || '0');
-        if (isNaN(populasiTarget) || populasiTarget < 0) {
-            populasiTarget = CROP_NUMERIC_POPULASI > 0 ? CROP_NUMERIC_POPULASI : 0;
-        }
-
-        const activeMultiplier = isPerPlant ? 1 : jumlahTank;
-
-        const rows = container.querySelectorAll('.obat-row');
-        const medStockMap = {};
-
-        rows.forEach(r => {
-            const idInput = r.querySelector('.obat-id-val');
-            const nameInput = r.querySelector('.obat-name-val');
-            const searchInput = r.querySelector('.obat-search-input');
-            const unitInput = r.querySelector('.obat-unit-val');
-            const doseInput = r.querySelector('.dosis-input');
-
-            const medName = (nameInput?.value || searchInput?.value || '').trim();
-            if (!medName) return;
-
-            const medObj = ALL_MEDICINES.find(m => String(m.id) === String(idInput?.value || ''))
-                || ALL_MEDICINES.find(m => m.nama.toLowerCase() === medName.toLowerCase());
-
-            if (!medObj) return;
-
-            const unit = unitInput?.value || medObj.base_unit_label || 'gram';
-            const isEq = isEquipment(unit, medObj.jenis || '', medName);
-            const dose = parseFloat(doseInput?.value || '0');
-
-            const mult = isEq ? 1 : (isPerPlant ? 1 : jumlahTank);
-            const rowNeeded = dose > 0 ? (dose * mult) : 0;
-
-            const medKey = String(medObj.id);
-            if (!medStockMap[medKey]) {
-                medStockMap[medKey] = {
-                    medObj: medObj,
-                    totalNeeded: 0,
-                    unit: unit,
-                    isEq: isEq,
-                    rows: []
-                };
-            }
-            medStockMap[medKey].totalNeeded += rowNeeded;
-            medStockMap[medKey].rows.push({
-                row: r,
-                doseInput: doseInput,
-                dose: dose,
-                rowNeeded: rowNeeded
-            });
-        });
-
-        const exceededList = [];
-        Object.keys(medStockMap).forEach(key => {
-            const item = medStockMap[key];
-            const med = item.medObj;
-            const available = getMedicineAvailableStock(med);
-            const needed = item.totalNeeded;
-
-            if (needed > available && needed > 0) {
-                exceededList.push({
-                    medObj: med,
-                    nama: med.nama,
-                    unit: item.unit,
-                    needed: needed,
-                    available: available,
-                    shortage: needed - available,
-                    rows: item.rows
-                });
-            }
-        });
-
-        return exceededList;
-    }
-
-    function showStockExceededSwal(prefix, exceededList, onConfirm) {
-        const listHtml = exceededList.map(item => `
-            <div class="p-2.5 rounded-xl bg-red-50 border border-red-200 text-left">
-                <div class="font-bold text-red-950 text-xs flex items-center justify-between">
-                    <span>${escapeHtml(item.nama)}</span>
-                    <span class="text-[10px] px-1.5 py-0.5 rounded bg-red-100 text-red-800 font-extrabold border border-red-200">
-                        Kurang ${formatStockQty(item.shortage, item.unit)}
-                    </span>
-                </div>
-                <div class="text-[11px] text-red-800 mt-1">
-                    Total butuh: <b>${formatStockQty(item.needed, item.unit)}</b> • Sisa stok di gudang: <b>${formatStockQty(item.available, item.unit)}</b>
-                </div>
-            </div>
-        `).join('');
-
-        if (window.Swal) {
-            Swal.fire({
-                title: 'Stok Obat Tidak Mencukupi!',
-                html: `
-                    <div class="mt-1 text-left">
-                        <p class="agri-swal-subtitle text-xs text-gray-600 mb-3 text-center sm:text-left leading-relaxed">
-                            Total pemakaian obat berikut melebihi sisa persediaan di gudang:
-                        </p>
-                        <div class="space-y-2 max-h-48 overflow-y-auto mb-3 font-sans">
-                            ${listHtml}
-                        </div>
-                        <p class="text-[11px] text-gray-500 text-center sm:text-left">
-                            Apakah Anda ingin tetap menyimpan kegiatan ini? (Stok di gudang akan habis/0).
-                        </p>
-                    </div>
-                `,
-                icon: 'warning',
-                iconColor: '#E4574C',
-                showCancelButton: true,
-                confirmButtonText: 'Tetap Simpan',
-                cancelButtonText: 'Periksa & Ubah Dosis',
-                reverseButtons: true,
-                focusCancel: true,
-                buttonsStyling: false,
-                customClass: {
-                    popup: 'agri-swal-popup agri-swal-popup-wide',
-                    title: 'agri-swal-title',
-                    htmlContainer: 'agri-swal-html',
-                    confirmButton: 'agri-swal-btn-danger',
-                    cancelButton: 'agri-swal-btn-cancel',
-                    actions: 'agri-swal-actions'
-                }
-            }).then((result) => {
-                if (result.isConfirmed && typeof onConfirm === 'function') {
-                    onConfirm();
-                } else {
-                    const firstRow = exceededList[0]?.rows[0]?.doseInput;
-                    if (firstRow) {
-                        firstRow.focus();
-                        firstRow.select();
-                    }
-                }
-            });
-        } else if (typeof onConfirm === 'function') {
-            onConfirm();
-        }
-    }
-
-    function updateObatSummary(prefix, triggerToast = false) {
-        const container = document.getElementById(`${prefix}-obat-rows-container`);
-        const subtotalDisplay = document.getElementById(`${prefix}-obat-subtotal-display`);
         const tankDisplay = document.getElementById(`${prefix}-obat-tank-display`);
-        const totalDisplay = document.getElementById(`${prefix}-obat-total-display`);
         const countBadge = document.getElementById(`${prefix}-obat-count-badge`);
         const hiddenAplikasiObat = document.getElementById(`${prefix}-aplikasi-obat`);
         const hiddenTotalBiaya = document.getElementById(`${prefix}-total-biaya-obat`);
+        const manualBiayaInput = document.getElementById(`${prefix}-total-biaya-obat-display`);
         const tankInput = document.getElementById(`${prefix}-jumlah-tank`);
         const popInput = document.getElementById(`${prefix}-populasi-target`);
 
@@ -3169,103 +2648,35 @@
         }
 
         const rows = container.querySelectorAll('.obat-row');
-        let subtotalObatPerUnit = 0;
-        let totalEquipmentDirect = 0;
         let obatCount = 0;
-        let equipCount = 0;
         const summaryItems = [];
 
         rows.forEach(r => {
-            const searchInput = r.querySelector('.obat-search-input');
-            const nameInput = r.querySelector('.obat-name-val');
-            const unitInput = r.querySelector('.obat-unit-val');
-            const rateInput = r.querySelector('.obat-rate-val');
+            const nameInput = r.querySelector('.obat-name-input');
+            const unitSelect = r.querySelector('.obat-unit-select');
+            const customWrap = r.querySelector('.obat-unit-custom-wrap');
+            const customInput = r.querySelector('.obat-unit-custom');
             const doseInput = r.querySelector('.dosis-input');
-            const idInput = r.querySelector('.obat-id-val');
 
-            const medName = (nameInput?.value || searchInput?.value || '').trim();
+            const medName = (nameInput?.value || '').trim();
             if (medName) {
-                const unit = unitInput?.value || 'gram';
+                obatCount++;
+                const isCustomActive = customWrap && !customWrap.classList.contains('hidden');
+                const rawUnit = isCustomActive
+                    ? (customInput?.value || '')
+                    : (unitSelect?.value === '__custom__' ? '' : (unitSelect?.value || 'ml'));
+                const unit = rawUnit.replace(/,/g, ' ').trim();
                 const dose = parseFloat(doseInput?.value || '0');
-                const rate = parseFloat(rateInput?.value || '0');
-
-                const medObj = ALL_MEDICINES.find(m => String(m.id) === String(idInput?.value || ''))
-                    || ALL_MEDICINES.find(m => m.nama.toLowerCase() === medName.toLowerCase());
-                const isEq = isEquipment(unit, medObj?.jenis || '', medName);
-
-                let itemCost = 0;
-                let itemGrandTotal = 0;
-
-                const multiplier = isEq ? 1 : (isPerPlant ? 1 : jumlahTank);
-
-                if (isEq) {
-                    equipCount++;
-                    if (dose > 0 && rate > 0) itemCost = Math.round(dose * rate);
-                    itemGrandTotal = itemCost;
-                    totalEquipmentDirect += itemCost;
-                } else if (isPerPlant) {
-                    obatCount++;
-                    if (dose > 0 && rate > 0) itemCost = Math.round(dose * rate);
-                    itemGrandTotal = itemCost;
-                    subtotalObatPerUnit += itemCost;
-                } else {
-                    obatCount++;
-                    if (dose > 0 && rate > 0) itemCost = Math.round(dose * rate);
-                    itemGrandTotal = Math.round(itemCost * jumlahTank);
-                    subtotalObatPerUnit += itemCost;
-                }
 
                 if (dose > 0) {
-                    if (itemGrandTotal > 0) {
-                        summaryItems.push(`${medName}: ${dose} ${unit} (Rp ${itemGrandTotal.toLocaleString('id-ID')})`);
-                    } else {
-                        summaryItems.push(`${medName}: ${dose} ${unit}`);
-                    }
+                    summaryItems.push(unit ? `${medName}: ${dose} ${unit}` : `${medName}: ${dose}`);
                 } else {
                     summaryItems.push(`${medName}`);
                 }
             }
         });
 
-        const activeMultiplier = isPerPlant
-            ? 1
-            : jumlahTank;
-        const totalObat = isPerPlant
-            ? Math.round(subtotalObatPerUnit)
-            : Math.round(subtotalObatPerUnit * jumlahTank);
-        const grandTotal = totalObat + totalEquipmentDirect;
         const fmtTank = (Math.round(jumlahTank * 100) / 100).toString().replace('.', ',');
-
-        const subtotalLabel = document.getElementById(`${prefix}-obat-subtotal-label`);
-        if (subtotalLabel) {
-            if (isPerPlant) {
-                if (obatCount > 0 && equipCount > 0) {
-                    subtotalLabel.textContent = 'Total Obat Dicampur';
-                } else if (obatCount === 0 && equipCount > 0) {
-                    subtotalLabel.textContent = 'Total Perlengkapan';
-                } else {
-                    subtotalLabel.textContent = 'Total Obat Dicampur';
-                }
-            } else {
-                if (obatCount > 0 && equipCount > 0) {
-                    subtotalLabel.textContent = 'Dosis Obat / Tank';
-                } else if (obatCount === 0 && equipCount > 0) {
-                    subtotalLabel.textContent = 'Total Perlengkapan';
-                } else {
-                    subtotalLabel.textContent = 'Subtotal Dosis';
-                }
-            }
-        }
-
-        if (subtotalDisplay) {
-            if (obatCount > 0) {
-                subtotalDisplay.textContent = 'Rp ' + subtotalObatPerUnit.toLocaleString('id-ID');
-            } else if (equipCount > 0) {
-                subtotalDisplay.textContent = 'Rp ' + totalEquipmentDirect.toLocaleString('id-ID');
-            } else {
-                subtotalDisplay.textContent = 'Rp 0';
-            }
-        }
 
         if (tankDisplay) {
             if (isPerPlant) {
@@ -3274,218 +2685,37 @@
                 let extraAir = '';
                 if (isKocor && dosisPerTanaman > 0) {
                     const totalAirL = Math.round((dosisPerTanaman * popNum) / 1000 * 10) / 10;
-                    extraAir = ` • Total Air: ${totalAirL.toLocaleString('id-ID')} L`;
+                    extraAir = ` • Air ${totalAirL.toLocaleString('id-ID')} L`;
                 }
-                tankDisplay.textContent = `(${popFormatted} ${CROP_POPULASI_UNIT}${extraAir})`;
+                tankDisplay.textContent = `${popFormatted} ${CROP_POPULASI_UNIT}${extraAir}`;
             } else {
-                if (obatCount > 0 && equipCount > 0) {
-                    tankDisplay.textContent = `× ${fmtTank} Tank (+ Alat Rp ${totalEquipmentDirect.toLocaleString('id-ID')})`;
-                } else if (obatCount === 0 && equipCount > 0) {
-                    tankDisplay.textContent = '(Non-Tank)';
-                } else {
-                    tankDisplay.textContent = `× ${fmtTank} Tank`;
-                }
+                tankDisplay.textContent = `${fmtTank} Tank`;
             }
         }
-
-        if (totalDisplay) totalDisplay.textContent = 'Rp ' + grandTotal.toLocaleString('id-ID');
 
         if (countBadge) {
-            if (obatCount > 0 && equipCount > 0) {
-                countBadge.textContent = `${obatCount} Obat + ${equipCount} Alat`;
-            } else if (equipCount > 0) {
-                countBadge.textContent = `${equipCount} Perlengkapan`;
-            } else if (obatCount > 0) {
-                countBadge.textContent = `${obatCount} Obat`;
-            } else {
-                countBadge.textContent = '0 Item';
-            }
+            countBadge.textContent = obatCount > 0 ? `${obatCount} Obat` : '0 Item';
         }
 
-        const tankHint = document.getElementById(`${prefix}-tank-hint-text`);
-        if (tankHint) {
-            if (obatCount === 0 && equipCount > 0) {
-                tankHint.textContent = 'Perlengkapan tidak dipengaruhi jumlah tangki semprot.';
-                tankHint.className = 'text-[11px] text-amber-700 font-semibold';
-            } else {
-                tankHint.textContent = 'Takaran dosis dihitung untuk 1 tangki semprot (±16L).';
-                tankHint.className = 'text-[11px] text-gray-500';
-            }
+        const totalBiayaManual = parseManualBiayaDigits(manualBiayaInput?.value || '');
+
+        if (hiddenTotalBiaya) {
+            hiddenTotalBiaya.value = totalBiayaManual > 0 ? String(totalBiayaManual) : '';
         }
 
         // Hitung biaya per populasi: Total Biaya Obat ÷ Populasi
         const perPopDisplay = document.getElementById(`${prefix}-obat-per-populasi-display`);
-        const perPopBadge = document.getElementById(`${prefix}-obat-total-per-pop-badge`);
-
-        if (CROP_NUMERIC_POPULASI > 0) {
-            const perPopVal = grandTotal > 0 ? (grandTotal / CROP_NUMERIC_POPULASI) : 0;
-            const formattedPerPop = formatRupiahPerPopulasi(perPopVal, CROP_POPULASI_UNIT);
-            if (perPopDisplay) perPopDisplay.textContent = formattedPerPop;
-            if (perPopBadge) {
-                perPopBadge.textContent = `≈ ${formattedPerPop}`;
-                perPopBadge.classList.remove('hidden');
+        if (perPopDisplay) {
+            if (CROP_NUMERIC_POPULASI > 0) {
+                const perPopVal = totalBiayaManual > 0 ? (totalBiayaManual / CROP_NUMERIC_POPULASI) : 0;
+                perPopDisplay.textContent = formatRupiahPerPopulasi(perPopVal, CROP_POPULASI_UNIT);
+            } else {
+                perPopDisplay.textContent = '—';
             }
-        } else {
-            if (perPopDisplay) perPopDisplay.textContent = '—';
-            if (perPopBadge) perPopBadge.classList.add('hidden');
-        }
-
-        if (hiddenTotalBiaya) {
-            hiddenTotalBiaya.value = grandTotal;
         }
 
         if (hiddenAplikasiObat) {
             hiddenAplikasiObat.value = summaryItems.join(', ');
-        }
-
-        // ── Evaluasi Stok Obat Melebihi Persediaan ──
-        const medStockMap = {};
-
-        rows.forEach(r => {
-            const idInput = r.querySelector('.obat-id-val');
-            const nameInput = r.querySelector('.obat-name-val');
-            const searchInput = r.querySelector('.obat-search-input');
-            const unitInput = r.querySelector('.obat-unit-val');
-            const doseInput = r.querySelector('.dosis-input');
-
-            const medName = (nameInput?.value || searchInput?.value || '').trim();
-            if (!medName) return;
-
-            const medObj = ALL_MEDICINES.find(m => String(m.id) === String(idInput?.value || ''))
-                || ALL_MEDICINES.find(m => m.nama.toLowerCase() === medName.toLowerCase());
-
-            if (!medObj) return;
-
-            const unit = unitInput?.value || medObj.base_unit_label || 'gram';
-            const isEq = isEquipment(unit, medObj.jenis || '', medName);
-            const dose = parseFloat(doseInput?.value || '0');
-
-            const mult = isEq ? 1 : (isPerPlant ? 1 : jumlahTank);
-            const rowNeeded = dose > 0 ? (dose * mult) : 0;
-
-            const medKey = String(medObj.id);
-            if (!medStockMap[medKey]) {
-                medStockMap[medKey] = {
-                    medObj: medObj,
-                    totalNeeded: 0,
-                    unit: unit,
-                    isEq: isEq,
-                    rows: []
-                };
-            }
-            medStockMap[medKey].totalNeeded += rowNeeded;
-            medStockMap[medKey].rows.push({
-                row: r,
-                doseInput: doseInput,
-                dose: dose,
-                rowNeeded: rowNeeded
-            });
-        });
-
-        const exceededList = [];
-        const exceededRowMap = new Map();
-
-        Object.keys(medStockMap).forEach(key => {
-            const item = medStockMap[key];
-            const med = item.medObj;
-            const available = getMedicineAvailableStock(med);
-            const needed = item.totalNeeded;
-
-            if (needed > available && needed > 0) {
-                const shortage = needed - available;
-                const exceededData = {
-                    medObj: med,
-                    nama: med.nama,
-                    unit: item.unit,
-                    needed: needed,
-                    available: available,
-                    shortage: shortage,
-                    rows: item.rows
-                };
-                exceededList.push(exceededData);
-
-                item.rows.forEach(rObj => {
-                    if (rObj.dose > 0) {
-                        exceededRowMap.set(rObj.row, exceededData);
-                    }
-                });
-            }
-        });
-
-        // Update UI tiap baris (slot alert dan border merah pada input dosis)
-        rows.forEach(r => {
-            const doseInput = r.querySelector('.dosis-input');
-            const alertSlot = r.querySelector('.stok-alert-slot');
-            const exceededData = exceededRowMap.get(r);
-
-            if (exceededData) {
-                if (doseInput) {
-                    doseInput.classList.add('border-red-500', 'bg-red-50/50', 'text-red-900', 'ring-1', 'ring-red-400');
-                    doseInput.classList.remove('border-gray-300');
-                }
-                if (alertSlot) {
-                    alertSlot.innerHTML = `
-                        <div class="stok-warning-alert mt-2 p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-900 text-xs flex items-start gap-2 shadow-2xs">
-                            <svg class="w-4 h-4 text-red-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-                            </svg>
-                            <div class="flex-1 min-w-0">
-                                <div class="font-bold text-red-900 flex items-center justify-between gap-1 flex-wrap">
-                                    <span>⚠️ Dosis Melebihi Stok Gudang!</span>
-                                    <span class="text-[10px] px-1.5 py-0.5 rounded bg-red-100 text-red-800 font-black border border-red-200">
-                                        Kurang ${formatStockQty(exceededData.shortage, exceededData.unit)}
-                                    </span>
-                                </div>
-                                <p class="text-[11px] text-red-700 mt-0.5 leading-snug">
-                                    Total butuh: <b class="font-bold text-red-900">${formatStockQty(exceededData.needed, exceededData.unit)}</b>, sisa stok di gudang: <b class="font-bold text-red-900">${formatStockQty(exceededData.available, exceededData.unit)}</b>.
-                                </p>
-                            </div>
-                        </div>
-                    `;
-                }
-            } else {
-                if (doseInput) {
-                    doseInput.classList.remove('border-red-500', 'bg-red-50/50', 'text-red-900', 'ring-1', 'ring-red-400');
-                    doseInput.classList.add('border-gray-300');
-                }
-                if (alertSlot) {
-                    alertSlot.innerHTML = '';
-                }
-            }
-        });
-
-        // Update Global Summary Banner di bawah total biaya
-        const summaryAlertEl = document.getElementById(`${prefix}-stok-summary-alert`);
-        if (summaryAlertEl) {
-            if (exceededList.length > 0) {
-                summaryAlertEl.classList.remove('hidden');
-                summaryAlertEl.innerHTML = `
-                    <div class="p-3 rounded-xl bg-red-50 border border-red-200 text-red-900 text-xs shadow-2xs space-y-1.5">
-                        <div class="flex items-center gap-2 font-bold text-red-800">
-                            <svg class="w-4 h-4 text-red-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-                            </svg>
-                            <span>Peringatan: Pemakaian Melebihi Stok Gudang!</span>
-                        </div>
-                        <ul class="list-disc list-inside text-[11px] text-red-700 space-y-0.5 pl-1 font-medium">
-                            ${exceededList.map(item => `
-                                <li><b>${escapeHtml(item.nama)}</b>: butuh <b>${formatStockQty(item.needed, item.unit)}</b> (stok tersedia: <b>${formatStockQty(item.available, item.unit)}</b>, kurang <b>${formatStockQty(item.shortage, item.unit)}</b>)</li>
-                            `).join('')}
-                        </ul>
-                        <p class="text-[10px] text-red-600 font-medium italic pt-0.5 border-t border-red-200/60">
-                            💡 Harap kurangi dosis/populasi atau catat pembelian stok baru di menu Stok Obat.
-                        </p>
-                    </div>
-                `;
-            } else {
-                summaryAlertEl.classList.add('hidden');
-                summaryAlertEl.innerHTML = '';
-            }
-        }
-
-        // Trigger Toast Alert jika dari interaksi input langsung
-        if (triggerToast && exceededList.length > 0) {
-            triggerStockToastAlert(exceededList);
         }
     }
 
@@ -3495,53 +2725,52 @@
         const parsed = [];
 
         parts.forEach(part => {
-            // Bersihkan format biaya (Rp ...) jika ada
+            // Bersihkan format biaya (Rp ...) jika ada dari data lama
             let cleanPart = part.replace(/\(Rp\s*[\d.,]+\)/i, '').trim();
             // Bersihkan suffix per tanaman jika ada
             cleanPart = cleanPart.replace(/\/\s*(?:tanaman|pohon|polybag|polibag|bedeng|titik)\b/i, '').trim();
 
-            let matchedMed = null;
             let foundDose = '';
+            let foundUnit = 'ml';
+            let customName = cleanPart;
 
-            for (const m of ALL_MEDICINES) {
-                if (cleanPart.toLowerCase().includes(m.nama.toLowerCase())) {
-                    matchedMed = m;
-                    break;
+            if (cleanPart.includes(':')) {
+                const colonIdx = cleanPart.indexOf(':');
+                customName = cleanPart.slice(0, colonIdx).trim();
+                const dosePart = cleanPart.slice(colonIdx + 1).trim();
+                const doseMatch = dosePart.match(/^(\d+(?:[.,]\d+)?)\s*(.*)$/);
+                if (doseMatch) {
+                    foundDose = doseMatch[1].replace(',', '.');
+                    if (doseMatch[2]) {
+                        foundUnit = normalizeManualUnit(doseMatch[2]);
+                    }
                 }
-            }
-
-            const doseMatch = cleanPart.match(/(\d+(?:[.,]\d+)?)\s*(?:mg|miligram|gram|gr|g|ml|liter|ltr|lt|l|kg|sachet|bungkus|sendok|sdm|pcs|buah|lembar|rol|roll|gulung|karung|unit|pack|pak|meter|m|biji|ikat|batang|sak|tali|kresek)/i);
-            if (doseMatch) {
-                foundDose = doseMatch[1].replace(',', '.');
-            }
-
-            if (matchedMed) {
-                parsed.push({
-                    medId: matchedMed.id,
-                    medName: matchedMed.nama,
-                    dose: foundDose
-                });
             } else {
-                let customName = cleanPart;
-                if (cleanPart.includes(':')) {
-                    customName = cleanPart.split(':')[0].trim();
-                } else if (doseMatch) {
+                const doseMatch = cleanPart.match(/(\d+(?:[.,]\d+)?)\s*(mg|miligram|gram|gr|g|ml|liter|ltr|lt|l|kg|sachet|bungkus|bks|sendok|sdm|pcs|buah|lembar|rol|roll|gulung|karung|unit|pack|pak|meter|m|biji|ikat|batang|sak|tali|kresek)?/i);
+                if (doseMatch) {
+                    foundDose = doseMatch[1].replace(',', '.');
+                    if (doseMatch[2]) {
+                        foundUnit = normalizeManualUnit(doseMatch[2]);
+                    }
                     customName = cleanPart.substring(0, doseMatch.index).trim();
                 }
-                parsed.push({
-                    medId: '',
-                    medName: customName || cleanPart,
-                    dose: foundDose
-                });
             }
+
+            parsed.push({
+                medName: customName || cleanPart,
+                dose: foundDose,
+                unit: foundUnit
+            });
         });
 
         return parsed;
     }
 
-    function initObatBuilder(prefix, existingText = '', initialTank = 1, initialMetode = 'Semprot', initialPopulasi = null, initialDosisPerTanaman = null) {
+    function initObatBuilder(prefix, existingText = '', initialTank = 1, initialMetode = 'Semprot', initialPopulasi = null, initialDosisPerTanaman = null, initialTotalBiaya = 0) {
         const container = document.getElementById(`${prefix}-obat-rows-container`);
         const hiddenAplikasiObat = document.getElementById(`${prefix}-aplikasi-obat`);
+        const hiddenTotalBiaya = document.getElementById(`${prefix}-total-biaya-obat`);
+        const manualBiayaInput = document.getElementById(`${prefix}-total-biaya-obat-display`);
         const tankInput = document.getElementById(`${prefix}-jumlah-tank`);
         const popInput = document.getElementById(`${prefix}-populasi-target`);
         const dosisInput = document.getElementById(`${prefix}-dosis-per-tanaman`);
@@ -3556,6 +2785,14 @@
             }
         }
 
+        const biayaVal = Math.round(parseFloat(initialTotalBiaya || '0') || 0);
+        if (manualBiayaInput) {
+            manualBiayaInput.value = biayaVal > 0 ? biayaVal.toLocaleString('id-ID') : '';
+        }
+        if (hiddenTotalBiaya) {
+            hiddenTotalBiaya.value = biayaVal > 0 ? String(biayaVal) : '';
+        }
+
         setMetodeAplikasi(prefix, initialMetode || 'Semprot');
 
         if (!container || !hiddenAplikasiObat) return;
@@ -3567,24 +2804,17 @@
             const parsed = parseObatItems(existingText);
             if (parsed.length > 0) {
                 parsed.forEach(item => {
-                    addObatRow(prefix, item.medId, item.dose, item.medName);
+                    addObatRow(prefix, item.medName, item.dose, item.unit);
                 });
             } else {
-                addObatRow(prefix, '', '', existingText.trim());
+                addObatRow(prefix, existingText.trim(), '', 'ml');
             }
         } else {
-            addObatRow(prefix, '', '', '');
+            addObatRow(prefix, '', '', 'ml');
         }
 
         updateObatSummary(prefix);
     }
-
-    // Global listener to close suggestions on click outside
-    document.addEventListener('click', (e) => {
-        if (!e.target.closest('.obat-combobox-wrapper')) {
-            document.querySelectorAll('.obat-dropdown-results').forEach(el => el.classList.add('hidden'));
-        }
-    });
 
     // ── Manajemen Upload Foto Tambah Kegiatan ──
     let addSelectedFiles = [];
@@ -3671,7 +2901,7 @@
         const dosisInput = document.getElementById('add-dosis-per-tanaman');
         if (dosisInput) dosisInput.value = '200';
 
-        initObatBuilder('add', '', 1, 'Semprot', defaultPopulasi, 200);
+        initObatBuilder('add', '', 1, 'Semprot', defaultPopulasi, 200, 0);
 
         const statusCb = document.getElementById('add-status-selesai');
         if (statusCb) statusCb.checked = true;
@@ -3695,7 +2925,7 @@
         openModal('modal-add-activity');
     }
 
-    // ── Toggle Status Kegiatan Selesai / Belum (dengan Potong / Kembalikan Stok) ──
+    // ── Toggle Status Kegiatan Selesai / Belum ──
     async function toggleActivityStatus(activityId) {
         const row = document.getElementById(`activity-item-${activityId}`);
         const toggleBtn = row ? row.querySelector('button[onclick*="toggleActivityStatus"]') : null;
@@ -3732,8 +2962,8 @@
                         if (svgEl) svgEl.className.baseVal = 'w-3.5 h-3.5 opacity-0 hover:opacity-100';
                     }
                     toggleBtn.title = isDone
-                        ? 'Status: Selesai. Klik untuk batalkan (stok obat/perlengkapan akan dikembalikan).'
-                        : 'Status: Belum. Klik untuk tandai Selesai (stok obat/perlengkapan akan otomatis dipotong).';
+                        ? 'Status: Selesai. Klik untuk batalkan.'
+                        : 'Status: Belum. Klik untuk tandai Selesai.';
                 }
 
                 if (row) {
@@ -3801,7 +3031,7 @@
             dosisInput.value = (dosisPerTanaman !== null && dosisPerTanaman !== undefined) ? dosisPerTanaman : (metodeAplikasi === 'Tabur' ? 10 : 200);
         }
 
-        initObatBuilder('edit', obat || '', jumlahTank || 1, metodeAplikasi || 'Semprot', resolvedPop, dosisPerTanaman);
+        initObatBuilder('edit', obat || '', jumlahTank || 1, metodeAplikasi || 'Semprot', resolvedPop, dosisPerTanaman, totalBiaya || 0);
 
         const deletedContainer = document.getElementById('edit-deleted-photos-container');
         if (deletedContainer) deletedContainer.innerHTML = '';
@@ -4647,7 +3877,7 @@
         }
 
         // Kolom 4: APLIKASI OBAT
-        if (act.aplikasi_obat) {
+        if (act.aplikasi_obat || (act.total_biaya_obat && act.total_biaya_obat > 0)) {
             const colObat = row.children[3];
             if (colObat) {
                 const draftObat = document.createElement('div');
@@ -4657,10 +3887,17 @@
                 if (act.jumlah_tank || act.total_biaya_obat) {
                     extraBadges = '<div class="mt-1 flex items-center gap-1 flex-wrap">';
                     if (act.jumlah_tank) extraBadges += `<span class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-bold bg-blue-100 text-blue-900 border border-blue-200"><svg class="w-2.5 h-2.5 text-blue-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m3.75 9v6m3-3H9m1.5-12H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>${act.jumlah_tank} Tank</span>`;
-                    if (act.total_biaya_obat) extraBadges += `<span class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-200"><svg class="w-2.5 h-2.5 text-emerald-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>Rp ${Number(act.total_biaya_obat).toLocaleString('id-ID')}</span>`;
+                    if (act.total_biaya_obat) {
+                        extraBadges += `<span class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-200"><svg class="w-2.5 h-2.5 text-emerald-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>Rp ${Number(act.total_biaya_obat).toLocaleString('id-ID')}</span>`;
+                        if (CROP_NUMERIC_POPULASI > 0) {
+                            const perPop = Number(act.total_biaya_obat) / CROP_NUMERIC_POPULASI;
+                            extraBadges += `<span class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-bold bg-teal-50 text-teal-800 border border-teal-200">${escapeHtml(formatRupiahPerPopulasi(perPop, CROP_POPULASI_UNIT))}</span>`;
+                        }
+                    }
                     extraBadges += '</div>';
                 }
-                draftObat.innerHTML = `<span class="font-bold text-[10px] uppercase text-amber-800 flex items-center gap-1"><svg class="w-2.5 h-2.5 text-amber-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"/></svg>Draft Obat:</span>${escapeHtml(act.aplikasi_obat)}${extraBadges}`;
+                const obatLabel = act.aplikasi_obat ? escapeHtml(act.aplikasi_obat) : '<span class="italic text-amber-700">Biaya obat manual</span>';
+                draftObat.innerHTML = `<span class="font-bold text-[10px] uppercase text-amber-800 flex items-center gap-1"><svg class="w-2.5 h-2.5 text-amber-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"/></svg>${act.sync_status === 'synced' ? 'Obat:' : 'Draft Obat:'}</span>${obatLabel}${extraBadges}`;
                 colObat.appendChild(draftObat);
             }
         }
@@ -4744,23 +3981,11 @@
             }
         }
 
-        // Intercept form tambah kegiatan: SweetAlert konfirmasi tanaman, validasi stok & offline handling
+        // Intercept form tambah kegiatan: SweetAlert konfirmasi tanaman & offline handling
         const addForm = document.getElementById('form-add-activity');
         if (addForm) {
             addForm.addEventListener('submit', async (e) => {
-                // Tahap Validasi Stok Gudang
-                if (!addForm.dataset.stockApproved) {
-                    const exceededList = getExceededStockList('add');
-                    if (exceededList.length > 0) {
-                        e.preventDefault();
-                        showStockExceededSwal('add', exceededList, () => {
-                            addForm.dataset.stockApproved = 'true';
-                            addForm.requestSubmit();
-                        });
-                        return;
-                    }
-                }
-                addForm.dataset.stockApproved = '';
+                updateObatSummary('add');
 
                 // 1. Tahap Konfirmasi Pilihan Tanaman (Sebelum Simpan)
                 if (!isAddActivityConfirmed) {
@@ -5044,22 +4269,11 @@
             });
         }
 
-        // Intercept form edit kegiatan: Validasi stok & AJAX submit
+        // Intercept form edit kegiatan: AJAX submit
         const editForm = document.getElementById('form-edit-activity');
         if (editForm) {
             editForm.addEventListener('submit', async (e) => {
-                if (!editForm.dataset.stockApproved) {
-                    const exceededList = getExceededStockList('edit');
-                    if (exceededList.length > 0) {
-                        e.preventDefault();
-                        showStockExceededSwal('edit', exceededList, () => {
-                            editForm.dataset.stockApproved = 'true';
-                            editForm.requestSubmit();
-                        });
-                        return;
-                    }
-                }
-                editForm.dataset.stockApproved = '';
+                updateObatSummary('edit');
 
                 e.preventDefault();
                 const editSubmitBtn = editForm.querySelector('button[type="submit"]');

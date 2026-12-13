@@ -44,7 +44,7 @@ class BugfixRegressionTest extends TestCase
             ]);
     }
 
-    public function test_kalender_hst_sync_delete_restores_medicine_stock_and_deletes_photos(): void
+    public function test_kalender_hst_sync_delete_does_not_modify_medicine_stock_and_deletes_photos(): void
     {
         $photoUrl = 'https://res.cloudinary.com/demo/image/upload/pertanian/kegiatan_hst/sample_photo.jpg';
         $mockCloudinary = Mockery::mock(CloudinaryService::class);
@@ -110,10 +110,10 @@ class BugfixRegressionTest extends TestCase
         $this->assertDatabaseMissing('crop_activities', ['id' => $activity->id]);
 
         $medicine->refresh();
-        $this->assertEquals(100.0, (float) $medicine->stok_volume);
+        $this->assertEquals(80.0, (float) $medicine->stok_volume);
     }
 
-    public function test_destroy_crop_restores_medicine_stock(): void
+    public function test_destroy_crop_does_not_modify_medicine_stock(): void
     {
         $medicine = Medicine::create([
             'nama' => 'Insektisida Test',
@@ -155,7 +155,7 @@ class BugfixRegressionTest extends TestCase
 
         $this->assertDatabaseMissing('crops', ['id' => $crop->id]);
         $medicine->refresh();
-        $this->assertEquals(500.0, (float) $medicine->stok_volume);
+        $this->assertEquals(450.0, (float) $medicine->stok_volume);
     }
 
     public function test_keuangan_destroy_cleans_up_foto_nota(): void
@@ -216,10 +216,11 @@ class BugfixRegressionTest extends TestCase
         ]);
     }
 
-    public function test_crop_medicine_summary_does_not_use_stale_static_cache(): void
+    public function test_crop_medicine_summary_ignores_medicine_db_and_uses_manual_cost(): void
     {
         $crop = Crop::create([
             'nama_tanaman' => 'Cabai Merah',
+            'populasi' => '1.000 Tanaman',
             'tanggal_tanam' => now()->toDateString(),
             'status' => 'Sedang Ditanam',
         ]);
@@ -247,7 +248,13 @@ class BugfixRegressionTest extends TestCase
 
         $freshCrop = Crop::with('activities')->findOrFail($crop->id);
         $secondSummary = $freshCrop->getMedicineSummary();
-        $this->assertGreaterThan(0.0, (float) $secondSummary['total_biaya']);
+        $this->assertSame(0.0, (float) $secondSummary['total_biaya']);
+
+        $activity->update(['total_biaya_obat' => 25000]);
+        $updatedCrop = Crop::with('activities')->findOrFail($crop->id);
+        $thirdSummary = $updatedCrop->getMedicineSummary();
+        $this->assertSame(25000.0, (float) $thirdSummary['total_biaya']);
+        $this->assertSame(25.0, (float) $thirdSummary['biaya_per_populasi']);
     }
 
     public function test_steps_views_escape_judul_to_prevent_xss(): void
