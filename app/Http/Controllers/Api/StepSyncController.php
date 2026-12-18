@@ -7,6 +7,7 @@ use App\Models\FertilizerFermentationStep;
 use App\Models\LandPreparationStep;
 use App\Models\PlantingSeed;
 use App\Models\PlantingStep;
+use App\Models\StepNote;
 use App\Services\CloudinaryService;
 use App\Services\ImageCompressionService;
 use Illuminate\Http\JsonResponse;
@@ -35,6 +36,297 @@ class StepSyncController extends Controller
             'success' => true,
             'steps' => $steps,
         ]);
+    }
+
+    /**
+     * Synchronize offline mutations for Fertilizer Fermentation Steps.
+     */
+    public function syncFermentasiPupuk(Request $request): JsonResponse
+    {
+        $mutations = $request->input('mutations', []);
+
+        if (! is_array($mutations) || empty($mutations)) {
+            $steps = FertilizerFermentationStep::orderBy('urutan')->orderBy('nomor')->orderBy('id')->get();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Tidak ada antrean sinkronisasi fermentasi pupuk.',
+                'processed_count' => 0,
+                'steps' => $steps,
+            ]);
+        }
+
+        $processedCount = 0;
+        $idMappings = [];
+
+        DB::beginTransaction();
+
+        try {
+            foreach ($mutations as $item) {
+                $action = $item['action'] ?? null;
+                $data = $item['data'] ?? [];
+                $localId = $item['local_id'] ?? null;
+
+                if ($action === 'create' || $action === 'create_step') {
+                    $rawNomor = trim((string) ($data['nomor'] ?? '1'));
+                    $numericPart = (int) preg_replace('/[^0-9]/', '', $rawNomor);
+                    $urutan = $numericPart > 0 ? $numericPart : ((int) (FertilizerFermentationStep::max('urutan') ?? 0) + 1);
+
+                    $uploadedPhotos = [];
+                    if (! empty($data['photos_base64']) && is_array($data['photos_base64'])) {
+                        $uploadedPhotos = $this->saveBase64Photos($data['photos_base64'], 'pertanian/fermentasi_pupuk');
+                    }
+
+                    $step = FertilizerFermentationStep::create([
+                        'nomor' => $rawNomor,
+                        'urutan' => $urutan,
+                        'judul' => $data['judul'] ?? 'Tahapan Baru',
+                        'waktu' => $data['waktu'] ?? null,
+                        'deskripsi' => $data['deskripsi'] ?? '-',
+                        'tips' => $data['tips'] ?? null,
+                        'spesifikasi' => null,
+                        'foto' => ! empty($uploadedPhotos) ? $uploadedPhotos : null,
+                    ]);
+
+                    if ($localId) {
+                        $idMappings[$localId] = $step->id;
+                    }
+                    $processedCount++;
+                } elseif ($action === 'update' || $action === 'update_step') {
+                    $id = $data['id'] ?? null;
+                    if ($id && isset($idMappings[$id])) {
+                        $id = $idMappings[$id];
+                    }
+                    if ($id) {
+                        $step = FertilizerFermentationStep::find($id);
+                        if ($step) {
+                            $rawNomor = isset($data['nomor']) ? trim((string) $data['nomor']) : $step->nomor;
+                            $numericPart = (int) preg_replace('/[^0-9]/', '', $rawNomor);
+                            $urutan = $numericPart > 0 ? $numericPart : $step->urutan;
+
+                            $existingPhotos = is_array($step->foto) ? $step->foto : [];
+                            $deletedTargets = is_array($data['deleted_photos'] ?? null) ? $data['deleted_photos'] : [];
+
+                            $remainingPhotos = [];
+                            foreach ($existingPhotos as $photoItem) {
+                                $photoUrl = is_array($photoItem) ? ($photoItem['url'] ?? $photoItem['public_id'] ?? '') : (string) $photoItem;
+                                $photoId = is_array($photoItem) ? ($photoItem['public_id'] ?? '') : '';
+
+                                $isDeleted = false;
+                                foreach ($deletedTargets as $target) {
+                                    if ($target && ($target === $photoUrl || $target === $photoId || str_contains($photoUrl, $target) || ($photoId && str_contains($target, $photoId)))) {
+                                        $isDeleted = true;
+                                        break;
+                                    }
+                                }
+
+                                if ($isDeleted) {
+                                    $delTarget = $photoUrl ?: $photoId;
+                                    if ($delTarget) {
+                                        $this->cloudinaryService->deleteImage($delTarget);
+                                    }
+                                } else {
+                                    $remainingPhotos[] = $photoItem;
+                                }
+                            }
+
+                            if (! empty($data['photos_base64']) && is_array($data['photos_base64'])) {
+                                $newPhotos = $this->saveBase64Photos($data['photos_base64'], 'pertanian/fermentasi_pupuk');
+                                $remainingPhotos = array_merge($remainingPhotos, $newPhotos);
+                            }
+
+                            $step->update([
+                                'nomor' => $rawNomor,
+                                'urutan' => $urutan,
+                                'judul' => $data['judul'] ?? $step->judul,
+                                'waktu' => array_key_exists('waktu', $data) ? $data['waktu'] : $step->waktu,
+                                'deskripsi' => $data['deskripsi'] ?? $step->deskripsi,
+                                'tips' => array_key_exists('tips', $data) ? $data['tips'] : $step->tips,
+                                'foto' => ! empty($remainingPhotos) ? $remainingPhotos : null,
+                            ]);
+                            $processedCount++;
+                        }
+                    }
+                } elseif ($action === 'delete' || $action === 'delete_step') {
+                    $id = $data['id'] ?? null;
+                    if ($id && isset($idMappings[$id])) {
+                        $id = $idMappings[$id];
+                    }
+                    if ($id) {
+                        $step = FertilizerFermentationStep::find($id);
+                        if ($step) {
+                            $photos = is_array($step->foto) ? $step->foto : [];
+                            foreach ($photos as $photoItem) {
+                                $delTarget = is_array($photoItem) ? ($photoItem['url'] ?? $photoItem['public_id'] ?? '') : (string) $photoItem;
+                                if ($delTarget) {
+                                    $this->cloudinaryService->deleteImage($delTarget);
+                                }
+                            }
+                            $step->delete();
+                            $processedCount++;
+                        }
+                    }
+                } elseif ($action === 'delete_photo') {
+                    $id = $data['step_id'] ?? $data['id'] ?? null;
+                    if ($id && isset($idMappings[$id])) {
+                        $id = $idMappings[$id];
+                    }
+                    $target = $data['target'] ?? null;
+                    if ($id && $target) {
+                        $step = FertilizerFermentationStep::find($id);
+                        if ($step) {
+                            $existingPhotos = is_array($step->foto) ? $step->foto : [];
+                            $remainingPhotos = [];
+                            foreach ($existingPhotos as $photoItem) {
+                                $photoUrl = is_array($photoItem) ? ($photoItem['url'] ?? $photoItem['public_id'] ?? '') : (string) $photoItem;
+                                $photoId = is_array($photoItem) ? ($photoItem['public_id'] ?? '') : '';
+                                if ($target === $photoUrl || $target === $photoId || str_contains($photoUrl, $target) || ($photoId && str_contains($target, $photoId))) {
+                                    $delTarget = $photoUrl ?: $photoId;
+                                    if ($delTarget) {
+                                        $this->cloudinaryService->deleteImage($delTarget);
+                                    }
+                                } else {
+                                    $remainingPhotos[] = $photoItem;
+                                }
+                            }
+                            $step->update(['foto' => ! empty($remainingPhotos) ? $remainingPhotos : null]);
+                            $processedCount++;
+                        }
+                    }
+                } elseif ($action === 'upload_photos') {
+                    $id = $data['step_id'] ?? $data['id'] ?? null;
+                    if ($id && isset($idMappings[$id])) {
+                        $id = $idMappings[$id];
+                    }
+                    if ($id && ! empty($data['photos_base64']) && is_array($data['photos_base64'])) {
+                        $step = FertilizerFermentationStep::find($id);
+                        if ($step) {
+                            $existingPhotos = is_array($step->foto) ? $step->foto : [];
+                            $newPhotos = $this->saveBase64Photos($data['photos_base64'], 'pertanian/fermentasi_pupuk');
+                            $step->update(['foto' => array_merge($existingPhotos, $newPhotos)]);
+                            $processedCount++;
+                        }
+                    }
+                }
+            }
+
+            DB::commit();
+
+            $freshSteps = FertilizerFermentationStep::orderBy('urutan')->orderBy('nomor')->orderBy('id')->get();
+
+            return response()->json([
+                'success' => true,
+                'message' => "Berhasil menyinkronkan {$processedCount} perubahan tahapan fermentasi pupuk.",
+                'processed_count' => $processedCount,
+                'id_mappings' => $idMappings,
+                'steps' => $freshSteps,
+            ]);
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            Log::error('Fermentasi pupuk sync error: '.$e->getMessage());
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal menyinkronkan fermentasi pupuk: '.$e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * Get all Step Notes (Catatan) for offline sync initial load.
+     */
+    public function getCatatan(): JsonResponse
+    {
+        return response()->json([
+            'success' => true,
+            'notes' => StepNote::latest()->get(),
+        ]);
+    }
+
+    /**
+     * Synchronize offline mutations for Step Notes (Catatan).
+     */
+    public function syncCatatan(Request $request): JsonResponse
+    {
+        $mutations = $request->input('mutations', []);
+
+        if (! is_array($mutations) || empty($mutations)) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Tidak ada antrean sinkronisasi catatan.',
+                'processed_count' => 0,
+                'notes' => StepNote::latest()->get(),
+            ]);
+        }
+
+        $processedCount = 0;
+        $idMappings = [];
+
+        DB::beginTransaction();
+
+        try {
+            foreach ($mutations as $item) {
+                $action = $item['action'] ?? null;
+                $data = $item['data'] ?? [];
+                $localId = $item['local_id'] ?? null;
+
+                if ($action === 'create' || $action === 'create_note') {
+                    $note = StepNote::create([
+                        'judul' => trim((string) ($data['judul'] ?? 'Catatan Baru')),
+                        'catatan' => trim((string) ($data['catatan'] ?? '-')),
+                    ]);
+                    if ($localId) {
+                        $idMappings[$localId] = $note->id;
+                    }
+                    $processedCount++;
+                } elseif ($action === 'update' || $action === 'update_note') {
+                    $id = $data['id'] ?? null;
+                    if ($id && isset($idMappings[$id])) {
+                        $id = $idMappings[$id];
+                    }
+                    if ($id) {
+                        $note = StepNote::find($id);
+                        if ($note) {
+                            $note->update([
+                                'judul' => isset($data['judul']) ? trim((string) $data['judul']) : $note->judul,
+                                'catatan' => isset($data['catatan']) ? trim((string) $data['catatan']) : $note->catatan,
+                            ]);
+                            $processedCount++;
+                        }
+                    }
+                } elseif ($action === 'delete' || $action === 'delete_note') {
+                    $id = $data['id'] ?? null;
+                    if ($id && isset($idMappings[$id])) {
+                        $id = $idMappings[$id];
+                    }
+                    if ($id) {
+                        $note = StepNote::find($id);
+                        if ($note) {
+                            $note->delete();
+                            $processedCount++;
+                        }
+                    }
+                }
+            }
+
+            DB::commit();
+
+            return response()->json([
+                'success' => true,
+                'message' => "Berhasil menyinkronkan {$processedCount} perubahan catatan.",
+                'processed_count' => $processedCount,
+                'id_mappings' => $idMappings,
+                'notes' => StepNote::latest()->get(),
+            ]);
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            Log::error('Step catatan sync error: '.$e->getMessage());
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal menyinkronkan catatan: '.$e->getMessage(),
+            ], 500);
+        }
     }
 
     /**

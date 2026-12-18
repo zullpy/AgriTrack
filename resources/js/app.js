@@ -178,8 +178,8 @@ if ('serviceWorker' in navigator) {
                 try {
                     const readyReg = await navigator.serviceWorker.ready;
                     const sw = readyReg.active || navigator.serviceWorker.controller;
-                    if (sw && navigator.onLine && !sessionStorage.getItem('agri_sw_warmed_v18')) {
-                        sessionStorage.setItem('agri_sw_warmed_v18', '1');
+                    if (sw && navigator.onLine && !sessionStorage.getItem('agri_sw_warmed_v20')) {
+                        sessionStorage.setItem('agri_sw_warmed_v20', '1');
                         sw.postMessage({ type: 'WARM_CACHE' });
                     }
                 } catch (_) {
@@ -211,13 +211,19 @@ function updateConnectionBadges(status, pendingCount = 0) {
 }
 window.updateConnectionBadges = updateConnectionBadges;
 
+window.getCombinedPendingCount = async function() {
+    const a = await offlineStore.getPendingCount().catch(() => 0);
+    const b = await AgriSyncManager.getPendingCount().catch(() => 0);
+    return a + b;
+};
+
 // ── Offline Form Interception & Auto Sync ──
 document.addEventListener('DOMContentLoaded', async () => {
     // 1. Initialize IndexedDB
     await offlineStore.init();
 
     // 2. Initial check & sync if online
-    const pending = await offlineStore.getPendingCount();
+    const pending = await window.getCombinedPendingCount();
     updateConnectionBadges(navigator.onLine ? 'online' : 'offline', pending);
 
     if (navigator.onLine) {
@@ -232,7 +238,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     window.addEventListener('offline', async () => {
-        const p = await offlineStore.getPendingCount();
+        const p = await window.getCombinedPendingCount();
         updateConnectionBadges('offline', p);
         AgriSwal.toastInfo('Anda sedang offline. Data dan foto tetap dapat dicatat & disimpan di HP.');
     });
@@ -245,20 +251,77 @@ document.addEventListener('DOMContentLoaded', async () => {
         const count = e.detail.count || 0;
         if (count > 0) {
             AgriSwal.toastSuccess(`Sinkronisasi selesai! ${count} data berhasil disimpan ke server.`);
-            // If on data-obat index or kalender-hst tanaman show, reload to reflect fresh IDs from server
-            if (window.location.pathname.startsWith('/data-obat') && !window.location.pathname.includes('/tambah') && !window.location.pathname.includes('/edit')) {
+            const path = window.location.pathname || '';
+            if ((path.startsWith('/data-obat') || path.startsWith('/stok-obat')) && !path.includes('/tambah') && !path.includes('/edit')) {
                 setTimeout(() => window.location.reload(), 1200);
-            } else if (window.location.pathname.startsWith('/kalender-hst/tanaman/')) {
+            } else if (path.startsWith('/kalender-hst') || path.startsWith('/kalender-hss') || path.startsWith('/tanaman-aktif') || path.startsWith('/tanaman-katalog') || path.startsWith('/steps')) {
                 setTimeout(() => window.location.reload(), 1200);
-            } else if (window.location.pathname.startsWith('/keuangan')) {
+            } else if (path.startsWith('/keuangan')) {
                 if (typeof window.loadKeuanganData === 'function') {
                     window.loadKeuanganData();
                 }
-            } else if (window.location.pathname.startsWith('/steps')) {
-                setTimeout(() => window.location.reload(), 1200);
             }
         }
     });
+
+    async function handleOfflineDelete(actionPath, itemName, form, id) {
+        const isMedicineDelete = actionPath.startsWith('/data-obat/');
+        const isActivityDelete = actionPath.includes('/kegiatan/');
+        const isCropDelete = /^\/kalender-(hst|hss)\/tanaman\/\d+/.test(actionPath);
+        const isFermentasiDelete = actionPath.startsWith('/steps/fermentasi-pupuk/');
+        const isCatatanDelete = actionPath.startsWith('/steps/catatan/');
+
+        if (!isMedicineDelete && !isActivityDelete && !isCropDelete && !isFermentasiDelete && !isCatatanDelete) {
+            AgriSwal.toastError('Penghapusan data ini memerlukan koneksi internet.');
+            return false;
+        }
+
+        if (isMedicineDelete) {
+            await offlineStore.deleteMedicineOffline(id);
+        } else if (isActivityDelete) {
+            const cropMatch = window.location.pathname.match(/\/kalender-(?:hst|hss)\/tanaman\/(\d+)/);
+            const cropId = cropMatch ? parseInt(cropMatch[1], 10) : null;
+            await offlineStore.deleteCropActivityOffline(id, null, cropId);
+        } else if (isCropDelete) {
+            const existing = await agriDb.crops.where('server_id').equals(id).first().catch(() => null);
+            await AgriSyncManager.remove('crops', existing?.uuid || `srv_crop_${id}`, id);
+        } else if (isFermentasiDelete) {
+            const existing = await agriDb.fertilizer_fermentation_steps.where('server_id').equals(id).first().catch(() => null);
+            await AgriSyncManager.remove('fertilizer_fermentation_steps', existing?.uuid || `srv_ferm_${id}`, id);
+        } else if (isCatatanDelete) {
+            const existing = await agriDb.step_notes.where('server_id').equals(id).first().catch(() => null);
+            await AgriSyncManager.remove('step_notes', existing?.uuid || `srv_note_${id}`, id);
+        }
+
+        AgriSwal.toastSuccess(`"${itemName}" dihapus secara offline.`);
+
+        const targets = [
+            document.getElementById(`medicine-card-${id}`),
+            document.getElementById(`medicine-row-${id}`),
+            document.getElementById(`activity-item-${id}`),
+            document.getElementById(`crop-card-${id}`),
+            document.getElementById(`harvested-crop-card-${id}`),
+            document.getElementById(`step-card-${id}`),
+            document.getElementById(`note-card-${id}`),
+            form.closest('tr, .medicine-card, .crop-card, [data-item-card], .card-item')
+        ].filter(Boolean);
+
+        [...new Set(targets)].forEach((el) => {
+            el.style.transition = 'all 0.3s ease';
+            el.style.transform = 'scale(0.95)';
+            el.style.opacity = '0';
+            setTimeout(() => el.remove(), 300);
+        });
+
+        const p = await window.getCombinedPendingCount();
+        updateConnectionBadges('offline', p);
+
+        if (isCropDelete && /^\/kalender-(hst|hss)\/tanaman\/\d+/.test(window.location.pathname)) {
+            const base = window.location.pathname.startsWith('/kalender-hss') ? '/kalender-hss' : '/kalender-hst';
+            setTimeout(() => { window.location.href = base; }, 450);
+        }
+        return true;
+    }
 
     // 4. Global Delete confirmation with AJAX & offline support (Zero Full Page Refresh)
     document.addEventListener('submit', async (e) => {
@@ -274,7 +337,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         AgriSwal.confirmDelete(title, itemName, async () => {
             const actionUrl = form.getAttribute('action') || '';
             const actionPath = (new URL(actionUrl, window.location.origin)).pathname;
-            const isMedicineDelete = actionPath.startsWith('/data-obat/');
             const isDetailPage = form.hasAttribute('data-detail-redirect') ||
                 actionPath === window.location.pathname ||
                 (window.location.pathname.startsWith(actionPath) && window.location.pathname.length > actionPath.length);
@@ -283,28 +345,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const id = parseInt(parts[parts.length - 1], 10);
 
             if (!navigator.onLine) {
-                if (!isMedicineDelete) {
-                    AgriSwal.toastError('Penghapusan data ini memerlukan koneksi internet.');
-                    return;
-                }
-
-                await offlineStore.deleteMedicineOffline(id);
-                AgriSwal.toastSuccess(`"${itemName}" dihapus secara offline.`);
-
-                const targets = [
-                    document.getElementById(`medicine-card-${id}`),
-                    document.getElementById(`medicine-row-${id}`),
-                    form.closest('tr, .medicine-card, .card-item')
-                ].filter(Boolean);
-                [...new Set(targets)].forEach((el) => {
-                    el.style.transition = 'all 0.3s ease';
-                    el.style.transform = 'scale(0.95)';
-                    el.style.opacity = '0';
-                    setTimeout(() => el.remove(), 300);
-                });
-
-                const p = await offlineStore.getPendingCount();
-                updateConnectionBadges('offline', p);
+                await handleOfflineDelete(actionPath, itemName, form, id);
                 return;
             }
 
@@ -372,23 +413,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }
             } catch (err) {
                 console.warn('Network error during online delete:', err);
-                if (isMedicineDelete && id) {
-                    await offlineStore.deleteMedicineOffline(id);
-                    AgriSwal.toastSuccess(`"${itemName}" dihapus secara offline.`);
-                    const targets = [
-                        document.getElementById(`medicine-card-${id}`),
-                        document.getElementById(`medicine-row-${id}`),
-                        form.closest('tr, .medicine-card, .card-item')
-                    ].filter(Boolean);
-                    [...new Set(targets)].forEach((el) => {
-                        el.style.transition = 'all 0.3s ease';
-                        el.style.transform = 'scale(0.95)';
-                        el.style.opacity = '0';
-                        setTimeout(() => el.remove(), 300);
-                    });
-                    const p = await offlineStore.getPendingCount();
-                    updateConnectionBadges('offline', p);
-                } else {
+                const handled = await handleOfflineDelete(actionPath, itemName, form, id);
+                if (!handled) {
                     form.dataset.confirmed = 'true';
                     form.submit();
                 }
@@ -455,12 +481,18 @@ document.addEventListener('DOMContentLoaded', async () => {
                 nama,
                 jenis: formData.get('jenis') || 'Fungisida',
                 cara_kerja: formData.get('cara_kerja') || null,
+                formulasi: formData.get('formulasi') || null,
                 sasaran_obat: formData.get('sasaran_obat') || '',
                 tanaman_sasaran: formData.get('tanaman_sasaran') || '',
                 dosis_anjuran: formData.get('dosis_anjuran') || '',
+                interval_aplikasi: formData.get('interval_aplikasi') || null,
                 harga: rawHarga !== '' ? parseInt(rawHarga, 10) : null,
+                stok: formData.get('stok') !== null && formData.get('stok') !== '' ? formData.get('stok') : 0,
+                kemasan_jumlah: formData.get('kemasan_jumlah') || null,
+                kemasan_satuan: formData.get('kemasan_satuan') || null,
                 unsur_bahan: formData.get('unsur_bahan') || '',
                 fase: formData.get('fase') || null,
+                catatan_keamanan: formData.get('catatan_keamanan') || null,
                 keterangan: formData.get('keterangan') || '',
                 tanggal_beli: formData.get('tanggal_beli') || null,
                 toko_obat: formData.get('toko_obat') || '',
@@ -468,7 +500,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             };
 
             if (!navigator.onLine) {
-                // Offline save directly to Dexie
+                // Offline save directly to IndexedDB
                 if (isEdit) {
                     const parts = actionUrl.split('/');
                     const id = parseInt(parts[parts.length - 1], 10);
@@ -479,8 +511,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                     AgriSwal.toastSuccess(`Obat "${nama}" berhasil disimpan di perangkat (Mode Offline).`);
                 }
                 AgriFormHelper.setLoading(submitBtn, false);
-                const p = await offlineStore.getPendingCount();
+                const p = await window.getCombinedPendingCount();
                 updateConnectionBadges('offline', p);
+                setTimeout(() => { window.location.href = '/data-obat'; }, 450);
                 return;
             }
 

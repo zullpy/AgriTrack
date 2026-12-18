@@ -267,4 +267,102 @@ class MedicineConversionAndDosageTest extends TestCase
             'nama_kegiatan' => 'Pemangkasan Tunas Air',
         ]);
     }
+
+    public function test_can_split_tank_and_cost_equally_across_selected_crops(): void
+    {
+        $crop1 = Crop::create([
+            'nama_tanaman' => 'Tomat Servo',
+            'tanggal_tanam' => now()->subDays(10)->toDateString(),
+            'status' => 'Sedang Ditanam',
+        ]);
+
+        $crop2 = Crop::create([
+            'nama_tanaman' => 'Cabai Keriting',
+            'tanggal_tanam' => now()->subDays(20)->toDateString(),
+            'status' => 'Sedang Ditanam',
+        ]);
+
+        $response = $this->post("/kalender-hst/tanaman/{$crop1->id}/kegiatan", [
+            'nama_kegiatan' => 'Semprot Bareng 1 Tank',
+            'tanggal_kegiatan' => now()->toDateString(),
+            'metode_aplikasi' => 'Semprot',
+            'jumlah_tank' => 1,
+            'total_biaya_obat' => 20000,
+            'aplikasi_obat' => 'Antracol: 2 sendok',
+            'other_crop_ids' => [$crop2->id],
+            'apply_mode' => 'split',
+        ]);
+
+        $response->assertRedirect();
+
+        $this->assertDatabaseHas('crop_activities', [
+            'crop_id' => $crop1->id,
+            'nama_kegiatan' => 'Semprot Bareng 1 Tank',
+            'target_hst' => 10,
+            'jumlah_tank' => 0.5,
+            'total_biaya_obat' => 10000.0,
+        ]);
+
+        $this->assertDatabaseHas('crop_activities', [
+            'crop_id' => $crop2->id,
+            'nama_kegiatan' => 'Semprot Bareng 1 Tank',
+            'target_hst' => 20,
+            'jumlah_tank' => 0.5,
+            'total_biaya_obat' => 10000.0,
+        ]);
+    }
+
+    public function test_split_across_three_crops_preserves_exact_rupiah_total_and_supports_kocor(): void
+    {
+        $crop1 = Crop::create([
+            'nama_tanaman' => 'Cabai A',
+            'tanggal_tanam' => now()->subDays(10)->toDateString(),
+            'status' => 'Sedang Ditanam',
+        ]);
+        $crop2 = Crop::create([
+            'nama_tanaman' => 'Cabai B',
+            'tanggal_tanam' => now()->subDays(15)->toDateString(),
+            'status' => 'Sedang Ditanam',
+        ]);
+        $crop3 = Crop::create([
+            'nama_tanaman' => 'Cabai C',
+            'tanggal_tanam' => now()->subDays(25)->toDateString(),
+            'status' => 'Sedang Ditanam',
+        ]);
+
+        $response = $this->postJson("/kalender-hst/tanaman/{$crop1->id}/kegiatan", [
+            'nama_kegiatan' => 'Kocor Bareng 3 Blok',
+            'tanggal_kegiatan' => now()->toDateString(),
+            'metode_aplikasi' => 'Kocor',
+            'wadah_kocor' => 150,
+            'jumlah_tank' => 1,
+            'total_biaya_obat' => 10000,
+            'aplikasi_obat' => 'NPK Mutiara: 500 gram',
+            'other_crop_ids' => [$crop2->id, $crop3->id],
+            'apply_mode' => 'split',
+        ]);
+
+        $response->assertStatus(201)
+            ->assertJsonPath('activity.jumlah_tank', 0.33)
+            ->assertJsonPath('activity.total_biaya_obat', 3334);
+
+        $this->assertDatabaseHas('crop_activities', [
+            'crop_id' => $crop1->id,
+            'nama_kegiatan' => 'Kocor Bareng 3 Blok',
+            'jumlah_tank' => 0.33,
+            'total_biaya_obat' => 3334.0,
+        ]);
+        $this->assertDatabaseHas('crop_activities', [
+            'crop_id' => $crop2->id,
+            'nama_kegiatan' => 'Kocor Bareng 3 Blok',
+            'jumlah_tank' => 0.33,
+            'total_biaya_obat' => 3333.0,
+        ]);
+        $this->assertDatabaseHas('crop_activities', [
+            'crop_id' => $crop3->id,
+            'nama_kegiatan' => 'Kocor Bareng 3 Blok',
+            'jumlah_tank' => 0.33,
+            'total_biaya_obat' => 3333.0,
+        ]);
+    }
 }

@@ -37,6 +37,7 @@ class KalenderHstSyncController extends Controller
 
         $processedCount = 0;
         $idMappings = [];
+        $cropIdMappings = [];
 
         DB::beginTransaction();
 
@@ -44,10 +45,119 @@ class KalenderHstSyncController extends Controller
             foreach ($mutations as $item) {
                 $action = $item['action'] ?? null;
                 $cropId = $item['crop_id'] ?? null;
+                if ($cropId && isset($cropIdMappings[$cropId])) {
+                    $cropId = $cropIdMappings[$cropId];
+                }
                 $data = $item['data'] ?? [];
                 $localId = $item['local_id'] ?? null;
 
-                if ($action === 'create' || $action === 'create_activity') {
+                if ($action === 'create_crop') {
+                    $tipe = (($data['tipe'] ?? 'hst') === 'hss') ? 'hss' : 'hst';
+                    $crop = Crop::create([
+                        'nama_tanaman' => $data['nama_tanaman'] ?? 'Tanaman Baru',
+                        'varietas' => $data['varietas'] ?? null,
+                        'emoji' => $data['emoji'] ?? null,
+                        'populasi' => $data['populasi'] ?? null,
+                        'tanggal_tanam' => $data['tanggal_tanam'] ?? now()->toDateString(),
+                        'catatan' => $data['catatan'] ?? null,
+                        'tipe' => $tipe,
+                        'status' => $tipe === 'hss' ? 'Sedang Disemai' : 'Sedang Ditanam',
+                    ]);
+                    if ($localId) {
+                        $cropIdMappings[$localId] = $crop->id;
+                        $idMappings[$localId] = $crop->id;
+                    }
+                    $processedCount++;
+                } elseif ($action === 'update_crop') {
+                    $targetCropId = $data['id'] ?? $cropId;
+                    if ($targetCropId && isset($cropIdMappings[$targetCropId])) {
+                        $targetCropId = $cropIdMappings[$targetCropId];
+                    }
+                    $crop = $targetCropId ? Crop::find($targetCropId) : null;
+                    if ($crop) {
+                        $crop->update(array_filter([
+                            'nama_tanaman' => $data['nama_tanaman'] ?? null,
+                            'varietas' => $data['varietas'] ?? null,
+                            'emoji' => $data['emoji'] ?? null,
+                            'populasi' => $data['populasi'] ?? null,
+                            'tanggal_tanam' => $data['tanggal_tanam'] ?? null,
+                            'catatan' => $data['catatan'] ?? null,
+                        ], fn ($v) => $v !== null));
+                        $processedCount++;
+                    }
+                } elseif ($action === 'end_crop') {
+                    $targetCropId = $data['id'] ?? $cropId;
+                    if ($targetCropId && isset($cropIdMappings[$targetCropId])) {
+                        $targetCropId = $cropIdMappings[$targetCropId];
+                    }
+                    $crop = $targetCropId ? Crop::find($targetCropId) : null;
+                    if ($crop && ! empty($data['tanggal_akhir'])) {
+                        $plantDate = Carbon::parse($crop->tanggal_tanam)->startOfDay();
+                        $endDate = Carbon::parse($data['tanggal_akhir'])->startOfDay();
+                        $totalHst = max(0, (int) $plantDate->diffInDays($endDate));
+                        $endNotes = array_filter([
+                            ! empty($data['alasan']) ? 'Alasan: '.$data['alasan'] : null,
+                            $data['catatan'] ?? null,
+                        ]);
+                        $endCatatanStr = ! empty($endNotes) ? implode(' • ', $endNotes) : 'Diakhiri';
+                        $newCatatan = $crop->catatan ? ($crop->catatan."\n[Diakhiri]: ".$endCatatanStr) : '[Diakhiri]: '.$endCatatanStr;
+                        $finalStatus = $crop->harvests()->count() > 0 ? 'Sudah Dipanen' : 'Diakhiri';
+                        $crop->update([
+                            'status' => $finalStatus,
+                            'tanggal_panen' => $data['tanggal_akhir'],
+                            'total_hst_panen' => $totalHst,
+                            'catatan' => $newCatatan,
+                        ]);
+                        $processedCount++;
+                    }
+                } elseif ($action === 'pindah_tanam') {
+                    $targetCropId = $data['id'] ?? $cropId;
+                    if ($targetCropId && isset($cropIdMappings[$targetCropId])) {
+                        $targetCropId = $cropIdMappings[$targetCropId];
+                    }
+                    $crop = $targetCropId ? Crop::find($targetCropId) : null;
+                    if ($crop && ! empty($data['tanggal_tanam'])) {
+                        $plantDate = Carbon::parse($crop->tanggal_tanam)->startOfDay();
+                        $tanamDate = Carbon::parse($data['tanggal_tanam'])->startOfDay();
+                        $totalHss = max(0, (int) $plantDate->diffInDays($tanamDate));
+                        $crop->update([
+                            'status' => 'Sudah Pindah Tanam',
+                            'tanggal_panen' => $data['tanggal_tanam'],
+                            'total_hst_panen' => $totalHss,
+                            'catatan' => trim(($crop->catatan ? $crop->catatan."\n" : '')."[Mulai Tanam ke Lahan HST]: Tanggal {$data['tanggal_tanam']} (HSS {$totalHss}). ".($data['catatan'] ?? '')),
+                        ]);
+                        $newCrop = Crop::create([
+                            'nama_tanaman' => $crop->nama_tanaman,
+                            'varietas' => $crop->varietas,
+                            'emoji' => $crop->attributes['emoji'] ?? null,
+                            'populasi' => ! empty($data['populasi']) ? $data['populasi'] : $crop->populasi,
+                            'tanggal_tanam' => $data['tanggal_tanam'],
+                            'status' => 'Sedang Ditanam',
+                            'tipe' => 'hst',
+                            'catatan' => "Berasal dari bibit semai {$crop->nama_tanaman} (Selesai pada HSS {$totalHss}). ".($data['catatan'] ?? ''),
+                        ]);
+                        if ($localId) {
+                            $cropIdMappings[$localId] = $newCrop->id;
+                            $idMappings[$localId] = $newCrop->id;
+                        }
+                        $processedCount++;
+                    }
+                } elseif ($action === 'delete_crop') {
+                    $targetCropId = $data['id'] ?? $cropId;
+                    if ($targetCropId && isset($cropIdMappings[$targetCropId])) {
+                        $targetCropId = $cropIdMappings[$targetCropId];
+                    }
+                    $crop = $targetCropId ? Crop::find($targetCropId) : null;
+                    if ($crop) {
+                        foreach ($crop->activities as $act) {
+                            foreach ($act->foto_urls as $url) {
+                                $this->cloudinaryService->deleteImage($url);
+                            }
+                        }
+                        $crop->delete();
+                        $processedCount++;
+                    }
+                } elseif ($action === 'create' || $action === 'create_activity') {
                     $crop = Crop::find($cropId);
                     if (! $crop) {
                         continue;
@@ -67,9 +177,20 @@ class KalenderHstSyncController extends Controller
                         $targetHst = max(0, (int) $plantDate->diffInDays($actDate, false));
                     }
 
+                    $metodeSync = $data['metode_aplikasi'] ?? 'Semprot';
+                    $wadahKocorSync = $metodeSync === 'Kocor' && ! empty($data['wadah_kocor']) && in_array((int) $data['wadah_kocor'], [15, 60, 150], true)
+                        ? (int) $data['wadah_kocor']
+                        : null;
+                    $allowedTabur = ['1_sdm_rata', '1_sdm_munjung', '1_sdt_rata', '1_sdt_munjung'];
+                    $takaranTaburSync = $metodeSync === 'Tabur' && ! empty($data['takaran_tabur']) && in_array($data['takaran_tabur'], $allowedTabur, true)
+                        ? $data['takaran_tabur']
+                        : null;
+
                     $activity = $crop->activities()->create([
                         'nama_kegiatan' => $data['nama_kegiatan'] ?? 'Kegiatan Offline',
-                        'metode_aplikasi' => $data['metode_aplikasi'] ?? 'Semprot',
+                        'metode_aplikasi' => $metodeSync,
+                        'wadah_kocor' => $wadahKocorSync,
+                        'takaran_tabur' => $takaranTaburSync,
                         'populasi_target' => isset($data['populasi_target']) ? (float) $data['populasi_target'] : ($crop->numeric_populasi ?: null),
                         'dosis_per_tanaman' => isset($data['dosis_per_tanaman']) ? (float) $data['dosis_per_tanaman'] : null,
                         'aplikasi_obat' => $data['aplikasi_obat'] ?? null,
@@ -77,7 +198,7 @@ class KalenderHstSyncController extends Controller
                         'total_biaya_obat' => isset($data['total_biaya_obat']) ? (float) $data['total_biaya_obat'] : null,
                         'sasaran' => $data['sasaran'] ?? null,
                         'target_hst' => $targetHst,
-                        'status' => 'Belum',
+                        'status' => in_array($data['status'] ?? null, ['Belum', 'Selesai'], true) ? $data['status'] : 'Belum',
                         'keterangan' => $keterangan,
                         'catatan' => $keterangan,
                         'foto_kegiatan' => ! empty($uploadedPhotos) ? $uploadedPhotos : null,
@@ -87,8 +208,26 @@ class KalenderHstSyncController extends Controller
                         $idMappings[$localId] = $activity->id;
                     }
                     $processedCount++;
+                } elseif ($action === 'toggle_status') {
+                    $id = $data['id'] ?? null;
+                    if ($id && isset($idMappings[$id])) {
+                        $id = $idMappings[$id];
+                    }
+                    if ($id) {
+                        $activity = CropActivity::find($id);
+                        if ($activity) {
+                            $newStatus = in_array($data['status'] ?? null, ['Belum', 'Selesai'], true)
+                                ? $data['status']
+                                : ($activity->status === 'Selesai' ? 'Belum' : 'Selesai');
+                            $activity->update(['status' => $newStatus]);
+                            $processedCount++;
+                        }
+                    }
                 } elseif ($action === 'update' || $action === 'update_activity') {
                     $id = $data['id'] ?? null;
+                    if ($id && isset($idMappings[$id])) {
+                        $id = $idMappings[$id];
+                    }
                     if ($id) {
                         $activity = CropActivity::find($id);
                         if ($activity) {
@@ -101,6 +240,21 @@ class KalenderHstSyncController extends Controller
                             }
                             if (isset($data['metode_aplikasi'])) {
                                 $updateData['metode_aplikasi'] = $data['metode_aplikasi'];
+                                if ($data['metode_aplikasi'] !== 'Kocor') {
+                                    $updateData['wadah_kocor'] = null;
+                                }
+                                if ($data['metode_aplikasi'] !== 'Tabur') {
+                                    $updateData['takaran_tabur'] = null;
+                                }
+                            }
+                            if (array_key_exists('wadah_kocor', $data)) {
+                                $valWadah = $data['wadah_kocor'];
+                                $updateData['wadah_kocor'] = (! empty($valWadah) && in_array((int) $valWadah, [15, 60, 150], true)) ? (int) $valWadah : null;
+                            }
+                            if (array_key_exists('takaran_tabur', $data)) {
+                                $valTabur = $data['takaran_tabur'];
+                                $allowedTabur = ['1_sdm_rata', '1_sdm_munjung', '1_sdt_rata', '1_sdt_munjung'];
+                                $updateData['takaran_tabur'] = (! empty($valTabur) && in_array($valTabur, $allowedTabur, true)) ? $valTabur : null;
                             }
                             if (isset($data['populasi_target'])) {
                                 $updateData['populasi_target'] = (float) $data['populasi_target'];
@@ -201,16 +355,32 @@ class KalenderHstSyncController extends Controller
                 } elseif ($action === 'record_harvest') {
                     $crop = Crop::find($cropId);
                     if ($crop && ! empty($data['tanggal_panen'])) {
+                        $plantDate = Carbon::parse($crop->tanggal_tanam)->startOfDay();
+                        $harvestDate = Carbon::parse($data['tanggal_panen'])->startOfDay();
+                        $hstSaatPanen = max(0, (int) $plantDate->diffInDays($harvestDate));
+                        $panenKe = $crop->harvests()->count() + 1;
+                        $totalHargaKotor = $data['total_harga_kotor'] ?? $data['total_harga'] ?? null;
+
                         $crop->harvests()->create([
-                            'panen_ke' => $crop->next_harvest_number,
+                            'panen_ke' => $panenKe,
                             'tanggal_panen' => $data['tanggal_panen'],
+                            'hst_saat_panen' => $hstSaatPanen,
                             'total_panen' => $data['total_panen'] ?? null,
                             'harga_panen' => $data['harga_panen'] ?? null,
-                            'total_harga_kotor' => $data['total_harga_kotor'] ?? $data['total_harga'] ?? null,
+                            'total_harga_kotor' => $totalHargaKotor,
                             'ongkos_panen' => $data['ongkos_panen'] ?? null,
                             'modal_benih' => $data['modal_benih'] ?? null,
                             'biaya_obat' => $data['biaya_obat'] ?? null,
                             'catatan' => $data['catatan'] ?? null,
+                        ]);
+
+                        $crop->update([
+                            'total_panen' => $data['total_panen'] ?? $crop->total_panen,
+                            'harga_panen' => $data['harga_panen'] ?? $crop->harga_panen,
+                            'total_harga_kotor' => $totalHargaKotor ?? $crop->total_harga_kotor,
+                            'ongkos_panen' => $data['ongkos_panen'] ?? $crop->ongkos_panen,
+                            'modal_benih' => $data['modal_benih'] ?? $crop->modal_benih,
+                            'biaya_obat' => $data['biaya_obat'] ?? $crop->biaya_obat,
                         ]);
                         $processedCount++;
                     }

@@ -374,6 +374,7 @@ window.AgriFormHelper = AgriFormHelper;
  */
 export const AgriSyncManager = {
     db: agriDb,
+    isSyncing: false,
 
     /**
      * Save an entity offline-first into Dexie.js
@@ -383,33 +384,54 @@ export const AgriSyncManager = {
         const action = options.action || (data.uuid || data.id ? 'update' : 'create');
         const uuid = data.uuid || (action === 'create' ? AgriFormHelper.generateUUID() : null) || AgriFormHelper.generateUUID();
         const now = new Date().toISOString();
+        const syncStatus = options.sync_status || 'pending';
 
         const entity = {
             ...data,
             uuid,
-            sync_status: options.sync_status || 'pending',
+            sync_status: syncStatus,
             updated_at: now,
             created_at: data.created_at || now
         };
 
         if (data.id && !entity.server_id) {
-            entity.server_id = parseInt(data.id, 10);
+            const parsedId = parseInt(data.id, 10);
+            if (!Number.isNaN(parsedId)) {
+                entity.server_id = parsedId;
+            }
         }
 
         try {
             await this.db[table].put(entity);
 
-            // Add to background sync queue
-            await this.db.sync_queue.add({
-                uuid,
-                table,
-                action,
-                payload: entity,
-                sync_status: 'pending',
-                created_at: now
-            });
+            if (syncStatus !== 'synced') {
+                // If an unsynced create already exists in queue for this uuid, merge into it instead of duplicating
+                const existingQueue = await this.db.sync_queue
+                    .where('uuid').equals(uuid)
+                    .and((q) => q.sync_status === 'pending' && q.table === table)
+                    .first();
 
-            this.notifySyncStatus();
+                if (existingQueue && existingQueue.action === 'create' && action === 'update') {
+                    await this.db.sync_queue.update(existingQueue.id, {
+                        payload: { ...existingQueue.payload, ...entity },
+                    });
+                } else if (existingQueue && existingQueue.action === action) {
+                    await this.db.sync_queue.update(existingQueue.id, {
+                        payload: { ...existingQueue.payload, ...entity },
+                    });
+                } else {
+                    await this.db.sync_queue.add({
+                        uuid,
+                        table,
+                        action,
+                        payload: entity,
+                        sync_status: 'pending',
+                        created_at: now
+                    });
+                }
+            }
+
+            await this.notifySyncStatus();
         } catch (e) {
             console.error(`Error saving ${table} to Dexie:`, e);
         }
@@ -424,20 +446,155 @@ export const AgriSyncManager = {
         const now = new Date().toISOString();
 
         try {
-            await this.db[table].delete(uuid);
+            if (uuid) {
+                await this.db[table].delete(uuid);
+            }
 
-            await this.db.sync_queue.add({
-                uuid,
-                server_id: serverId,
-                table,
-                action: 'delete',
-                sync_status: 'pending',
-                created_at: now
-            });
+            const pendingForUuid = uuid
+                ? await this.db.sync_queue.where('uuid').equals(uuid).and((q) => q.table === table && q.sync_status === 'pending').toArray()
+                : [];
+            const hadLocalCreate = pendingForUuid.some((q) => q.action === 'create' || q.action === 'create_crop' || q.action === 'create_step' || q.action === 'create_note');
 
-            this.notifySyncStatus();
+            if (pendingForUuid.length > 0) {
+                await this.db.sync_queue.bulkDelete(pendingForUuid.map((q) => q.id));
+            }
+
+            if (serverId || (!hadLocalCreate && uuid && !String(uuid).startsWith('local_') && !String(uuid).startsWith('uuid_'))) {
+                await this.db.sync_queue.add({
+                    uuid,
+                    server_id: serverId || (Number.isFinite(Number(uuid)) ? Number(uuid) : null),
+                    table,
+                    action: 'delete',
+                    sync_status: 'pending',
+                    created_at: now
+                });
+            }
+
+            await this.notifySyncStatus();
         } catch (e) {
             console.error(`Error deleting ${table} from Dexie:`, e);
+        }
+    },
+
+    /**
+     * Synchronize pending items in Dexie sync_queue to Laravel endpoints
+     */
+    async syncPending() {
+        if (!navigator.onLine || this.isSyncing) {
+            return { synced: false, count: 0 };
+        }
+
+        this.isSyncing = true;
+        let processedCount = 0;
+
+        try {
+            const pendingItems = await this.db.sync_queue.where('sync_status').equals('pending').toArray();
+            if (pendingItems.length === 0) {
+                this.isSyncing = false;
+                return { synced: true, count: 0 };
+            }
+
+            const endpoints = {
+                crops: {
+                    url: '/api/kalender-hst/sync',
+                    mapItem: (q) => {
+                        let action = q.action;
+                        if (action === 'create') action = 'create_crop';
+                        else if (action === 'update') action = 'update_crop';
+                        else if (action === 'delete') action = 'delete_crop';
+                        const payload = q.payload || {};
+                        return {
+                            action,
+                            local_id: q.uuid,
+                            crop_id: q.server_id || payload.server_id || payload.id || null,
+                            data: { ...payload, id: q.server_id || payload.server_id || payload.id || null }
+                        };
+                    }
+                },
+                medicine_purchases: {
+                    url: '/api/medicines/sync',
+                    mapItem: (q) => ({
+                        action: q.action === 'delete' ? 'delete' : 'create_purchase',
+                        local_id: q.uuid,
+                        data: q.payload || { id: q.server_id }
+                    })
+                },
+                plant_catalogs: {
+                    url: '/api/plant-catalogs/sync',
+                    mapItem: (q) => ({
+                        action: q.action || 'create',
+                        local_id: q.uuid,
+                        data: q.payload || { id: q.server_id }
+                    })
+                },
+                fertilizer_fermentation_steps: {
+                    url: '/api/steps/fermentasi-pupuk/sync',
+                    mapItem: (q) => ({
+                        action: q.action || 'create',
+                        local_id: q.uuid,
+                        data: { ...(q.payload || {}), id: q.server_id || q.payload?.server_id || q.payload?.id || null }
+                    })
+                },
+                step_notes: {
+                    url: '/api/steps/catatan/sync',
+                    mapItem: (q) => ({
+                        action: q.action || 'create',
+                        local_id: q.uuid,
+                        data: { ...(q.payload || {}), id: q.server_id || q.payload?.server_id || q.payload?.id || null }
+                    })
+                }
+            };
+
+            const byTable = {};
+            for (const item of pendingItems) {
+                if (!byTable[item.table]) byTable[item.table] = [];
+                byTable[item.table].push(item);
+            }
+
+            for (const [table, items] of Object.entries(byTable)) {
+                const cfg = endpoints[table];
+                if (!cfg) continue;
+
+                const mutations = items.map(cfg.mapItem);
+                try {
+                    const res = await fetch(cfg.url, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({ mutations })
+                    });
+
+                    if (res.ok) {
+                        const json = await res.json();
+                        if (json.success) {
+                            processedCount += (json.processed_count || items.length);
+                            const mappings = json.id_mappings || {};
+                            for (const item of items) {
+                                if (item.action !== 'delete' && item.uuid) {
+                                    const serverId = mappings[item.uuid] || item.server_id || item.payload?.server_id || null;
+                                    await this.db[table].update(item.uuid, {
+                                        sync_status: 'synced',
+                                        ...(serverId ? { server_id: serverId, id: serverId } : {})
+                                    }).catch(() => {});
+                                }
+                            }
+                            await this.db.sync_queue.bulkDelete(items.map((i) => i.id));
+                        }
+                    }
+                } catch (err) {
+                    console.warn(`Dexie sync failed for ${table}:`, err);
+                }
+            }
+
+            this.isSyncing = false;
+            await this.notifySyncStatus();
+            return { synced: true, count: processedCount };
+        } catch (err) {
+            console.warn('AgriSyncManager.syncPending error:', err);
+            this.isSyncing = false;
+            return { synced: false, count: processedCount, error: err.message };
         }
     },
 
@@ -456,7 +613,12 @@ export const AgriSyncManager = {
      * Broadcast sync status to UI badges
      */
     async notifySyncStatus() {
-        const pendingCount = await this.getPendingCount();
+        const dexiePending = await this.getPendingCount();
+        let storePending = 0;
+        if (window.AgriOfflineStore && typeof window.AgriOfflineStore.getPendingCount === 'function') {
+            storePending = await window.AgriOfflineStore.getPendingCount().catch(() => 0);
+        }
+        const pendingCount = dexiePending + storePending;
         const status = navigator.onLine ? (pendingCount > 0 ? 'syncing' : 'online') : 'offline';
 
         if (typeof window.updateConnectionBadges === 'function') {

@@ -534,6 +534,37 @@
 
 @push('scripts')
 <script>
+    window._fermStepsMap = {};
+    @foreach($steps as $s)
+        window._fermStepsMap[String({{ $s->id }})] = @json($s);
+    @endforeach
+    window._currentEditFermStep = null;
+    window._quickPhotoStepId = null;
+
+    function isLocalDraftFermId(id) {
+        return id !== null && id !== undefined && !/^\d+$/.test(String(id));
+    }
+
+    function readStepFileInputsToBase64(form) {
+        const inputs = form.querySelectorAll('input[type="file"]');
+        const files = [];
+        inputs.forEach((inp) => {
+            if (inp.files && inp.files.length > 0) {
+                Array.from(inp.files).forEach((f) => {
+                    if (f && f.size > 0 && f.type.startsWith('image/')) {
+                        files.push(f);
+                    }
+                });
+            }
+        });
+        return Promise.all(files.map((file) => new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = (e) => resolve(e.target.result);
+            reader.onerror = () => resolve(null);
+            reader.readAsDataURL(file);
+        }))).then((arr) => arr.filter(Boolean));
+    }
+
     function openModal(id) {
         const m = document.getElementById(id);
         if (m) {
@@ -565,11 +596,12 @@
 
     function getStepPhotos(step) {
         if (!step) return [];
+        const deleted = Array.isArray(step.deleted_photos) ? step.deleted_photos : [];
+        let urls = [];
         if (step.foto_urls && Array.isArray(step.foto_urls) && step.foto_urls.length > 0) {
-            return step.foto_urls;
-        }
-        if (step.foto && Array.isArray(step.foto)) {
-            return step.foto.map(item => {
+            urls = [...step.foto_urls];
+        } else if (step.foto && Array.isArray(step.foto)) {
+            urls = step.foto.map(item => {
                 if (typeof item === 'string') {
                     let u = item.trim();
                     if (!u.startsWith('http://') && !u.startsWith('https://') && !u.startsWith('/') && !u.startsWith('data:')) {
@@ -580,12 +612,21 @@
                 return item.url || item.secure_url || item.path || '';
             }).filter(Boolean);
         }
-        return [];
+        if (Array.isArray(step.photos_base64) && step.photos_base64.length > 0) {
+            step.photos_base64.forEach((b64) => {
+                if (b64 && !urls.includes(b64)) urls.push(b64);
+            });
+        }
+        if (deleted.length > 0) {
+            urls = urls.filter((u) => !deleted.includes(u));
+        }
+        return urls;
     }
 
     function openEditStepModal(step) {
+        window._currentEditFermStep = step;
         const form = document.getElementById('form-edit-step');
-        form.action = '/steps/fermentasi-pupuk/' + step.id;
+        form.action = '/steps/fermentasi-pupuk/' + (step.server_id || step.id);
 
         document.getElementById('edit-nomor').value = step.nomor || '';
         document.getElementById('edit-waktu').value = step.waktu || '';
@@ -722,6 +763,7 @@
     }
 
     function openQuickPhotoModal(stepId, nomor, judul) {
+        window._quickPhotoStepId = String(stepId);
         const form = document.getElementById('form-quick-photo');
         if (form) form.reset();
         form.action = '/steps/fermentasi-pupuk/' + stepId + '/foto';
@@ -730,10 +772,115 @@
         openModal('modal-quick-photo');
     }
 
-    function executeDeleteStepPhoto(form, btn) {
+    async function deleteStepPhotoOffline(stepId, photoUrl) {
+        const sidStr = String(stepId);
+        const isLocal = isLocalDraftFermId(sidStr);
+
+        if (isLocal && window.agriDb && window.AgriSyncManager) {
+            const existing = await window.agriDb.fertilizer_fermentation_steps.get(sidStr);
+            if (existing) {
+                const nextPhotos = (existing.photos_base64 || []).filter((p) => p !== photoUrl);
+                const updated = { ...existing, photos_base64: nextPhotos };
+                await window.AgriSyncManager.save('fertilizer_fermentation_steps', updated, { action: 'update', sync_status: 'pending' });
+                const cardStep = { ...updated, id: updated.uuid, _is_local_draft: true };
+                window._fermStepsMap[sidStr] = cardStep;
+                updateOrInsertStepCard(cardStep);
+            }
+            return;
+        }
+
+        const serverId = Number(sidStr);
+        if (window.agriDb) {
+            if (photoUrl.startsWith('data:')) {
+                const pendingUploads = await window.agriDb.sync_queue
+                    .where('table').equals('fertilizer_fermentation_steps')
+                    .and((q) => q.sync_status === 'pending' && q.action === 'upload_photos' && Number(q.server_id) === serverId)
+                    .toArray();
+                for (const qItem of pendingUploads) {
+                    const remaining = (qItem.payload?.photos_base64 || []).filter((p) => p !== photoUrl);
+                    if (remaining.length === 0) {
+                        await window.agriDb.sync_queue.delete(qItem.id);
+                    } else {
+                        await window.agriDb.sync_queue.update(qItem.id, {
+                            payload: { ...qItem.payload, photos_base64: remaining }
+                        });
+                    }
+                }
+            } else {
+                await window.agriDb.sync_queue.add({
+                    uuid: 'photo_del_' + window.AgriFormHelper.generateUUID(),
+                    server_id: serverId,
+                    table: 'fertilizer_fermentation_steps',
+                    action: 'delete_photo',
+                    payload: { id: serverId, step_id: serverId, target: photoUrl },
+                    sync_status: 'pending',
+                    created_at: new Date().toISOString()
+                });
+            }
+        }
+
+        const stepObj = window._fermStepsMap[sidStr];
+        if (stepObj) {
+            if (photoUrl.startsWith('data:')) {
+                stepObj.photos_base64 = (stepObj.photos_base64 || []).filter((p) => p !== photoUrl);
+            } else {
+                stepObj.deleted_photos = Array.from(new Set([...(stepObj.deleted_photos || []), photoUrl]));
+            }
+            stepObj._has_pending_photos = true;
+            updateOrInsertStepCard(stepObj);
+        }
+        if (window.AgriSyncManager) {
+            await window.AgriSyncManager.notifySyncStatus();
+        }
+    }
+
+    function removePhotoItemFromViewModal(itemEl) {
+        if (!itemEl) return;
+        itemEl.style.transition = 'all 0.25s ease';
+        itemEl.style.opacity = '0';
+        itemEl.style.transform = 'scale(0.85)';
+        setTimeout(() => {
+            itemEl.remove();
+            const grid = document.getElementById('view-photos-grid');
+            const remaining = grid ? grid.querySelectorAll('img').length : 0;
+            const subtitle = document.getElementById('view-photos-subtitle');
+            if (subtitle) {
+                subtitle.textContent = remaining + ' foto dokumentasi tersimpan';
+            }
+            if (remaining === 0 && grid) {
+                grid.innerHTML = `
+                    <div class="col-span-full py-10 text-center text-gray-400">
+                        <svg class="w-12 h-12 mx-auto mb-2 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/>
+                        </svg>
+                        <p class="text-xs font-semibold text-gray-600">Belum ada foto dokumentasi untuk tahapan ini</p>
+                    </div>
+                `;
+            }
+        }, 250);
+    }
+
+    async function executeDeleteStepPhoto(form, btn) {
         const itemEl = btn.closest('.group\\/photo') || btn.closest('.relative');
         btn.disabled = true;
         btn.innerHTML = `<svg class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>`;
+
+        const match = (form.action || '').match(/\/steps\/fermentasi-pupuk\/([^/]+)\/foto/);
+        const stepId = match ? match[1] : '';
+        const photoUrl = form.querySelector('input[name="photo_url"]')?.value || '';
+
+        if (!navigator.onLine || isLocalDraftFermId(stepId) || photoUrl.startsWith('data:')) {
+            try {
+                await deleteStepPhotoOffline(stepId, photoUrl);
+                removePhotoItemFromViewModal(itemEl);
+                if (window.AgriSwal) AgriSwal.toastInfo('Foto dihapus di perangkat (Mode Offline).');
+            } catch (e) {
+                console.error(e);
+                if (window.AgriSwal) AgriSwal.toastError('Gagal menghapus foto offline.');
+                btn.disabled = false;
+            }
+            return;
+        }
 
         const formData = new FormData(form);
         fetch(form.action, {
@@ -757,32 +904,10 @@
         })
         .then((data) => {
             if (data && data.step) {
+                window._fermStepsMap[String(data.step.id)] = data.step;
                 updateOrInsertStepCard(data.step);
             }
-            if (itemEl) {
-                itemEl.style.transition = 'all 0.25s ease';
-                itemEl.style.opacity = '0';
-                itemEl.style.transform = 'scale(0.85)';
-                setTimeout(() => {
-                    itemEl.remove();
-                    const grid = document.getElementById('view-photos-grid');
-                    const remaining = grid ? grid.querySelectorAll('img').length : 0;
-                    const subtitle = document.getElementById('view-photos-subtitle');
-                    if (subtitle) {
-                        subtitle.textContent = remaining + ' foto dokumentasi tersimpan';
-                    }
-                    if (remaining === 0 && grid) {
-                        grid.innerHTML = `
-                            <div class="col-span-full py-10 text-center text-gray-400">
-                                <svg class="w-12 h-12 mx-auto mb-2 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/>
-                                </svg>
-                                <p class="text-xs font-semibold text-gray-600">Belum ada foto dokumentasi untuk tahapan ini</p>
-                            </div>
-                        `;
-                    }
-                }, 250);
-            }
+            removePhotoItemFromViewModal(itemEl);
             if (window.AgriSwal) {
                 AgriSwal.toastSuccess('Foto berhasil dihapus');
             } else if (window.Swal) {
@@ -796,9 +921,11 @@
                 });
             }
         })
-        .catch((err) => {
-            console.error('AJAX delete failed, fallback to form.submit():', err);
-            form.submit();
+        .catch(async (err) => {
+            console.warn('AJAX delete photo failed, fallback to offline:', err);
+            await deleteStepPhotoOffline(stepId, photoUrl);
+            removePhotoItemFromViewModal(itemEl);
+            if (window.AgriSwal) AgriSwal.toastInfo('Koneksi terputus. Foto dihapus offline.');
         });
     }
 
@@ -829,6 +956,53 @@
         executeDeleteStepPhoto(form, btn);
     }
 
+    async function deleteStepOffline(stepId) {
+        const sidStr = String(stepId);
+        const isLocal = isLocalDraftFermId(sidStr);
+
+        if (window.AgriSyncManager) {
+            if (isLocal) {
+                await window.AgriSyncManager.remove('fertilizer_fermentation_steps', sidStr, null);
+            } else {
+                const serverId = Number(sidStr);
+                await window.AgriSyncManager.remove('fertilizer_fermentation_steps', 'srv_ferm_' + serverId, serverId);
+                if (window.agriDb) {
+                    const extraPhotoQ = await window.agriDb.sync_queue
+                        .where('table').equals('fertilizer_fermentation_steps')
+                        .and((q) => q.sync_status === 'pending' && Number(q.server_id) === serverId && (q.action === 'upload_photos' || q.action === 'delete_photo'))
+                        .toArray();
+                    if (extraPhotoQ.length > 0) {
+                        await window.agriDb.sync_queue.bulkDelete(extraPhotoQ.map((q) => q.id));
+                        await window.AgriSyncManager.notifySyncStatus();
+                    }
+                }
+            }
+        }
+        delete window._fermStepsMap[sidStr];
+
+        const card = document.getElementById('step-card-' + sidStr);
+        if (card) {
+            card.style.transform = 'scale(0.95)';
+            card.style.opacity = '0';
+            setTimeout(() => {
+                card.remove();
+                updateStepsCounter();
+                const list = document.getElementById('fermentasi-steps-list');
+                if (list && list.querySelectorAll('[id^="step-card-"]').length === 0) {
+                    list.innerHTML = `
+                        <div class="bg-surface rounded-2xl border border-gray-200 p-12 text-center text-gray-500 shadow-xs">
+                            <svg class="w-12 h-12 mx-auto text-gray-400 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/>
+                            </svg>
+                            <h3 class="text-base font-bold text-gray-800">Belum Ada Tahapan Fermentasi Pupuk</h3>
+                            <p class="text-xs text-gray-500 mt-1 max-w-md mx-auto">Klik tombol "+ Tambah Langkah Baru" di atas untuk menambahkan panduan SOP fermentasi kompos atau kohe Anda.</p>
+                        </div>
+                    `;
+                }
+            }, 300);
+        }
+    }
+
     function confirmDeleteStep(stepId, nomor, judul) {
         const form = document.getElementById('form-delete-step');
         form.action = '/steps/fermentasi-pupuk/' + stepId;
@@ -839,6 +1013,21 @@
                 card.style.transition = 'all 0.3s ease';
                 card.style.opacity = '0.4';
                 card.style.pointerEvents = 'none';
+            }
+
+            if (!navigator.onLine || isLocalDraftFermId(stepId)) {
+                try {
+                    await deleteStepOffline(stepId);
+                    if (window.AgriSwal) AgriSwal.toastInfo('Langkah dihapus di perangkat (Mode Offline).');
+                } catch (e) {
+                    console.error(e);
+                    if (card) {
+                        card.style.opacity = '1';
+                        card.style.pointerEvents = 'auto';
+                    }
+                    if (window.AgriSwal) AgriSwal.toastError('Gagal menghapus langkah offline.');
+                }
+                return;
             }
 
             const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
@@ -861,6 +1050,7 @@
                 const result = await response.json().catch(() => null);
 
                 if (response.ok && result && result.success !== false) {
+                    delete window._fermStepsMap[String(stepId)];
                     if (card) {
                         card.style.transform = 'scale(0.95)';
                         card.style.opacity = '0';
@@ -894,12 +1084,11 @@
                     }
                 }
             } catch (err) {
-                console.warn('Network error during delete step:', err);
-                if (card) {
-                    card.style.opacity = '1';
-                    card.style.pointerEvents = 'auto';
+                console.warn('Network error during delete step, fallback to offline:', err);
+                await deleteStepOffline(stepId);
+                if (window.AgriSwal) {
+                    AgriSwal.toastInfo('Koneksi terputus. Langkah dihapus offline.');
                 }
-                form.submit();
             }
         };
 
@@ -1000,6 +1189,11 @@
             `;
         }
 
+        const safeStepIdAttr = escapeHtml(String(step.id)).replace(/'/g, "\\'");
+        const pendingBadge = (step.sync_status === 'pending' || step._has_pending_photos)
+            ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200 ml-1.5">Offline (Belum Sinkron)</span>`
+            : '';
+
         let photoSection = '';
         if (photoCount > 0) {
             photoSection = `
@@ -1012,7 +1206,7 @@
                     <span>Lihat Foto (${photoCount})</span>
                 </button>
                 <button type="button"
-                        onclick="openQuickPhotoModal(${step.id}, '${escapedNomor.replace(/'/g, "\\'")}', '${escapedJudul.replace(/'/g, "\\'")}')"
+                        onclick="openQuickPhotoModal('${safeStepIdAttr}', '${escapedNomor.replace(/'/g, "\\'")}', '${escapedJudul.replace(/'/g, "\\'")}')"
                         class="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-teal-700 font-medium transition-colors">
                     <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
                     <span>Tambah / Jepret Foto</span>
@@ -1022,7 +1216,7 @@
             photoSection = `
                 <span class="text-[11px] text-gray-400 italic">Belum ada foto dokumentasi</span>
                 <button type="button"
-                        onclick="openQuickPhotoModal(${step.id}, '${escapedNomor.replace(/'/g, "\\'")}', '${escapedJudul.replace(/'/g, "\\'")}')"
+                        onclick="openQuickPhotoModal('${safeStepIdAttr}', '${escapedNomor.replace(/'/g, "\\'")}', '${escapedJudul.replace(/'/g, "\\'")}')"
                         class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-dashed border-teal-300 text-teal-800 hover:bg-teal-50 text-xs font-semibold transition-all">
                     <svg class="w-4 h-4 text-teal-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/>
@@ -1042,7 +1236,7 @@
                     <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                         <div>
                             <h2 class="text-base sm:text-lg font-bold text-gray-900 group-hover:text-teal-900 transition-colors">
-                                ${escapedJudul}
+                                ${escapedJudul}${pendingBadge}
                             </h2>
                             ${waktuBadge}
                         </div>
@@ -1057,7 +1251,7 @@
                                 <span>Edit</span>
                             </button>
                             <button type="button"
-                                    onclick="confirmDeleteStep(${step.id}, '${escapedNomor.replace(/'/g, "\\'")}', '${escapedJudul.replace(/'/g, "\\'")}')"
+                                    onclick="confirmDeleteStep('${safeStepIdAttr}', '${escapedNomor.replace(/'/g, "\\'")}', '${escapedJudul.replace(/'/g, "\\'")}')"
                                     title="Hapus tahapan ini"
                                     class="inline-flex items-center justify-center p-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold transition-all">
                                 <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -1082,6 +1276,8 @@
         const list = document.getElementById('fermentasi-steps-list');
         if (!list) return;
 
+        window._fermStepsMap[String(step.id)] = step;
+
         const emptyPlaceholder = list.querySelector('.p-12.text-center');
         if (emptyPlaceholder) {
             emptyPlaceholder.remove();
@@ -1100,9 +1296,179 @@
         updateStepsCounter();
     }
 
+    async function saveAddStepOffline(formAddStep) {
+        const fd = new FormData(formAddStep);
+        const photosBase64 = await readStepFileInputsToBase64(formAddStep);
+        const payload = {
+            nomor: String(fd.get('nomor') || '').trim(),
+            waktu: String(fd.get('waktu') || '').trim() || null,
+            judul: String(fd.get('judul') || '').trim(),
+            deskripsi: String(fd.get('deskripsi') || '').trim(),
+            tips: String(fd.get('tips') || '').trim() || null,
+            photos_base64: photosBase64
+        };
+        const saved = await window.AgriSyncManager.save('fertilizer_fermentation_steps', payload, {
+            action: 'create',
+            sync_status: 'pending'
+        });
+        const cardStep = { ...saved, id: saved.uuid, _is_local_draft: true };
+        updateOrInsertStepCard(cardStep);
+        closeModal('modal-add-step');
+        formAddStep.reset();
+        clearAllPreviewFiles('add-photo-preview');
+    }
+
+    async function saveEditStepOffline(formEditStep) {
+        const target = window._currentEditFermStep || {};
+        const sidStr = String(target.id || '');
+        const isLocal = isLocalDraftFermId(sidStr);
+        const fd = new FormData(formEditStep);
+        const newPhotos = await readStepFileInputsToBase64(formEditStep);
+        const deletedPhotos = Array.from(formEditStep.querySelectorAll('#edit-deleted-photos-container input[name="deleted_photos[]"]')).map((el) => el.value);
+
+        const nomor = String(fd.get('nomor') || '').trim();
+        const waktu = String(fd.get('waktu') || '').trim() || null;
+        const judul = String(fd.get('judul') || '').trim();
+        const deskripsi = String(fd.get('deskripsi') || '').trim();
+        const tips = String(fd.get('tips') || '').trim() || null;
+
+        if (isLocal) {
+            const existing = await window.agriDb.fertilizer_fermentation_steps.get(sidStr);
+            const prevPhotos = existing?.photos_base64 || target.photos_base64 || [];
+            const remaining = prevPhotos.filter((p) => !deletedPhotos.includes(p));
+            const saved = await window.AgriSyncManager.save('fertilizer_fermentation_steps', {
+                ...(existing || target),
+                uuid: sidStr,
+                nomor,
+                waktu,
+                judul,
+                deskripsi,
+                tips,
+                photos_base64: [...remaining, ...newPhotos]
+            }, { action: 'update', sync_status: 'pending' });
+            updateOrInsertStepCard({ ...saved, id: sidStr, _is_local_draft: true });
+        } else {
+            const serverId = Number(target.server_id || target.id);
+            const existingSrv = await window.agriDb.fertilizer_fermentation_steps.get('srv_ferm_' + serverId);
+            const mergedDeleted = Array.from(new Set([...(existingSrv?.deleted_photos || []), ...deletedPhotos]));
+            const mergedNewPhotos = [...(existingSrv?.photos_base64 || []).filter((p) => !deletedPhotos.includes(p)), ...newPhotos];
+            const saved = await window.AgriSyncManager.save('fertilizer_fermentation_steps', {
+                id: serverId,
+                server_id: serverId,
+                uuid: 'srv_ferm_' + serverId,
+                nomor,
+                waktu,
+                judul,
+                deskripsi,
+                tips,
+                foto: target.foto || existingSrv?.foto || [],
+                foto_urls: target.foto_urls || existingSrv?.foto_urls || [],
+                deleted_photos: mergedDeleted,
+                photos_base64: mergedNewPhotos
+            }, { action: 'update', sync_status: 'pending' });
+            updateOrInsertStepCard({ ...saved, id: serverId, server_id: serverId });
+        }
+        closeModal('modal-edit-step');
+    }
+
+    async function saveQuickPhotoOffline(formQuickPhoto) {
+        const sidStr = String(window._quickPhotoStepId || '');
+        const newPhotos = await readStepFileInputsToBase64(formQuickPhoto);
+        if (newPhotos.length === 0) {
+            if (window.AgriSwal) AgriSwal.toastError('Pilih minimal 1 foto terlebih dahulu.');
+            return false;
+        }
+        const isLocal = isLocalDraftFermId(sidStr);
+        if (isLocal) {
+            const existing = await window.agriDb.fertilizer_fermentation_steps.get(sidStr);
+            if (existing) {
+                const updated = await window.AgriSyncManager.save('fertilizer_fermentation_steps', {
+                    ...existing,
+                    photos_base64: [...(existing.photos_base64 || []), ...newPhotos]
+                }, { action: 'update', sync_status: 'pending' });
+                updateOrInsertStepCard({ ...updated, id: sidStr, _is_local_draft: true });
+            }
+        } else {
+            const serverId = Number(sidStr);
+            await window.agriDb.sync_queue.add({
+                uuid: 'photo_add_' + window.AgriFormHelper.generateUUID(),
+                server_id: serverId,
+                table: 'fertilizer_fermentation_steps',
+                action: 'upload_photos',
+                payload: { id: serverId, step_id: serverId, photos_base64: newPhotos },
+                sync_status: 'pending',
+                created_at: new Date().toISOString()
+            });
+            const stepObj = window._fermStepsMap[sidStr];
+            if (stepObj) {
+                stepObj.photos_base64 = [...(stepObj.photos_base64 || []), ...newPhotos];
+                stepObj._has_pending_photos = true;
+                updateOrInsertStepCard(stepObj);
+            }
+            if (window.AgriSyncManager) {
+                await window.AgriSyncManager.notifySyncStatus();
+            }
+        }
+        closeModal('modal-quick-photo');
+        formQuickPhoto.reset();
+        clearAllPreviewFiles('quick-photo-preview');
+        return true;
+    }
+
+    async function hydrateOfflineFermentationSteps() {
+        if (!window.agriDb) return;
+        try {
+            const pendingQueue = await window.agriDb.sync_queue
+                .where('table').equals('fertilizer_fermentation_steps')
+                .and((q) => q.sync_status === 'pending')
+                .toArray();
+
+            for (const q of pendingQueue) {
+                const targetId = q.server_id || q.payload?.id || q.uuid;
+                if (q.action === 'delete' || q.action === 'delete_step') {
+                    const card = document.getElementById('step-card-' + targetId);
+                    if (card) card.remove();
+                    delete window._fermStepsMap[String(targetId)];
+                } else if (q.action === 'upload_photos' && q.server_id) {
+                    const stepObj = window._fermStepsMap[String(q.server_id)];
+                    if (stepObj && Array.isArray(q.payload?.photos_base64)) {
+                        stepObj.photos_base64 = [...(stepObj.photos_base64 || []), ...q.payload.photos_base64];
+                        stepObj._has_pending_photos = true;
+                        updateOrInsertStepCard(stepObj);
+                    }
+                } else if (q.action === 'delete_photo' && q.server_id) {
+                    const stepObj = window._fermStepsMap[String(q.server_id)];
+                    if (stepObj && q.payload?.target) {
+                        stepObj.deleted_photos = Array.from(new Set([...(stepObj.deleted_photos || []), q.payload.target]));
+                        stepObj._has_pending_photos = true;
+                        updateOrInsertStepCard(stepObj);
+                    }
+                }
+            }
+
+            const pendingRecords = await window.agriDb.fertilizer_fermentation_steps
+                .where('sync_status').equals('pending')
+                .toArray();
+
+            for (const rec of pendingRecords) {
+                if (rec.server_id) {
+                    const base = window._fermStepsMap[String(rec.server_id)] || {};
+                    updateOrInsertStepCard({ ...base, ...rec, id: rec.server_id, server_id: rec.server_id });
+                } else {
+                    updateOrInsertStepCard({ ...rec, id: rec.uuid, _is_local_draft: true });
+                }
+            }
+            updateStepsCounter();
+        } catch (e) {
+            console.warn('Hydrate offline fermentasi steps failed:', e);
+        }
+    }
+
     // ── AJAX Submit (Zero Full Page Refresh, Inline Errors) ──
     document.addEventListener('DOMContentLoaded', () => {
         updateStepsCounter();
+        hydrateOfflineFermentationSteps();
+
         const formAddStep = document.getElementById('form-add-step');
         if (formAddStep) {
             formAddStep.addEventListener('submit', async (e) => {
@@ -1111,6 +1477,19 @@
 
                 const submitBtn = formAddStep.querySelector('button[type="submit"]');
                 AgriFormHelper.setLoading(submitBtn, true, 'Menyimpan...');
+
+                if (!navigator.onLine) {
+                    try {
+                        await saveAddStepOffline(formAddStep);
+                        if (window.AgriSwal) AgriSwal.toastInfo('Langkah disimpan di perangkat (Mode Offline).');
+                    } catch (err) {
+                        console.error(err);
+                        if (window.AgriSwal) AgriSwal.toastError('Gagal menyimpan offline.');
+                    } finally {
+                        AgriFormHelper.setLoading(submitBtn, false);
+                    }
+                    return;
+                }
 
                 const fd = new FormData(formAddStep);
                 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
@@ -1143,8 +1522,13 @@
                         AgriSwal.toastError(result?.message || 'Gagal menyimpan langkah.');
                     }
                 } catch (err) {
-                    console.warn('Network error, fallback:', err);
-                    AgriSwal.toastError('Gagal menyimpan. Periksa koneksi Anda.');
+                    console.warn('Network error, fallback to offline:', err);
+                    try {
+                        await saveAddStepOffline(formAddStep);
+                        if (window.AgriSwal) AgriSwal.toastInfo('Koneksi terputus. Langkah disimpan offline.');
+                    } catch (offlineErr) {
+                        AgriSwal.toastError('Gagal menyimpan. Periksa koneksi Anda.');
+                    }
                 } finally {
                     AgriFormHelper.setLoading(submitBtn, false);
                 }
@@ -1159,6 +1543,22 @@
 
                 const submitBtn = formEditStep.querySelector('button[type="submit"]');
                 AgriFormHelper.setLoading(submitBtn, true, 'Menyimpan...');
+
+                const target = window._currentEditFermStep;
+                const isLocalTarget = target && isLocalDraftFermId(target.id);
+
+                if (!navigator.onLine || isLocalTarget) {
+                    try {
+                        await saveEditStepOffline(formEditStep);
+                        if (window.AgriSwal) AgriSwal.toastInfo('Perubahan disimpan di perangkat (Mode Offline).');
+                    } catch (err) {
+                        console.error(err);
+                        if (window.AgriSwal) AgriSwal.toastError('Gagal menyimpan perubahan offline.');
+                    } finally {
+                        AgriFormHelper.setLoading(submitBtn, false);
+                    }
+                    return;
+                }
 
                 const fd = new FormData(formEditStep);
                 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
@@ -1189,8 +1589,13 @@
                         AgriSwal.toastError(result?.message || 'Gagal memperbarui langkah.');
                     }
                 } catch (err) {
-                    console.warn('Network error on edit step:', err);
-                    AgriSwal.toastError('Gagal memperbarui. Periksa koneksi Anda.');
+                    console.warn('Network error on edit step, fallback to offline:', err);
+                    try {
+                        await saveEditStepOffline(formEditStep);
+                        if (window.AgriSwal) AgriSwal.toastInfo('Koneksi terputus. Perubahan disimpan offline.');
+                    } catch (offlineErr) {
+                        AgriSwal.toastError('Gagal memperbarui. Periksa koneksi Anda.');
+                    }
                 } finally {
                     AgriFormHelper.setLoading(submitBtn, false);
                 }
@@ -1203,6 +1608,21 @@
                 e.preventDefault();
                 const submitBtn = formQuickPhoto.querySelector('button[type="submit"]');
                 AgriFormHelper.setLoading(submitBtn, true, 'Mengunggah...');
+
+                const isLocalTarget = isLocalDraftFermId(window._quickPhotoStepId);
+
+                if (!navigator.onLine || isLocalTarget) {
+                    try {
+                        const ok = await saveQuickPhotoOffline(formQuickPhoto);
+                        if (ok && window.AgriSwal) AgriSwal.toastInfo('Foto disimpan di perangkat (Mode Offline).');
+                    } catch (err) {
+                        console.error(err);
+                        if (window.AgriSwal) AgriSwal.toastError('Gagal menyimpan foto offline.');
+                    } finally {
+                        AgriFormHelper.setLoading(submitBtn, false);
+                    }
+                    return;
+                }
 
                 const fd = new FormData(formQuickPhoto);
                 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
@@ -1232,8 +1652,13 @@
                         AgriSwal.toastError(result?.message || 'Gagal mengunggah foto.');
                     }
                 } catch (err) {
-                    console.warn('Network error on quick photo upload:', err);
-                    AgriSwal.toastError('Gagal mengunggah. Periksa koneksi Anda.');
+                    console.warn('Network error on quick photo upload, fallback to offline:', err);
+                    try {
+                        const ok = await saveQuickPhotoOffline(formQuickPhoto);
+                        if (ok && window.AgriSwal) AgriSwal.toastInfo('Koneksi terputus. Foto disimpan offline.');
+                    } catch (offlineErr) {
+                        AgriSwal.toastError('Gagal mengunggah. Periksa koneksi Anda.');
+                    }
                 } finally {
                     AgriFormHelper.setLoading(submitBtn, false);
                 }

@@ -297,6 +297,46 @@
 </form>
 
 <script>
+    window._catatanNotesMap = {};
+    @foreach($notes as $n)
+        window._catatanNotesMap[String({{ $n->id }})] = @json($n);
+    @endforeach
+    window._currentEditNote = null;
+
+    function isLocalDraftNoteId(id) {
+        return id !== null && id !== undefined && !/^\d+$/.test(String(id));
+    }
+
+    function refreshNotesCountersAndPlaceholder() {
+        const totalCards = document.querySelectorAll('.note-card').length;
+        const counter = document.getElementById('visible-notes-count');
+        if (counter) counter.textContent = totalCards;
+        const notesCounter = document.getElementById('notes-counter');
+        if (notesCounter) notesCounter.textContent = totalCards + ' Catatan Tersimpan';
+
+        const grid = document.getElementById('notes-grid');
+        if (grid && totalCards === 0 && !document.getElementById('empty-notes-placeholder')) {
+            const placeholder = document.createElement('div');
+            placeholder.id = 'empty-notes-placeholder';
+            placeholder.className = 'col-span-full py-12 text-center bg-gray-50 rounded-2xl border-2 border-dashed border-gray-200';
+            placeholder.innerHTML = `
+                <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-3">
+                    <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.53-4h7.5m-7.5-4h3.75m-6.75-6.75H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/>
+                    </svg>
+                </div>
+                <h3 class="text-sm sm:text-base font-bold text-gray-900">Belum Ada Informasi Penting</h3>
+                <p class="text-xs text-gray-500 mt-1 max-w-sm mx-auto">Tambahkan instruksi teknis, aturan semprot, atau panduan khusus untuk membantu budidaya tanaman Anda.</p>
+                <button type="button"
+                        onclick="openAddNoteModal()"
+                        class="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-xs cursor-pointer">
+                    + Buat Catatan Pertama
+                </button>
+            `;
+            grid.prepend(placeholder);
+        }
+    }
+
     function openModal(id) {
         const m = document.getElementById(id);
         if (m) {
@@ -328,10 +368,11 @@
 
     function openEditNoteModal(note) {
         if (!note) return;
+        window._currentEditNote = note;
         const form = document.getElementById('form-edit-note');
         if (!form) return;
 
-        form.action = `/steps/catatan/${note.id}`;
+        form.action = `/steps/catatan/${note.server_id || note.id}`;
         document.getElementById('edit-note-judul').value = note.judul || '';
         document.getElementById('edit-note-catatan').value = note.catatan || '';
 
@@ -339,6 +380,29 @@
         setTimeout(() => {
             document.getElementById('edit-note-judul')?.focus();
         }, 100);
+    }
+
+    async function deleteNoteOffline(id) {
+        const sidStr = String(id);
+        const isLocal = isLocalDraftNoteId(sidStr);
+        if (window.AgriSyncManager) {
+            if (isLocal) {
+                await window.AgriSyncManager.remove('step_notes', sidStr, null);
+            } else {
+                const serverId = Number(sidStr);
+                await window.AgriSyncManager.remove('step_notes', 'srv_note_' + serverId, serverId);
+            }
+        }
+        delete window._catatanNotesMap[sidStr];
+        const card = document.getElementById('note-card-' + sidStr);
+        if (card) {
+            card.style.transform = 'scale(0.95)';
+            card.style.opacity = '0';
+            setTimeout(() => {
+                card.remove();
+                refreshNotesCountersAndPlaceholder();
+            }, 300);
+        }
     }
 
     function confirmDeleteNote(id, title) {
@@ -353,6 +417,21 @@
                 card.style.transition = 'all 0.3s ease';
                 card.style.opacity = '0.4';
                 card.style.pointerEvents = 'none';
+            }
+
+            if (!navigator.onLine || isLocalDraftNoteId(id)) {
+                try {
+                    await deleteNoteOffline(id);
+                    if (window.AgriSwal) AgriSwal.toastInfo('Catatan dihapus di perangkat (Mode Offline).');
+                } catch (e) {
+                    console.error(e);
+                    if (card) {
+                        card.style.opacity = '1';
+                        card.style.pointerEvents = 'auto';
+                    }
+                    if (window.AgriSwal) AgriSwal.toastError('Gagal menghapus catatan offline.');
+                }
+                return;
             }
 
             const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
@@ -375,38 +454,13 @@
                 const result = await response.json().catch(() => null);
 
                 if (response.ok && result && result.success !== false) {
+                    delete window._catatanNotesMap[String(id)];
                     if (card) {
                         card.style.transform = 'scale(0.95)';
                         card.style.opacity = '0';
                         setTimeout(() => {
                             card.remove();
-                            const totalCards = document.querySelectorAll('.note-card').length;
-                            const counter = document.getElementById('visible-notes-count');
-                            if (counter) counter.textContent = totalCards;
-                            const notesCounter = document.getElementById('notes-counter');
-                            if (notesCounter) notesCounter.textContent = totalCards + ' Catatan Tersimpan';
-
-                            if (totalCards === 0) {
-                                const grid = document.getElementById('notes-grid');
-                                if (grid) {
-                                    grid.innerHTML = `
-                                        <div id="empty-notes-placeholder" class="col-span-full py-12 text-center bg-gray-50 rounded-2xl border-2 border-dashed border-gray-200">
-                                            <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-3">
-                                                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.53-4h7.5m-7.5-4h3.75m-6.75-6.75H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/>
-                                                </svg>
-                                            </div>
-                                            <h3 class="text-sm sm:text-base font-bold text-gray-900">Belum Ada Informasi Penting</h3>
-                                            <p class="text-xs text-gray-500 mt-1 max-w-sm mx-auto">Tambahkan instruksi teknis, aturan semprot, atau panduan khusus untuk membantu budidaya tanaman Anda.</p>
-                                            <button type="button"
-                                                    onclick="openAddNoteModal()"
-                                                    class="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-xs cursor-pointer">
-                                                + Buat Catatan Pertama
-                                            </button>
-                                        </div>
-                                    `;
-                                }
-                            }
+                            refreshNotesCountersAndPlaceholder();
                         }, 300);
                     }
                     if (window.AgriSwal) {
@@ -422,13 +476,10 @@
                     }
                 }
             } catch (err) {
-                console.warn('Network error during delete note:', err);
-                if (card) {
-                    card.style.opacity = '1';
-                    card.style.pointerEvents = 'auto';
-                }
+                console.warn('Network error during delete note, fallback to offline:', err);
+                await deleteNoteOffline(id);
                 if (window.AgriSwal) {
-                    AgriSwal.toastError('Gagal menghapus catatan. Periksa koneksi.');
+                    AgriSwal.toastInfo('Koneksi terputus. Catatan dihapus offline.');
                 }
             }
         };
@@ -449,7 +500,11 @@
         const safeJudul = escapeHtml(note.judul);
         const safeCatatan = escapeHtml(note.catatan).replace(/\n/g, '<br>');
         const noteJson = JSON.stringify(note).replace(/"/g, '&quot;');
-        const safeJudulJs = (note.judul || '').replace(/'/g, "\\'");
+        const safeJudulJs = escapeHtml(note.judul || '').replace(/'/g, "\\'");
+        const safeIdAttr = escapeHtml(String(note.id)).replace(/'/g, "\\'");
+        const pendingBadge = note.sync_status === 'pending'
+            ? `<span class="offline-note-badge inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200 ml-1.5">Offline (Belum Sinkron)</span>`
+            : '';
 
         const div = document.createElement('div');
         div.className = 'note-card bg-surface rounded-2xl border border-gray-200 p-5 shadow-xs hover:border-emerald-300 hover:shadow-md transition-all flex flex-col justify-between group';
@@ -468,10 +523,10 @@
                         </span>
                         <div class="min-w-0">
                             <h3 class="note-title text-sm sm:text-base font-bold text-gray-900 group-hover:text-emerald-900 transition-colors leading-snug">
-                                ${safeJudul}
+                                ${safeJudul}${pendingBadge}
                             </h3>
                             <span class="text-[10px] text-gray-400 mt-0.5 block">
-                                Baru saja
+                                ${note.sync_status === 'pending' ? 'Tersimpan Offline' : 'Baru saja'}
                             </span>
                         </div>
                     </div>
@@ -487,7 +542,7 @@
                         </button>
 
                         <button type="button"
-                                onclick="confirmDeleteNote(${note.id}, '${safeJudulJs}')"
+                                onclick="confirmDeleteNote('${safeIdAttr}', '${safeJudulJs}')"
                                 title="Hapus Catatan"
                                 class="p-1.5 rounded-lg border border-rose-200 text-rose-600 hover:text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer">
                             <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -507,22 +562,28 @@
                     <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
-                    <span>SOP Terverifikasi</span>
+                    <span>${note.sync_status === 'pending' ? 'Menunggu Sinkron' : 'SOP Terverifikasi'}</span>
                 </span>
-                <span>Tersimpan di Sistem</span>
+                <span>${note.sync_status === 'pending' ? 'Disimpan Lokal' : 'Tersimpan di Sistem'}</span>
             </div>
         `;
         return div;
     }
 
     function updateNoteCardElement(note) {
+        window._catatanNotesMap[String(note.id)] = note;
         const card = document.getElementById(`note-card-${note.id}`);
         if (!card) return;
         card.setAttribute('data-title', (note.judul || '').toLowerCase());
         card.setAttribute('data-content', (note.catatan || '').toLowerCase());
 
         const titleEl = card.querySelector('.note-title') || card.querySelector('h3');
-        if (titleEl) titleEl.textContent = note.judul;
+        if (titleEl) {
+            const badgeHtml = note.sync_status === 'pending'
+                ? ` <span class="offline-note-badge inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200 ml-1.5">Offline (Belum Sinkron)</span>`
+                : '';
+            titleEl.innerHTML = escapeHtml(note.judul) + badgeHtml;
+        }
 
         const bodyEl = card.querySelector('.note-body') || card.querySelector('.whitespace-pre-line');
         if (bodyEl) bodyEl.innerHTML = escapeHtml(note.catatan).replace(/\n/g, '<br>');
@@ -533,8 +594,105 @@
         }
     }
 
+    async function saveAddNoteOffline(formAddNote) {
+        const fd = new FormData(formAddNote);
+        const judul = String(fd.get('judul') || '').trim();
+        const catatan = String(fd.get('catatan') || '').trim();
+        const saved = await window.AgriSyncManager.save('step_notes', { judul, catatan }, {
+            action: 'create',
+            sync_status: 'pending'
+        });
+        const cardNote = { ...saved, id: saved.uuid, _is_local_draft: true };
+        window._catatanNotesMap[String(cardNote.id)] = cardNote;
+
+        const placeholder = document.getElementById('empty-notes-placeholder');
+        if (placeholder) placeholder.remove();
+
+        const grid = document.getElementById('notes-grid');
+        if (grid) {
+            grid.prepend(createNoteCardElement(cardNote));
+        }
+        refreshNotesCountersAndPlaceholder();
+        closeModal('modal-add-note');
+        formAddNote.reset();
+    }
+
+    async function saveEditNoteOffline(formEditNote) {
+        const target = window._currentEditNote || {};
+        const sidStr = String(target.id || '');
+        const isLocal = isLocalDraftNoteId(sidStr);
+        const fd = new FormData(formEditNote);
+        const judul = String(fd.get('judul') || '').trim();
+        const catatan = String(fd.get('catatan') || '').trim();
+
+        if (isLocal) {
+            const existing = await window.agriDb.step_notes.get(sidStr);
+            const saved = await window.AgriSyncManager.save('step_notes', {
+                ...(existing || target),
+                uuid: sidStr,
+                judul,
+                catatan
+            }, { action: 'update', sync_status: 'pending' });
+            updateNoteCardElement({ ...saved, id: sidStr, _is_local_draft: true });
+        } else {
+            const serverId = Number(target.server_id || target.id);
+            const saved = await window.AgriSyncManager.save('step_notes', {
+                id: serverId,
+                server_id: serverId,
+                uuid: 'srv_note_' + serverId,
+                judul,
+                catatan
+            }, { action: 'update', sync_status: 'pending' });
+            updateNoteCardElement({ ...saved, id: serverId, server_id: serverId });
+        }
+        closeModal('modal-edit-note');
+    }
+
+    async function hydrateOfflineNotes() {
+        if (!window.agriDb) return;
+        try {
+            const pendingQueue = await window.agriDb.sync_queue
+                .where('table').equals('step_notes')
+                .and((q) => q.sync_status === 'pending')
+                .toArray();
+
+            for (const q of pendingQueue) {
+                if (q.action === 'delete' || q.action === 'delete_note') {
+                    const targetId = q.server_id || q.payload?.id || q.uuid;
+                    const card = document.getElementById('note-card-' + targetId);
+                    if (card) card.remove();
+                    delete window._catatanNotesMap[String(targetId)];
+                }
+            }
+
+            const pendingNotes = await window.agriDb.step_notes
+                .where('sync_status').equals('pending')
+                .toArray();
+
+            const grid = document.getElementById('notes-grid');
+            for (const rec of pendingNotes) {
+                if (rec.server_id) {
+                    updateNoteCardElement({ ...rec, id: rec.server_id, server_id: rec.server_id });
+                } else if (grid) {
+                    const placeholder = document.getElementById('empty-notes-placeholder');
+                    if (placeholder) placeholder.remove();
+                    const draftNote = { ...rec, id: rec.uuid, _is_local_draft: true };
+                    window._catatanNotesMap[String(draftNote.id)] = draftNote;
+                    if (!document.getElementById(`note-card-${draftNote.id}`)) {
+                        grid.prepend(createNoteCardElement(draftNote));
+                    }
+                }
+            }
+            refreshNotesCountersAndPlaceholder();
+        } catch (e) {
+            console.warn('Hydrate offline notes failed:', e);
+        }
+    }
+
     // ── AJAX Form Submission (Zero Full Page Refresh, Inline Errors) ──
     document.addEventListener('DOMContentLoaded', () => {
+        hydrateOfflineNotes();
+
         const formAddNote = document.getElementById('form-add-note');
         if (formAddNote) {
             formAddNote.addEventListener('submit', async (e) => {
@@ -543,6 +701,19 @@
 
                 const submitBtn = formAddNote.querySelector('button[type="submit"]');
                 AgriFormHelper.setLoading(submitBtn, true, 'Menyimpan...');
+
+                if (!navigator.onLine) {
+                    try {
+                        await saveAddNoteOffline(formAddNote);
+                        if (window.AgriSwal) AgriSwal.toastInfo('Catatan disimpan di perangkat (Mode Offline).');
+                    } catch (err) {
+                        console.error(err);
+                        if (window.AgriSwal) AgriSwal.toastError('Gagal menyimpan catatan offline.');
+                    } finally {
+                        AgriFormHelper.setLoading(submitBtn, false);
+                    }
+                    return;
+                }
 
                 const fd = new FormData(formAddNote);
                 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
@@ -568,6 +739,7 @@
                         formAddNote.reset();
 
                         if (result.note) {
+                            window._catatanNotesMap[String(result.note.id)] = result.note;
                             const placeholder = document.getElementById('empty-notes-placeholder');
                             if (placeholder) placeholder.remove();
 
@@ -576,11 +748,7 @@
                                 const newCard = createNoteCardElement(result.note);
                                 grid.prepend(newCard);
                             }
-                            const totalCards = document.querySelectorAll('.note-card').length;
-                            const counter = document.getElementById('visible-notes-count');
-                            if (counter) counter.textContent = totalCards;
-                            const notesCounter = document.getElementById('notes-counter');
-                            if (notesCounter) notesCounter.textContent = totalCards + ' Catatan Tersimpan';
+                            refreshNotesCountersAndPlaceholder();
                         }
 
                         AgriSwal.toastSuccess(result.message || 'Catatan berhasil ditambahkan!');
@@ -588,8 +756,13 @@
                         AgriSwal.toastError(result?.message || 'Gagal menyimpan catatan.');
                     }
                 } catch (err) {
-                    console.warn('Network error on add note:', err);
-                    AgriSwal.toastError('Gagal menyimpan. Periksa koneksi Anda.');
+                    console.warn('Network error on add note, fallback to offline:', err);
+                    try {
+                        await saveAddNoteOffline(formAddNote);
+                        if (window.AgriSwal) AgriSwal.toastInfo('Koneksi terputus. Catatan disimpan offline.');
+                    } catch (offlineErr) {
+                        AgriSwal.toastError('Gagal menyimpan. Periksa koneksi Anda.');
+                    }
                 } finally {
                     AgriFormHelper.setLoading(submitBtn, false);
                 }
@@ -604,6 +777,22 @@
 
                 const submitBtn = formEditNote.querySelector('button[type="submit"]');
                 AgriFormHelper.setLoading(submitBtn, true, 'Menyimpan...');
+
+                const target = window._currentEditNote;
+                const isLocalTarget = target && isLocalDraftNoteId(target.id);
+
+                if (!navigator.onLine || isLocalTarget) {
+                    try {
+                        await saveEditNoteOffline(formEditNote);
+                        if (window.AgriSwal) AgriSwal.toastInfo('Perubahan disimpan di perangkat (Mode Offline).');
+                    } catch (err) {
+                        console.error(err);
+                        if (window.AgriSwal) AgriSwal.toastError('Gagal memperbarui catatan offline.');
+                    } finally {
+                        AgriFormHelper.setLoading(submitBtn, false);
+                    }
+                    return;
+                }
 
                 const fd = new FormData(formEditNote);
                 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
@@ -636,8 +825,13 @@
                         AgriSwal.toastError(result?.message || 'Gagal memperbarui catatan.');
                     }
                 } catch (err) {
-                    console.warn('Network error on edit note:', err);
-                    AgriSwal.toastError('Gagal memperbarui. Periksa koneksi Anda.');
+                    console.warn('Network error on edit note, fallback to offline:', err);
+                    try {
+                        await saveEditNoteOffline(formEditNote);
+                        if (window.AgriSwal) AgriSwal.toastInfo('Koneksi terputus. Perubahan disimpan offline.');
+                    } catch (offlineErr) {
+                        AgriSwal.toastError('Gagal memperbarui. Periksa koneksi Anda.');
+                    }
                 } finally {
                     AgriFormHelper.setLoading(submitBtn, false);
                 }

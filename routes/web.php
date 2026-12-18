@@ -183,7 +183,11 @@ Route::prefix('api')->group(function () {
     Route::post('/kalender-hst/sync', [KalenderHstSyncController::class, 'sync']);
     Route::get('/keuangan', [KeuanganSyncController::class, 'index']);
     Route::post('/keuangan/sync', [KeuanganSyncController::class, 'sync']);
+    Route::post('/steps/fermentasi-pupuk/sync', [StepSyncController::class, 'syncFermentasiPupuk']);
     Route::get('/steps/fermentasi-pupuk', [StepSyncController::class, 'getFermentasiPupuk']);
+    Route::get('/steps/catatan', [StepSyncController::class, 'getCatatan']);
+    Route::post('/steps/catatan/sync', [StepSyncController::class, 'syncCatatan']);
+    Route::post('/plant-catalogs/sync', [PlantCatalogController::class, 'syncOffline']);
     Route::get('/steps/pengolahan-tanah', [StepSyncController::class, 'getPengolahanTanah']);
     Route::post('/steps/pengolahan-tanah/sync', [StepSyncController::class, 'syncPengolahanTanah']);
     Route::get('/steps/penanaman-bibit', [StepSyncController::class, 'getPenanamanBibit']);

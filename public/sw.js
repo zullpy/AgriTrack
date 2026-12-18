@@ -1,4 +1,4 @@
-const CACHE_NAME = 'agritrack-v18';
+const CACHE_NAME = 'agritrack-v20';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 
 // Aset ringan wajib saat install (tanpa '/' yang redirect agar install tidak pernah macet)
@@ -19,7 +19,9 @@ const WARM_PAGES = [
     '/kalender-hst',
     '/kalender-hss',
     '/tanaman-katalog',
+    '/tanaman-katalog/create',
     '/data-obat',
+    '/data-obat/tambah',
     '/stok-obat',
     '/steps',
     '/steps/fermentasi-pupuk',
@@ -195,19 +197,25 @@ async function resolveOfflineNavigation(request) {
     const reqUrl = new URL(request.url);
     const cache = await caches.open(CACHE_NAME);
 
-    // 1. Cocokkan persis (abaikan query string)
-    let match = await cache.match(request, { ignoreSearch: true });
+    // 1. Cocokkan persis termasuk query string terlebih dahulu
+    let match = await cache.match(request, { ignoreSearch: false });
     if (match && !match.redirected) {
         return match;
     }
 
-    // 2. Cocokkan pathname
-    match = await cache.match(reqUrl.pathname, { ignoreSearch: true });
+    // 2. Cocokkan pathname persis (tanpa menimpa varian query string)
+    match = await cache.match(reqUrl.pathname, { ignoreSearch: false });
     if (match && !match.redirected) {
         return match;
     }
 
-    // 3. Root '/' diarahkan ke '/dashboard'
+    // 3. Fallback longgar abaikan query string jika hanya varian query yang tersimpan
+    match = await cache.match(request, { ignoreSearch: true });
+    if (match && !match.redirected) {
+        return match;
+    }
+
+    // 4. Root '/' diarahkan ke '/dashboard'
     if (reqUrl.pathname === '/' || reqUrl.pathname === '') {
         const dash = await cache.match('/dashboard');
         if (dash && !dash.redirected) {
@@ -215,7 +223,7 @@ async function resolveOfflineNavigation(request) {
         }
     }
 
-    // 4. Fallback sub-halaman ke halaman induk section
+    // 5. Fallback sub-halaman ke halaman induk section
     const sectionPrefixes = [
         ['/kalender-hst', '/kalender-hst'],
         ['/kalender-hss', '/kalender-hss'],
@@ -233,13 +241,13 @@ async function resolveOfflineNavigation(request) {
         }
     }
 
-    // 5. Fallback ke halaman inti yang tersedia, lalu offline.html
-    return (await cache.match('/dashboard'))
+    // 6. Fallback ke offline.html terlebih dahulu, lalu halaman inti yang tersedia
+    return (await cache.match(OFFLINE_FALLBACK_URL))
+        || (await cache.match('/dashboard'))
         || (await cache.match('/tanaman-aktif'))
         || (await cache.match('/kalender-hst'))
         || (await cache.match('/data-obat'))
         || (await cache.match('/keuangan'))
-        || (await cache.match(OFFLINE_FALLBACK_URL))
         || new Response(
             '<!DOCTYPE html><html lang="id"><meta charset="utf-8"><title>Offline</title><body><h1>Mode Offline</h1><p>Halaman belum tersimpan di cache. Silakan muat ulang saat online.</p></body></html>',
             { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
@@ -275,7 +283,10 @@ self.addEventListener('fetch', (event) => {
                         const cache = await caches.open(CACHE_NAME);
                         await cache.put(request, response.clone());
                         if (url.origin === self.location.origin) {
-                            await cache.put(url.pathname, response.clone());
+                            const existingPath = await cache.match(url.pathname, { ignoreSearch: false });
+                            if (!url.search || !existingPath) {
+                                await cache.put(url.pathname, response.clone());
+                            }
                         }
                     }
                     return response;

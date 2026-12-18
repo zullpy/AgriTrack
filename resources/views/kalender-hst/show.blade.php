@@ -661,7 +661,7 @@
                                                 {{-- Tombol Edit / Hapus Kegiatan --}}
                                                 <div class="flex items-center gap-1 shrink-0 opacity-80 group-hover:opacity-100">
                                                     <button type="button"
-                                                            onclick="openEditActivityModal({{ $act->id }}, '{{ addslashes($act->nama_kegiatan) }}', {{ $act->target_hst }}, '{{ $row['date']->toDateString() }}', `{{ addslashes($act->aplikasi_obat ?? '') }}`, `{{ addslashes($act->sasaran ?? '') }}`, `{{ addslashes($act->keterangan ?? $act->catatan ?? '') }}`, {{ json_encode($act->foto_urls) }}, {{ (float) ($act->jumlah_tank ?? 1) }}, {{ (float) ($act->total_biaya_obat ?? 0) }}, '{{ $act->metode_aplikasi ?? 'Semprot' }}', {{ (float) ($act->populasi_target ?? ($crop->numeric_populasi ?? 0)) }}, {{ $act->dosis_per_tanaman !== null ? (float) $act->dosis_per_tanaman : 'null' }})"
+                                                            onclick="openEditActivityModal({{ $act->id }}, '{{ addslashes($act->nama_kegiatan) }}', {{ $act->target_hst }}, '{{ $row['date']->toDateString() }}', `{{ addslashes($act->aplikasi_obat ?? '') }}`, `{{ addslashes($act->sasaran ?? '') }}`, `{{ addslashes($act->keterangan ?? $act->catatan ?? '') }}`, {{ json_encode($act->foto_urls) }}, {{ (float) ($act->jumlah_tank ?? 1) }}, {{ (float) ($act->total_biaya_obat ?? 0) }}, '{{ $act->metode_aplikasi ?? 'Semprot' }}', {{ (float) ($act->populasi_target ?? ($crop->numeric_populasi ?? 0)) }}, {{ $act->dosis_per_tanaman !== null ? (float) $act->dosis_per_tanaman : 'null' }}, {{ $act->wadah_kocor !== null ? (int) $act->wadah_kocor : 'null' }}, {{ $act->takaran_tabur ? "'".addslashes($act->takaran_tabur)."'" : 'null' }})"
                                                             title="Edit kegiatan"
                                                             class="p-1 rounded hover:bg-gray-200 text-text-secondary">
                                                         <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -797,21 +797,40 @@
                                                                             $itemPrice = trim($mPrice[2]);
                                                                         }
                                                                     @endphp
-                                                                    <div class="text-xs leading-snug flex items-start gap-1.5 {{ $oIdx >= 2 ? 'obat-extra-item hidden' : '' }}">
+                                                                    <div class="obat-item-row text-xs leading-snug flex items-start gap-1.5 {{ $oIdx >= 2 ? 'obat-extra-item hidden' : '' }}">
                                                                         <span class="text-emerald-600 font-bold shrink-0 mt-0.5">•</span>
                                                                         <div class="min-w-0 flex flex-wrap items-center gap-1">
-                                                                            <span class="font-medium {{ $isToday ? 'text-emerald-950 font-semibold' : 'text-gray-900' }} break-words">{{ $itemText }}</span>
+                                                                            <span class="obat-item-name font-medium {{ $isToday ? 'text-emerald-950 font-semibold' : 'text-gray-900' }} break-words">{{ $itemText }}</span>
                                                                             @if ($itemPrice)
-                                                                                <span class="inline-block px-1.5 py-0.2 rounded text-[10px] font-bold bg-emerald-100/90 text-emerald-800 border border-emerald-300 whitespace-nowrap">{{ $itemPrice }}</span>
+                                                                                <span class="obat-item-price inline-block px-1.5 py-0.2 rounded text-[10px] font-bold bg-emerald-100/90 text-emerald-800 border border-emerald-300 whitespace-nowrap">{{ $itemPrice }}</span>
                                                                             @endif
                                                                         </div>
                                                                     </div>
                                                                 @endforeach
                                                                 @if (count($obatItems) > 2)
+                                                                    @php
+                                                                        $dosisTanamanLabel = '';
+                                                                        if ($act->metode_aplikasi === 'Kocor' && $act->dosis_per_tanaman) {
+                                                                            $dosisTanamanLabel = (float) $act->dosis_per_tanaman . ' ml/' . $crop->populasi_unit_label;
+                                                                        } elseif ($act->metode_aplikasi === 'Tabur' && $act->formatted_tabur) {
+                                                                            $dosisTanamanLabel = $act->formatted_tabur;
+                                                                        }
+                                                                    @endphp
                                                                     <button type="button"
-                                                                            onclick="toggleObatItems(this)"
-                                                                            class="text-[10px] text-emerald-700 hover:text-emerald-900 font-bold underline cursor-pointer mt-0.5 block">
-                                                                        + Lihat {{ count($obatItems) - 2 }} obat lainnya...
+                                                                            onclick="openObatDetailModal(this)"
+                                                                            data-activity-title="{{ $act->nama_kegiatan }}"
+                                                                            data-hst-label="{{ $row['hst'] }} {{ $labelCode }} • {{ $row['date']->locale('id')->isoFormat('dddd, DD MMM YYYY') }}"
+                                                                            data-metode="{{ $act->metode_aplikasi ?? 'Semprot' }}"
+                                                                            data-tank="{{ $act->jumlah_tank ? $act->formatted_jumlah_tank : '' }}"
+                                                                            data-wadah-kocor="{{ $act->metode_aplikasi === 'Kocor' && $act->formatted_kocor ? $act->formatted_kocor : '' }}"
+                                                                            data-dosis-tanaman="{{ $dosisTanamanLabel }}"
+                                                                            data-total-biaya="{{ $act->total_biaya_obat ? $act->formatted_total_biaya_obat : '' }}"
+                                                                            data-biaya-populasi="{{ $act->formatted_biaya_per_populasi ?? '' }}"
+                                                                            class="inline-flex items-center gap-1 mt-1 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/90 text-[11px] font-bold text-emerald-800 hover:text-emerald-950 transition-colors cursor-pointer shadow-2xs">
+                                                                        <svg class="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                                                                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25H12"/>
+                                                                        </svg>
+                                                                        <span>Lihat semua ({{ count($obatItems) }} obat)</span>
                                                                     </button>
                                                                 @endif
                                                             </div>
@@ -833,15 +852,15 @@
                                                         @endif
                                                     @endif
 
-                                                    @if ($act->metode_aplikasi === 'Kocor' || $act->metode_aplikasi === 'Tabur' || ($act->jumlah_tank && $act->jumlah_tank > 1) || $act->total_biaya_obat)
+                                                    @if ($act->metode_aplikasi === 'Kocor' || $act->metode_aplikasi === 'Tabur' || ($act->jumlah_tank && (float) $act->jumlah_tank !== 1.0) || ($act->aplikasi_obat && $act->jumlah_tank) || $act->total_biaya_obat)
                                                         <div class="flex items-center gap-1.5 flex-wrap {{ $act->aplikasi_obat ? 'mt-1.5 pt-1 border-t border-emerald-100/60' : '' }}">
                                                             @if ($act->metode_aplikasi === 'Kocor')
                                                                 <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200" title="Metode Kocor">
-                                                                    <span>🪣 Kocor @if ($act->dosis_per_tanaman) ({{ (float) $act->dosis_per_tanaman }} ml/{{ $crop->populasi_unit_label }}) @endif</span>
+                                                                    <span>🪣 Kocor @if ($act->formatted_kocor) • {{ $act->formatted_kocor }} @elseif ($act->dosis_per_tanaman) ({{ (float) $act->dosis_per_tanaman }} ml/{{ $crop->populasi_unit_label }}) @endif</span>
                                                                 </span>
                                                             @elseif ($act->metode_aplikasi === 'Tabur')
                                                                 <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-orange-50 text-orange-800 border border-orange-200" title="Metode Tabur">
-                                                                    <span>🌾 Tabur @if ($act->dosis_per_tanaman) ({{ (float) $act->dosis_per_tanaman }} g/{{ $crop->populasi_unit_label }}) @endif</span>
+                                                                    <span>🌾 Tabur @if ($act->formatted_tabur) • {{ $act->formatted_tabur }} @endif</span>
                                                                 </span>
                                                             @elseif ($act->jumlah_tank)
                                                                 <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-800 border border-blue-200" title="Jumlah tank semprot">
@@ -996,7 +1015,7 @@
 <div id="modal-add-activity"
      onclick="if(event.target === this) closeModal('modal-add-activity')"
      class="fixed inset-0 z-[99995] hidden items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs">
-    <div class="bg-white rounded-t-[28px] sm:rounded-2xl max-w-xl w-full shadow-2xl border border-gray-200 max-h-[90dvh] sm:max-h-[90vh] flex flex-col overflow-hidden animate-slide-up">
+    <div class="bg-white rounded-t-[28px] sm:rounded-2xl max-w-xl w-full shadow-2xl border border-gray-200 max-h-[90dvh] sm:max-h-[90vh] flex flex-col overflow-clip animate-slide-up">
         {{-- Drag Pill for Mobile --}}
         <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto my-2.5 sm:hidden shrink-0"></div>
 
@@ -1106,21 +1125,21 @@
                         <span id="add-metode-badge" class="text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">Semprot</span>
                     </div>
                     <div class="grid grid-cols-3 gap-2 pt-1">
-                        <label class="cursor-pointer">
+                        <label class="relative block cursor-pointer">
                             <input type="radio" name="metode_aplikasi" value="Semprot" checked onchange="setMetodeAplikasi('add', 'Semprot')" class="sr-only peer">
                             <div class="py-2 px-2 text-center rounded-xl border border-gray-200 bg-gray-50/70 peer-checked:bg-emerald-600 peer-checked:border-emerald-600 peer-checked:text-white font-bold text-xs text-gray-700 transition-all shadow-2xs flex flex-col sm:flex-row items-center justify-center gap-1">
                                 <span>🌧️</span>
                                 <span>Semprot</span>
                             </div>
                         </label>
-                        <label class="cursor-pointer">
+                        <label class="relative block cursor-pointer">
                             <input type="radio" name="metode_aplikasi" value="Kocor" onchange="setMetodeAplikasi('add', 'Kocor')" class="sr-only peer">
                             <div class="py-2 px-2 text-center rounded-xl border border-gray-200 bg-gray-50/70 peer-checked:bg-amber-600 peer-checked:border-amber-600 peer-checked:text-white font-bold text-xs text-gray-700 transition-all shadow-2xs flex flex-col sm:flex-row items-center justify-center gap-1">
                                 <span>🪣</span>
                                 <span>Kocor</span>
                             </div>
                         </label>
-                        <label class="cursor-pointer">
+                        <label class="relative block cursor-pointer">
                             <input type="radio" name="metode_aplikasi" value="Tabur" onchange="setMetodeAplikasi('add', 'Tabur')" class="sr-only peer">
                             <div class="py-2 px-2 text-center rounded-xl border border-gray-200 bg-gray-50/70 peer-checked:bg-orange-600 peer-checked:border-orange-600 peer-checked:text-white font-bold text-xs text-gray-700 transition-all shadow-2xs flex flex-col sm:flex-row items-center justify-center gap-1">
                                 <span>🌾</span>
@@ -1133,10 +1152,10 @@
                 {{-- Interactive Rows Container --}}
                 <div id="add-obat-rows-container" class="space-y-2.5"></div>
 
-                {{-- Kontrol Multiplier: Jumlah Tank (Semprot) vs Populasi Target (Kocor / Tabur) --}}
+                {{-- Kontrol Multiplier: Jumlah Tank (Semprot) vs Wadah/Populasi (Kocor / Tabur) --}}
                 <div class="rounded-xl border border-emerald-200 bg-white p-3 space-y-2.5 shadow-2xs">
                     {{-- 1. Blok Kontrol Tank (Semprot) --}}
-                    <div id="add-tank-control-wrapper" class="flex items-center justify-between gap-2">
+                    <div id="add-tank-control-wrapper" class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                         <div class="space-y-0.5 min-w-0">
                             <label for="add-jumlah-tank" class="text-xs font-bold text-gray-900 flex items-center gap-1.5">
                                 <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -1145,10 +1164,24 @@
                                 <span>Jumlah Tank Semprot</span>
                             </label>
                             <p id="add-tank-hint-text" class="text-[11px] text-gray-500">
-                                Takaran dosis dihitung untuk 1 tangki semprot (±16L).
+                                Pilih 1 Tank atau 1/2 Tank, atau sesuaikan jumlah tangki (±16L).
                             </p>
                         </div>
-                        <div class="shrink-0">
+                        <div class="shrink-0 flex flex-wrap items-center gap-2">
+                            <div class="inline-flex items-center gap-1.5">
+                                <button type="button"
+                                        id="add-tank-preset-1"
+                                        onclick="setTank('add', 1)"
+                                        class="px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer shadow-2xs bg-emerald-600 text-white border-emerald-600">
+                                    1 Tank
+                                </button>
+                                <button type="button"
+                                        id="add-tank-preset-half"
+                                        onclick="setTank('add', 0.5)"
+                                        class="px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer shadow-2xs bg-gray-50 text-gray-700 border-gray-300 hover:bg-emerald-50">
+                                    1/2 Tank
+                                </button>
+                            </div>
                             <div class="inline-flex items-center rounded-xl border border-gray-300 bg-gray-50 p-0.5 shadow-2xs">
                                 <button type="button"
                                         onclick="stepTank('add', -1)"
@@ -1175,48 +1208,141 @@
                         </div>
                     </div>
 
-                    {{-- 2. Blok Dosis Campuran per Tanaman (Kocor & Tabur) - Mengambil Populasi Otomatis dari Data Tanaman --}}
-                    <div id="add-populasi-control-wrapper" class="hidden flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-xl bg-amber-50/90 border border-amber-200 shadow-2xs">
-                        <div class="space-y-0.5 min-w-0">
-                            <label for="add-dosis-per-tanaman" id="add-dosis-per-tanaman-label" class="text-xs font-bold text-amber-950 flex items-center gap-1.5 cursor-pointer">
-                                <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m3.75 9v6m3-3H9m1.5-12H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/>
-                                </svg>
-                                <span id="add-dosis-per-tanaman-title">Dosis Air Kocor per {{ $crop->populasi_unit_label }}</span>
-                            </label>
-                            <p id="add-populasi-hint-text" class="text-[11px] text-amber-800">
-                                Takaran air kocor per {{ $crop->populasi_unit_label }} untuk seluruh populasi ({{ $crop->numeric_populasi }} {{ $crop->populasi_unit_label }}). Dosis obat adalah total campuran.
-                            </p>
-                        </div>
-                        <div class="shrink-0 flex flex-wrap items-center gap-2">
-                            {{-- Input Tersembunyi: Otomatis Mengambil Populasi Tanaman --}}
-                            <input type="hidden"
-                                   id="add-populasi-target"
-                                   name="populasi_target"
-                                   value="{{ (float) ($crop->numeric_populasi ?: 1) }}">
-
-                            {{-- Badge Info Populasi Tanaman --}}
-                            <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-amber-300 bg-white shadow-2xs font-bold text-xs text-amber-950" title="Populasi tanaman otomatis dari data komoditas">
+                    {{-- 2. Blok Wadah Kocor & Populasi (Kocor & Tabur) --}}
+                    <div id="add-populasi-control-wrapper" class="hidden flex flex-col gap-2.5 p-3 rounded-xl bg-amber-50/90 border border-amber-200 shadow-2xs">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div class="space-y-0.5 min-w-0">
+                                <label for="add-kocor-jumlah-wadah" id="add-dosis-per-tanaman-label" class="text-xs font-bold text-amber-950 flex items-center gap-1.5 cursor-pointer">
+                                    <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m3.75 9v6m3-3H9m1.5-12H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/>
+                                    </svg>
+                                    <span id="add-dosis-per-tanaman-title">Wadah &amp; Jumlah Larutan Kocor</span>
+                                </label>
+                                <p id="add-populasi-hint-text" class="text-[11px] text-amber-800">
+                                    Pilih kapasitas wadah kocor dan jumlah wadah untuk populasi ({{ $crop->numeric_populasi }} {{ $crop->populasi_unit_label }}).
+                                </p>
+                            </div>
+                            <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-amber-300 bg-white shadow-2xs font-bold text-xs text-amber-950 shrink-0 self-start sm:self-auto" title="Populasi tanaman otomatis dari data komoditas">
                                 <span class="text-[10px] text-gray-500 font-medium">Populasi:</span>
                                 <span class="font-extrabold text-amber-950">{{ $crop->populasi ?: ($crop->numeric_populasi . ' ' . $crop->populasi_unit_label) }}</span>
                             </div>
+                        </div>
 
-                            {{-- Volume Air Kocor (Khusus Metode Kocor) --}}
-                            <div id="add-dosis-air-kocor-wrapper" class="inline-flex items-center rounded-xl border border-amber-300 bg-white p-0.5 shadow-2xs" title="Volume larutan siraman air per tanaman">
-                                <span class="text-[10px] font-semibold text-gray-500 pl-2 pr-1">Air:</span>
-                                <input type="number"
-                                       id="add-dosis-per-tanaman"
-                                       name="dosis_per_tanaman"
-                                       value="200"
-                                       min="0.1"
-                                       step="any"
-                                       placeholder="200"
-                                       class="w-14 text-center font-black text-sm text-gray-900 bg-transparent border-0 focus:ring-0 focus:outline-none p-0"
-                                       oninput="updateObatSummary('add', true)">
-                                <span id="add-dosis-per-tanaman-unit" class="text-xs font-bold text-amber-900 pr-2 pl-1 select-none">
-                                    ml / {{ $crop->populasi_unit_label }}
-                                </span>
+                        {{-- Input Tersembunyi: Otomatis Mengambil Populasi Tanaman --}}
+                        <input type="hidden"
+                               id="add-populasi-target"
+                               name="populasi_target"
+                               value="{{ (float) ($crop->numeric_populasi ?: 1) }}">
+
+                        {{-- Pilihan Wadah & Jumlah Wadah (Khusus Metode Kocor) --}}
+                        <div id="add-kocor-wadah-controls" class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1 border-t border-amber-200/70">
+                            <div class="grid grid-cols-3 gap-1.5 flex-1">
+                                <label class="relative block cursor-pointer">
+                                    <input type="radio" name="wadah_kocor" value="150" checked onchange="updateObatSummary('add')" class="sr-only peer">
+                                    <div class="py-1.5 px-2 text-center rounded-xl border border-amber-300 bg-white peer-checked:bg-amber-600 peer-checked:border-amber-600 peer-checked:text-white font-bold text-[11px] text-amber-950 transition-all shadow-2xs">
+                                        150L <span class="font-normal opacity-90">(Besar)</span>
+                                    </div>
+                                </label>
+                                <label class="relative block cursor-pointer">
+                                    <input type="radio" name="wadah_kocor" value="60" onchange="updateObatSummary('add')" class="sr-only peer">
+                                    <div class="py-1.5 px-2 text-center rounded-xl border border-amber-300 bg-white peer-checked:bg-amber-600 peer-checked:border-amber-600 peer-checked:text-white font-bold text-[11px] text-amber-950 transition-all shadow-2xs">
+                                        60L <span class="font-normal opacity-90">(Sedang)</span>
+                                    </div>
+                                </label>
+                                <label class="relative block cursor-pointer">
+                                    <input type="radio" name="wadah_kocor" value="15" onchange="updateObatSummary('add')" class="sr-only peer">
+                                    <div class="py-1.5 px-2 text-center rounded-xl border border-amber-300 bg-white peer-checked:bg-amber-600 peer-checked:border-amber-600 peer-checked:text-white font-bold text-[11px] text-amber-950 transition-all shadow-2xs">
+                                        15L <span class="font-normal opacity-90">(Galon)</span>
+                                    </div>
+                                </label>
                             </div>
+                            <div class="shrink-0 flex items-center justify-between sm:justify-end gap-2">
+                                <span class="text-[11px] font-bold text-amber-900">Jumlah:</span>
+                                <div class="inline-flex items-center rounded-xl border border-amber-300 bg-white p-0.5 shadow-2xs">
+                                    <button type="button"
+                                            onclick="stepKocorWadah('add', -1)"
+                                            class="w-7 h-7 flex items-center justify-center rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold border border-amber-200 text-sm cursor-pointer transition-colors"
+                                            title="Kurangi jumlah wadah">
+                                        −
+                                    </button>
+                                    <input type="number"
+                                           id="add-kocor-jumlah-wadah"
+                                           name="jumlah_tank"
+                                           value="1"
+                                           min="0.5"
+                                           step="any"
+                                           disabled
+                                           class="w-11 text-center font-black text-sm text-gray-900 bg-transparent border-0 focus:ring-0 focus:outline-none p-0"
+                                           oninput="updateObatSummary('add')">
+                                    <span class="text-[11px] font-bold text-amber-900 pr-1.5">Wadah</span>
+                                    <button type="button"
+                                            onclick="stepKocorWadah('add', 1)"
+                                            class="w-7 h-7 flex items-center justify-center rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold border border-amber-200 text-sm cursor-pointer transition-colors"
+                                            title="Tambah jumlah wadah">
+                                        +
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        {{-- Pilihan Takaran Air per Tanaman (Khusus Metode Kocor) --}}
+                        <div id="add-kocor-dosis-per-tanaman-controls" class="pt-1.5 border-t border-amber-200/70 space-y-1.5">
+                            <span class="block text-[11px] font-bold text-amber-900">Takaran Kocor per {{ ucfirst($crop->populasi_unit_label) }}</span>
+                            <div class="grid grid-cols-3 gap-1.5">
+                                <label class="relative block cursor-pointer">
+                                    <input type="radio" name="dosis_per_tanaman" value="100" onchange="updateObatSummary('add')" class="sr-only peer" disabled>
+                                    <div class="py-1.5 px-2 text-center rounded-xl border border-amber-300 bg-white peer-checked:bg-amber-600 peer-checked:border-amber-600 peer-checked:text-white font-bold text-[11px] text-amber-950 transition-all shadow-2xs">
+                                        100 ml
+                                    </div>
+                                </label>
+                                <label class="relative block cursor-pointer">
+                                    <input type="radio" name="dosis_per_tanaman" value="150" onchange="updateObatSummary('add')" class="sr-only peer" disabled>
+                                    <div class="py-1.5 px-2 text-center rounded-xl border border-amber-300 bg-white peer-checked:bg-amber-600 peer-checked:border-amber-600 peer-checked:text-white font-bold text-[11px] text-amber-950 transition-all shadow-2xs">
+                                        150 ml
+                                    </div>
+                                </label>
+                                <label class="relative block cursor-pointer">
+                                    <input type="radio" name="dosis_per_tanaman" value="200" checked onchange="updateObatSummary('add')" class="sr-only peer" disabled>
+                                    <div class="py-1.5 px-2 text-center rounded-xl border border-amber-300 bg-white peer-checked:bg-amber-600 peer-checked:border-amber-600 peer-checked:text-white font-bold text-[11px] text-amber-950 transition-all shadow-2xs">
+                                        200 ml
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        {{-- Pilihan Takaran Sendok per Tanaman (Khusus Metode Tabur) --}}
+                        <div id="add-tabur-takaran-controls" class="hidden pt-1.5 border-t border-amber-200/70 space-y-1.5">
+                            <span class="block text-[11px] font-bold text-amber-900">Takaran Tabur per {{ ucfirst($crop->populasi_unit_label) }}</span>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <label class="relative block cursor-pointer">
+                                    <input type="radio" name="takaran_tabur" value="1_sdm_rata" checked onchange="updateObatSummary('add')" class="sr-only peer" disabled>
+                                    <div class="py-1.5 px-2 text-center rounded-xl border border-amber-300 bg-white peer-checked:bg-orange-600 peer-checked:border-orange-600 peer-checked:text-white font-bold text-[11px] text-amber-950 transition-all shadow-2xs">
+                                        1 sdm <span class="font-normal opacity-90">(Rata)</span>
+                                    </div>
+                                </label>
+                                <label class="relative block cursor-pointer">
+                                    <input type="radio" name="takaran_tabur" value="1_sdm_munjung" onchange="updateObatSummary('add')" class="sr-only peer" disabled>
+                                    <div class="py-1.5 px-2 text-center rounded-xl border border-amber-300 bg-white peer-checked:bg-orange-600 peer-checked:border-orange-600 peer-checked:text-white font-bold text-[11px] text-amber-950 transition-all shadow-2xs">
+                                        1 sdm <span class="font-normal opacity-90">(Munjung)</span>
+                                    </div>
+                                </label>
+                                <label class="relative block cursor-pointer">
+                                    <input type="radio" name="takaran_tabur" value="1_sdt_rata" onchange="updateObatSummary('add')" class="sr-only peer" disabled>
+                                    <div class="py-1.5 px-2 text-center rounded-xl border border-amber-300 bg-white peer-checked:bg-orange-600 peer-checked:border-orange-600 peer-checked:text-white font-bold text-[11px] text-amber-950 transition-all shadow-2xs">
+                                        1 sdt <span class="font-normal opacity-90">(Rata)</span>
+                                    </div>
+                                </label>
+                                <label class="relative block cursor-pointer">
+                                    <input type="radio" name="takaran_tabur" value="1_sdt_munjung" onchange="updateObatSummary('add')" class="sr-only peer" disabled>
+                                    <div class="py-1.5 px-2 text-center rounded-xl border border-amber-300 bg-white peer-checked:bg-orange-600 peer-checked:border-orange-600 peer-checked:text-white font-bold text-[11px] text-amber-950 transition-all shadow-2xs">
+                                        1 sdt <span class="font-normal opacity-90">(Munjung)</span>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div id="add-dosis-air-kocor-wrapper" class="hidden">
+                            <span id="add-dosis-per-tanaman-unit" class="hidden">ml / {{ $crop->populasi_unit_label }}</span>
                         </div>
                     </div>
 
@@ -1337,7 +1463,7 @@
 <div id="modal-edit-activity"
      onclick="if(event.target === this) closeModal('modal-edit-activity')"
      class="fixed inset-0 z-[99995] hidden items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs">
-    <div class="bg-white rounded-t-[28px] sm:rounded-2xl max-w-xl w-full shadow-2xl border border-gray-200 max-h-[90dvh] sm:max-h-[90vh] flex flex-col overflow-hidden animate-slide-up">
+    <div class="bg-white rounded-t-[28px] sm:rounded-2xl max-w-xl w-full shadow-2xl border border-gray-200 max-h-[90dvh] sm:max-h-[90vh] flex flex-col overflow-clip animate-slide-up">
         {{-- Drag Pill for Mobile --}}
         <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto my-2.5 sm:hidden shrink-0"></div>
 
@@ -1438,21 +1564,21 @@
                         <span id="edit-metode-badge" class="text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">Semprot</span>
                     </div>
                     <div class="grid grid-cols-3 gap-2 pt-1">
-                        <label class="cursor-pointer">
+                        <label class="relative block cursor-pointer">
                             <input type="radio" name="metode_aplikasi" value="Semprot" checked onchange="setMetodeAplikasi('edit', 'Semprot')" class="sr-only peer">
                             <div class="py-2 px-2 text-center rounded-xl border border-gray-200 bg-gray-50/70 peer-checked:bg-emerald-600 peer-checked:border-emerald-600 peer-checked:text-white font-bold text-xs text-gray-700 transition-all shadow-2xs flex flex-col sm:flex-row items-center justify-center gap-1">
                                 <span>🌧️</span>
                                 <span>Semprot</span>
                             </div>
                         </label>
-                        <label class="cursor-pointer">
+                        <label class="relative block cursor-pointer">
                             <input type="radio" name="metode_aplikasi" value="Kocor" onchange="setMetodeAplikasi('edit', 'Kocor')" class="sr-only peer">
                             <div class="py-2 px-2 text-center rounded-xl border border-gray-200 bg-gray-50/70 peer-checked:bg-amber-600 peer-checked:border-amber-600 peer-checked:text-white font-bold text-xs text-gray-700 transition-all shadow-2xs flex flex-col sm:flex-row items-center justify-center gap-1">
                                 <span>🪣</span>
                                 <span>Kocor</span>
                             </div>
                         </label>
-                        <label class="cursor-pointer">
+                        <label class="relative block cursor-pointer">
                             <input type="radio" name="metode_aplikasi" value="Tabur" onchange="setMetodeAplikasi('edit', 'Tabur')" class="sr-only peer">
                             <div class="py-2 px-2 text-center rounded-xl border border-gray-200 bg-gray-50/70 peer-checked:bg-orange-600 peer-checked:border-orange-600 peer-checked:text-white font-bold text-xs text-gray-700 transition-all shadow-2xs flex flex-col sm:flex-row items-center justify-center gap-1">
                                 <span>🌾</span>
@@ -1468,7 +1594,7 @@
                 {{-- Kontrol Multiplier: Jumlah Tank (Semprot) vs Populasi Target (Kocor / Tabur) --}}
                 <div class="rounded-xl border border-emerald-200 bg-white p-3 space-y-2.5 shadow-2xs">
                     {{-- 1. Blok Kontrol Tank (Semprot) --}}
-                    <div id="edit-tank-control-wrapper" class="flex items-center justify-between gap-2">
+                    <div id="edit-tank-control-wrapper" class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                         <div class="space-y-0.5 min-w-0">
                             <label for="edit-jumlah-tank" class="text-xs font-bold text-gray-900 flex items-center gap-1.5">
                                 <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -1477,10 +1603,24 @@
                                 <span>Jumlah Tank Semprot</span>
                             </label>
                             <p id="edit-tank-hint-text" class="text-[11px] text-gray-500">
-                                Takaran dosis dihitung untuk 1 tangki semprot (±16L).
+                                Pilih 1 Tank atau 1/2 Tank, atau sesuaikan jumlah tangki (±16L).
                             </p>
                         </div>
-                        <div class="shrink-0">
+                        <div class="shrink-0 flex flex-wrap items-center gap-2">
+                            <div class="inline-flex items-center gap-1.5">
+                                <button type="button"
+                                        id="edit-tank-preset-1"
+                                        onclick="setTank('edit', 1)"
+                                        class="px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer shadow-2xs bg-emerald-600 text-white border-emerald-600">
+                                    1 Tank
+                                </button>
+                                <button type="button"
+                                        id="edit-tank-preset-half"
+                                        onclick="setTank('edit', 0.5)"
+                                        class="px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer shadow-2xs bg-gray-50 text-gray-700 border-gray-300 hover:bg-emerald-50">
+                                    1/2 Tank
+                                </button>
+                            </div>
                             <div class="inline-flex items-center rounded-xl border border-gray-300 bg-gray-50 p-0.5 shadow-2xs">
                                 <button type="button"
                                         onclick="stepTank('edit', -1)"
@@ -1507,48 +1647,141 @@
                         </div>
                     </div>
 
-                    {{-- 2. Blok Dosis Campuran per Tanaman (Kocor & Tabur) - Mengambil Populasi Otomatis dari Data Tanaman --}}
-                    <div id="edit-populasi-control-wrapper" class="hidden flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-xl bg-amber-50/90 border border-amber-200 shadow-2xs">
-                        <div class="space-y-0.5 min-w-0">
-                            <label for="edit-dosis-per-tanaman" id="edit-dosis-per-tanaman-label" class="text-xs font-bold text-amber-950 flex items-center gap-1.5 cursor-pointer">
-                                <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m3.75 9v6m3-3H9m1.5-12H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/>
-                                </svg>
-                                <span id="edit-dosis-per-tanaman-title">Dosis Air Kocor per {{ $crop->populasi_unit_label }}</span>
-                            </label>
-                            <p id="edit-populasi-hint-text" class="text-[11px] text-amber-800">
-                                Takaran air kocor per {{ $crop->populasi_unit_label }} untuk seluruh populasi ({{ $crop->numeric_populasi }} {{ $crop->populasi_unit_label }}). Dosis obat adalah total campuran.
-                            </p>
-                        </div>
-                        <div class="shrink-0 flex flex-wrap items-center gap-2">
-                            {{-- Input Tersembunyi: Otomatis Mengambil Populasi Tanaman --}}
-                            <input type="hidden"
-                                   id="edit-populasi-target"
-                                   name="populasi_target"
-                                   value="{{ (float) ($crop->numeric_populasi ?: 1) }}">
-
-                            {{-- Badge Info Populasi Tanaman --}}
-                            <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-amber-300 bg-white shadow-2xs font-bold text-xs text-amber-950" title="Populasi tanaman otomatis dari data komoditas">
+                    {{-- 2. Blok Wadah Kocor & Populasi (Kocor & Tabur) --}}
+                    <div id="edit-populasi-control-wrapper" class="hidden flex flex-col gap-2.5 p-3 rounded-xl bg-amber-50/90 border border-amber-200 shadow-2xs">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div class="space-y-0.5 min-w-0">
+                                <label for="edit-kocor-jumlah-wadah" id="edit-dosis-per-tanaman-label" class="text-xs font-bold text-amber-950 flex items-center gap-1.5 cursor-pointer">
+                                    <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m3.75 9v6m3-3H9m1.5-12H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/>
+                                    </svg>
+                                    <span id="edit-dosis-per-tanaman-title">Wadah &amp; Jumlah Larutan Kocor</span>
+                                </label>
+                                <p id="edit-populasi-hint-text" class="text-[11px] text-amber-800">
+                                    Pilih kapasitas wadah kocor dan jumlah wadah untuk populasi ({{ $crop->numeric_populasi }} {{ $crop->populasi_unit_label }}).
+                                </p>
+                            </div>
+                            <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-amber-300 bg-white shadow-2xs font-bold text-xs text-amber-950 shrink-0 self-start sm:self-auto" title="Populasi tanaman otomatis dari data komoditas">
                                 <span class="text-[10px] text-gray-500 font-medium">Populasi:</span>
                                 <span class="font-extrabold text-amber-950">{{ $crop->populasi ?: ($crop->numeric_populasi . ' ' . $crop->populasi_unit_label) }}</span>
                             </div>
+                        </div>
 
-                            {{-- Volume Air Kocor (Khusus Metode Kocor) --}}
-                            <div id="edit-dosis-air-kocor-wrapper" class="inline-flex items-center rounded-xl border border-amber-300 bg-white p-0.5 shadow-2xs" title="Volume larutan siraman air per tanaman">
-                                <span class="text-[10px] font-semibold text-gray-500 pl-2 pr-1">Air:</span>
-                                <input type="number"
-                                       id="edit-dosis-per-tanaman"
-                                       name="dosis_per_tanaman"
-                                       value="200"
-                                       min="0.1"
-                                       step="any"
-                                       placeholder="200"
-                                       class="w-14 text-center font-black text-sm text-gray-900 bg-transparent border-0 focus:ring-0 focus:outline-none p-0"
-                                       oninput="updateObatSummary('edit', true)">
-                                <span id="edit-dosis-per-tanaman-unit" class="text-xs font-bold text-amber-900 pr-2 pl-1 select-none">
-                                    ml / {{ $crop->populasi_unit_label }}
-                                </span>
+                        {{-- Input Tersembunyi: Otomatis Mengambil Populasi Tanaman --}}
+                        <input type="hidden"
+                               id="edit-populasi-target"
+                               name="populasi_target"
+                               value="{{ (float) ($crop->numeric_populasi ?: 1) }}">
+
+                        {{-- Pilihan Wadah & Jumlah Wadah (Khusus Metode Kocor) --}}
+                        <div id="edit-kocor-wadah-controls" class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1 border-t border-amber-200/70">
+                            <div class="grid grid-cols-3 gap-1.5 flex-1">
+                                <label class="relative block cursor-pointer">
+                                    <input type="radio" name="wadah_kocor" value="150" checked onchange="updateObatSummary('edit')" class="sr-only peer">
+                                    <div class="py-1.5 px-2 text-center rounded-xl border border-amber-300 bg-white peer-checked:bg-amber-600 peer-checked:border-amber-600 peer-checked:text-white font-bold text-[11px] text-amber-950 transition-all shadow-2xs">
+                                        150L <span class="font-normal opacity-90">(Besar)</span>
+                                    </div>
+                                </label>
+                                <label class="relative block cursor-pointer">
+                                    <input type="radio" name="wadah_kocor" value="60" onchange="updateObatSummary('edit')" class="sr-only peer">
+                                    <div class="py-1.5 px-2 text-center rounded-xl border border-amber-300 bg-white peer-checked:bg-amber-600 peer-checked:border-amber-600 peer-checked:text-white font-bold text-[11px] text-amber-950 transition-all shadow-2xs">
+                                        60L <span class="font-normal opacity-90">(Sedang)</span>
+                                    </div>
+                                </label>
+                                <label class="relative block cursor-pointer">
+                                    <input type="radio" name="wadah_kocor" value="15" onchange="updateObatSummary('edit')" class="sr-only peer">
+                                    <div class="py-1.5 px-2 text-center rounded-xl border border-amber-300 bg-white peer-checked:bg-amber-600 peer-checked:border-amber-600 peer-checked:text-white font-bold text-[11px] text-amber-950 transition-all shadow-2xs">
+                                        15L <span class="font-normal opacity-90">(Galon)</span>
+                                    </div>
+                                </label>
                             </div>
+                            <div class="shrink-0 flex items-center justify-between sm:justify-end gap-2">
+                                <span class="text-[11px] font-bold text-amber-900">Jumlah:</span>
+                                <div class="inline-flex items-center rounded-xl border border-amber-300 bg-white p-0.5 shadow-2xs">
+                                    <button type="button"
+                                            onclick="stepKocorWadah('edit', -1)"
+                                            class="w-7 h-7 flex items-center justify-center rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold border border-amber-200 text-sm cursor-pointer transition-colors"
+                                            title="Kurangi jumlah wadah">
+                                        −
+                                    </button>
+                                    <input type="number"
+                                           id="edit-kocor-jumlah-wadah"
+                                           name="jumlah_tank"
+                                           value="1"
+                                           min="0.5"
+                                           step="any"
+                                           disabled
+                                           class="w-11 text-center font-black text-sm text-gray-900 bg-transparent border-0 focus:ring-0 focus:outline-none p-0"
+                                           oninput="updateObatSummary('edit')">
+                                    <span class="text-[11px] font-bold text-amber-900 pr-1.5">Wadah</span>
+                                    <button type="button"
+                                            onclick="stepKocorWadah('edit', 1)"
+                                            class="w-7 h-7 flex items-center justify-center rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold border border-amber-200 text-sm cursor-pointer transition-colors"
+                                            title="Tambah jumlah wadah">
+                                        +
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        {{-- Pilihan Takaran Air per Tanaman (Khusus Metode Kocor) --}}
+                        <div id="edit-kocor-dosis-per-tanaman-controls" class="pt-1.5 border-t border-amber-200/70 space-y-1.5">
+                            <span class="block text-[11px] font-bold text-amber-900">Takaran Kocor per {{ ucfirst($crop->populasi_unit_label) }}</span>
+                            <div class="grid grid-cols-3 gap-1.5">
+                                <label class="relative block cursor-pointer">
+                                    <input type="radio" name="dosis_per_tanaman" value="100" onchange="updateObatSummary('edit')" class="sr-only peer" disabled>
+                                    <div class="py-1.5 px-2 text-center rounded-xl border border-amber-300 bg-white peer-checked:bg-amber-600 peer-checked:border-amber-600 peer-checked:text-white font-bold text-[11px] text-amber-950 transition-all shadow-2xs">
+                                        100 ml
+                                    </div>
+                                </label>
+                                <label class="relative block cursor-pointer">
+                                    <input type="radio" name="dosis_per_tanaman" value="150" onchange="updateObatSummary('edit')" class="sr-only peer" disabled>
+                                    <div class="py-1.5 px-2 text-center rounded-xl border border-amber-300 bg-white peer-checked:bg-amber-600 peer-checked:border-amber-600 peer-checked:text-white font-bold text-[11px] text-amber-950 transition-all shadow-2xs">
+                                        150 ml
+                                    </div>
+                                </label>
+                                <label class="relative block cursor-pointer">
+                                    <input type="radio" name="dosis_per_tanaman" value="200" checked onchange="updateObatSummary('edit')" class="sr-only peer" disabled>
+                                    <div class="py-1.5 px-2 text-center rounded-xl border border-amber-300 bg-white peer-checked:bg-amber-600 peer-checked:border-amber-600 peer-checked:text-white font-bold text-[11px] text-amber-950 transition-all shadow-2xs">
+                                        200 ml
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        {{-- Pilihan Takaran Sendok per Tanaman (Khusus Metode Tabur) --}}
+                        <div id="edit-tabur-takaran-controls" class="hidden pt-1.5 border-t border-amber-200/70 space-y-1.5">
+                            <span class="block text-[11px] font-bold text-amber-900">Takaran Tabur per {{ ucfirst($crop->populasi_unit_label) }}</span>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <label class="relative block cursor-pointer">
+                                    <input type="radio" name="takaran_tabur" value="1_sdm_rata" checked onchange="updateObatSummary('edit')" class="sr-only peer" disabled>
+                                    <div class="py-1.5 px-2 text-center rounded-xl border border-amber-300 bg-white peer-checked:bg-orange-600 peer-checked:border-orange-600 peer-checked:text-white font-bold text-[11px] text-amber-950 transition-all shadow-2xs">
+                                        1 sdm <span class="font-normal opacity-90">(Rata)</span>
+                                    </div>
+                                </label>
+                                <label class="relative block cursor-pointer">
+                                    <input type="radio" name="takaran_tabur" value="1_sdm_munjung" onchange="updateObatSummary('edit')" class="sr-only peer" disabled>
+                                    <div class="py-1.5 px-2 text-center rounded-xl border border-amber-300 bg-white peer-checked:bg-orange-600 peer-checked:border-orange-600 peer-checked:text-white font-bold text-[11px] text-amber-950 transition-all shadow-2xs">
+                                        1 sdm <span class="font-normal opacity-90">(Munjung)</span>
+                                    </div>
+                                </label>
+                                <label class="relative block cursor-pointer">
+                                    <input type="radio" name="takaran_tabur" value="1_sdt_rata" onchange="updateObatSummary('edit')" class="sr-only peer" disabled>
+                                    <div class="py-1.5 px-2 text-center rounded-xl border border-amber-300 bg-white peer-checked:bg-orange-600 peer-checked:border-orange-600 peer-checked:text-white font-bold text-[11px] text-amber-950 transition-all shadow-2xs">
+                                        1 sdt <span class="font-normal opacity-90">(Rata)</span>
+                                    </div>
+                                </label>
+                                <label class="relative block cursor-pointer">
+                                    <input type="radio" name="takaran_tabur" value="1_sdt_munjung" onchange="updateObatSummary('edit')" class="sr-only peer" disabled>
+                                    <div class="py-1.5 px-2 text-center rounded-xl border border-amber-300 bg-white peer-checked:bg-orange-600 peer-checked:border-orange-600 peer-checked:text-white font-bold text-[11px] text-amber-950 transition-all shadow-2xs">
+                                        1 sdt <span class="font-normal opacity-90">(Munjung)</span>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div id="edit-dosis-air-kocor-wrapper" class="hidden">
+                            <span id="edit-dosis-per-tanaman-unit" class="hidden">ml / {{ $crop->populasi_unit_label }}</span>
                         </div>
                     </div>
 
@@ -1713,6 +1946,55 @@
                 <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
                 </svg>
+            </button>
+        </div>
+    </div>
+</div>
+
+{{-- ══════════════════════════════════════════════════════════════ --}}
+{{-- MODAL: RINCIAN APLIKASI OBAT                                   --}}
+{{-- ══════════════════════════════════════════════════════════════ --}}
+<div id="modal-obat-detail"
+     onclick="if(event.target === this) closeModal('modal-obat-detail')"
+     class="fixed inset-0 z-[99995] hidden items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs">
+    <div class="bg-white rounded-t-[28px] sm:rounded-2xl max-w-lg w-full shadow-2xl border border-gray-200 max-h-[90dvh] sm:max-h-[85vh] flex flex-col overflow-hidden animate-slide-up">
+        {{-- Drag Pill for Mobile --}}
+        <div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto my-2.5 sm:hidden shrink-0"></div>
+
+        {{-- Header Modal --}}
+        <div class="flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 border-b border-gray-100 bg-white shrink-0">
+            <div class="min-w-0">
+                <h3 id="obat-detail-title" class="text-base font-bold text-gray-900 truncate">Rincian Aplikasi Obat</h3>
+                <p id="obat-detail-subtitle" class="text-xs text-text-muted mt-0.5 truncate"></p>
+            </div>
+            <button type="button"
+                    onclick="closeModal('modal-obat-detail')"
+                    class="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer shrink-0"
+                    title="Tutup (Esc)">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+
+        {{-- Body Scrollable --}}
+        <div class="flex-1 overflow-y-auto overscroll-contain px-4 sm:px-6 py-4 space-y-3.5">
+            <div id="obat-detail-meta" class="hidden flex-wrap items-center gap-1.5 pb-3 border-b border-gray-100"></div>
+
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-gray-500">Daftar Obat / Bahan</span>
+                <span id="obat-detail-count-badge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800"></span>
+            </div>
+
+            <div id="obat-detail-list" class="space-y-2"></div>
+        </div>
+
+        {{-- Footer --}}
+        <div class="flex items-center justify-end px-4 sm:px-6 py-3 border-t border-gray-100 bg-gray-50/95 shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <button type="button"
+                    onclick="closeModal('modal-obat-detail')"
+                    class="w-full sm:w-auto px-5 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer">
+                Tutup
             </button>
         </div>
     </div>
@@ -2322,12 +2604,12 @@
     let isAddActivityConfirmed = false;
 
     const MANUAL_OBAT_UNITS = [
-        'ml', 'gram', 'kg', 'liter', 'sachet', 'bungkus', 'sdm', 'pcs', 'buah', 'karung', 'meter', 'unit'
+        'sendok', 'ml', 'liter', 'gram', 'kg', 'sachet', 'bungkus', 'sdm', 'pcs', 'buah', 'karung', 'meter', 'unit'
     ];
 
     function normalizeManualUnit(rawUnit) {
         const trimmed = (rawUnit || '').trim();
-        if (!trimmed) return 'ml';
+        if (!trimmed) return 'sendok';
         const u = trimmed.toLowerCase();
         const map = {
             'g': 'gram',
@@ -2354,20 +2636,21 @@
             .replace(/'/g, '&#039;');
     }
 
-    function addObatRow(prefix, initialName = '', initialDose = '', initialUnit = 'ml') {
+    function addObatRow(prefix, initialName = '', initialDose = '', initialUnit = 'sendok', initialSendokGram = '') {
         const container = document.getElementById(`${prefix}-obat-rows-container`);
         if (!container) return;
 
         const currentMetode = getMetodeAplikasi(prefix);
-        const activeUnit = normalizeManualUnit(initialUnit || 'ml');
+        const activeUnit = normalizeManualUnit(initialUnit || 'sendok');
         const isCustomUnit = Boolean(activeUnit && !MANUAL_OBAT_UNITS.includes(activeUnit));
+        const isSendokUnit = (!isCustomUnit && activeUnit === 'sendok');
         const activeLabel = currentMetode === 'Semprot'
             ? 'Dosis Obat (per Tank)'
             : (currentMetode === 'Kocor' ? 'Dosis Obat (Campuran Kocor)' : 'Total Dosis Obat (Tabur)');
-        const activePlaceholder = activeUnit === 'ml' ? 'Misal: 50' : (activeUnit === 'gram' ? 'Misal: 25' : 'Misal: 1');
+        const activePlaceholder = activeUnit === 'sendok' ? 'Misal: 2' : (activeUnit === 'ml' ? 'Misal: 50' : (activeUnit === 'gram' ? 'Misal: 25' : 'Misal: 1'));
 
         const unitOptionsHtml = MANUAL_OBAT_UNITS
-            .map(u => `<option value="${escapeHtml(u)}" ${!isCustomUnit && u === activeUnit ? 'selected' : ''}>${escapeHtml(u)}</option>`)
+            .map(u => `<option value="${escapeHtml(u)}" ${!isCustomUnit && u === activeUnit ? 'selected' : ''}>${escapeHtml(u === 'sendok' ? 'sendok (takaran)' : u)}</option>`)
             .join('') + `<option value="__custom__">+ Ketik satuan sendiri...</option>`;
 
         const row = document.createElement('div');
@@ -2440,6 +2723,31 @@
                     </div>
                 </div>
             </div>
+
+            <div class="sendok-equiv-wrap ${isSendokUnit ? '' : 'hidden'} mt-1 pt-2.5 border-t border-dashed border-emerald-200/90">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200/90 p-2.5">
+                    <div class="flex-1 min-w-0">
+                        <label class="block text-[10px] font-bold text-emerald-900 uppercase tracking-wider mb-1">
+                            Takaran Setara (1 Sendok)
+                        </label>
+                        <div class="flex items-center rounded-xl border border-emerald-300 bg-white overflow-hidden focus-within:border-primary focus-within:ring-1 focus-within:ring-emerald-500 transition-all">
+                            <span class="px-3 py-2 text-[11px] font-bold text-emerald-800 bg-emerald-50/90 border-r border-emerald-200 shrink-0 select-none">
+                                1 sendok =
+                            </span>
+                            <input type="number"
+                                   step="any"
+                                   min="0"
+                                   value="${escapeHtml(initialSendokGram)}"
+                                   placeholder="Misal: 15"
+                                   class="sendok-gram-input w-full px-3 py-2 text-xs font-extrabold text-gray-900 bg-transparent border-0 focus:ring-0 focus:outline-none">
+                            <span class="px-3 py-2 text-[11px] font-bold text-emerald-800 bg-emerald-50/90 border-l border-emerald-200 shrink-0 select-none">
+                                gr
+                            </span>
+                        </div>
+                    </div>
+                    <div class="sendok-total-gram-hint shrink-0 empty:hidden px-2.5 py-1.5 rounded-lg bg-white border border-emerald-200 text-[11px] font-extrabold text-emerald-800 shadow-2xs self-start sm:self-end"></div>
+                </div>
+            </div>
         `;
 
         container.appendChild(row);
@@ -2451,6 +2759,14 @@
         const customWrap = row.querySelector('.obat-unit-custom-wrap');
         const customInput = row.querySelector('.obat-unit-custom');
         const cancelCustomBtn = row.querySelector('.btn-cancel-custom-unit');
+        const sendokEquivWrap = row.querySelector('.sendok-equiv-wrap');
+        const sendokGramInput = row.querySelector('.sendok-gram-input');
+
+        const toggleSendokWrap = () => {
+            if (!sendokEquivWrap) return;
+            const show = !unitSelect.classList.contains('hidden') && unitSelect.value === 'sendok';
+            sendokEquivWrap.classList.toggle('hidden', !show);
+        };
 
         nameInput.addEventListener('input', () => {
             clearBtn.classList.toggle('hidden', !nameInput.value.trim());
@@ -2468,17 +2784,25 @@
             updateObatSummary(prefix);
         });
 
+        if (sendokGramInput) {
+            sendokGramInput.addEventListener('input', () => {
+                updateObatSummary(prefix);
+            });
+        }
+
         unitSelect.addEventListener('change', () => {
             if (unitSelect.value === '__custom__') {
                 unitSelect.classList.add('hidden');
                 customWrap.classList.remove('hidden');
                 doseInput.placeholder = 'Misal: 1';
+                toggleSendokWrap();
                 updateObatSummary(prefix);
                 customInput.focus();
                 return;
             }
-            const u = unitSelect.value || 'ml';
-            doseInput.placeholder = u === 'ml' ? 'Misal: 50' : (u === 'gram' ? 'Misal: 25' : 'Misal: 1');
+            const u = unitSelect.value || 'sendok';
+            doseInput.placeholder = u === 'sendok' ? 'Misal: 2' : (u === 'ml' ? 'Misal: 50' : (u === 'gram' ? 'Misal: 25' : 'Misal: 1'));
+            toggleSendokWrap();
             updateObatSummary(prefix);
         });
 
@@ -2489,9 +2813,10 @@
         cancelCustomBtn.addEventListener('click', () => {
             customWrap.classList.add('hidden');
             unitSelect.classList.remove('hidden');
-            unitSelect.value = 'ml';
+            unitSelect.value = 'sendok';
             customInput.value = '';
-            doseInput.placeholder = 'Misal: 50';
+            doseInput.placeholder = 'Misal: 2';
+            toggleSendokWrap();
             updateObatSummary(prefix);
             unitSelect.focus();
         });
@@ -2504,6 +2829,70 @@
         if (!modal) return 'Semprot';
         const checked = modal.querySelector('input[name="metode_aplikasi"]:checked');
         return checked ? checked.value : 'Semprot';
+    }
+
+    function getWadahKocor(prefix) {
+        const modal = document.getElementById(`modal-${prefix}-activity`);
+        if (!modal) return 150;
+        const checked = modal.querySelector('input[name="wadah_kocor"]:checked');
+        return checked ? parseInt(checked.value, 10) : 150;
+    }
+
+    function getDosisPerTanaman(prefix) {
+        const modal = document.getElementById(`modal-${prefix}-activity`);
+        if (!modal) return 200;
+        const checked = modal.querySelector('input[name="dosis_per_tanaman"]:checked');
+        return checked ? parseFloat(checked.value) : 200;
+    }
+
+    function getTakaranTabur(prefix) {
+        const modal = document.getElementById(`modal-${prefix}-activity`);
+        if (!modal) return '1_sdm_rata';
+        const checked = modal.querySelector('input[name="takaran_tabur"]:checked');
+        return checked ? checked.value : '1_sdm_rata';
+    }
+
+    function getTakaranTaburLabel(val) {
+        switch (val) {
+            case '1_sdm_rata': return '1 sdm rata';
+            case '1_sdm_munjung': return '1 sdm munjung';
+            case '1_sdt_rata': return '1 sdt rata';
+            case '1_sdt_munjung': return '1 sdt munjung';
+            default: return val ? String(val) : '';
+        }
+    }
+
+    function getWadahKocorLabel(val) {
+        const num = parseInt(val, 10);
+        if (num === 150) return '150L (Besar)';
+        if (num === 60) return '60L (Sedang)';
+        if (num === 15) return '15L (Galon)';
+        return num ? `${num}L` : '';
+    }
+
+    function formatTankCountLabel(val) {
+        const num = parseFloat(val);
+        if (isNaN(num) || num <= 0) return '1 Tank';
+        if (Math.abs(num - 0.5) < 0.001) return '1/2 Tank';
+        const rounded = Math.round(num * 100) / 100;
+        return `${String(rounded).replace('.', ',')} Tank`;
+    }
+
+    function syncTankPresetButtons(prefix) {
+        const input = document.getElementById(`${prefix}-jumlah-tank`);
+        const btn1 = document.getElementById(`${prefix}-tank-preset-1`);
+        const btnHalf = document.getElementById(`${prefix}-tank-preset-half`);
+        if (!input || !btn1 || !btnHalf) return;
+
+        const val = parseFloat(input.value);
+        const isOne = !isNaN(val) && Math.abs(val - 1) < 0.001;
+        const isHalf = !isNaN(val) && Math.abs(val - 0.5) < 0.001;
+
+        const activeCls = 'px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer shadow-2xs bg-emerald-600 text-white border-emerald-600';
+        const idleCls = 'px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer shadow-2xs bg-gray-50 text-gray-700 border-gray-300 hover:bg-emerald-50';
+
+        btn1.className = isOne ? activeCls : idleCls;
+        btnHalf.className = isHalf ? activeCls : idleCls;
     }
 
     function setMetodeAplikasi(prefix, newMetode = 'Semprot') {
@@ -2530,6 +2919,14 @@
         const isPerPlant = (newMetode === 'Kocor' || newMetode === 'Tabur');
         const tankWrapper = document.getElementById(`${prefix}-tank-control-wrapper`);
         const popWrapper = document.getElementById(`${prefix}-populasi-control-wrapper`);
+        const kocorControls = document.getElementById(`${prefix}-kocor-wadah-controls`);
+        const kocorDosisControls = document.getElementById(`${prefix}-kocor-dosis-per-tanaman-controls`);
+        const taburControls = document.getElementById(`${prefix}-tabur-takaran-controls`);
+        const semprotTankInput = document.getElementById(`${prefix}-jumlah-tank`);
+        const kocorWadahInput = document.getElementById(`${prefix}-kocor-jumlah-wadah`);
+        const wadahRadios = modal.querySelectorAll('input[name="wadah_kocor"]');
+        const dosisTanamanRadios = modal.querySelectorAll('input[name="dosis_per_tanaman"]');
+        const takaranTaburRadios = modal.querySelectorAll('input[name="takaran_tabur"]');
 
         if (tankWrapper) {
             tankWrapper.classList.toggle('hidden', isPerPlant);
@@ -2537,31 +2934,40 @@
         if (popWrapper) {
             popWrapper.classList.toggle('hidden', !isPerPlant);
         }
+        if (kocorControls) {
+            kocorControls.classList.toggle('hidden', newMetode !== 'Kocor');
+        }
+        if (kocorDosisControls) {
+            kocorDosisControls.classList.toggle('hidden', newMetode !== 'Kocor');
+        }
+        if (taburControls) {
+            taburControls.classList.toggle('hidden', newMetode !== 'Tabur');
+        }
+        if (semprotTankInput) {
+            semprotTankInput.disabled = (newMetode !== 'Semprot');
+        }
+        if (kocorWadahInput) {
+            kocorWadahInput.disabled = (newMetode !== 'Kocor');
+        }
+        wadahRadios.forEach(r => {
+            r.disabled = (newMetode !== 'Kocor');
+        });
+        dosisTanamanRadios.forEach(r => {
+            r.disabled = (newMetode !== 'Kocor');
+        });
+        takaranTaburRadios.forEach(r => {
+            r.disabled = (newMetode !== 'Tabur');
+        });
 
         const titleEl = document.getElementById(`${prefix}-dosis-per-tanaman-title`);
         const hintEl = document.getElementById(`${prefix}-populasi-hint-text`);
-        const unitEl = document.getElementById(`${prefix}-dosis-per-tanaman-unit`);
-        const dosePlantInput = document.getElementById(`${prefix}-dosis-per-tanaman`);
-        const airWrapper = document.getElementById(`${prefix}-dosis-air-kocor-wrapper`);
-
-        if (airWrapper) {
-            airWrapper.classList.toggle('hidden', newMetode !== 'Kocor');
-        }
 
         if (newMetode === 'Tabur') {
-            if (titleEl) titleEl.textContent = `Aplikasi Tabur`;
-            if (hintEl) hintEl.textContent = `Dosis obat di bawah adalah total takaran obat yang ditaburkan untuk seluruh populasi (${CROP_NUMERIC_POPULASI} ${CROP_POPULASI_UNIT}).`;
-            if (unitEl) unitEl.textContent = `gram / ${CROP_POPULASI_UNIT}`;
-            if (dosePlantInput && (!dosePlantInput.value || dosePlantInput.value === '200')) {
-                dosePlantInput.value = '10';
-            }
+            if (titleEl) titleEl.textContent = `Takaran Tabur per Tanaman`;
+            if (hintEl) hintEl.textContent = `Pilih takaran tabur per tanaman (1 sdm / 1 sdt rata atau munjung) dan total takaran obat untuk seluruh populasi (${CROP_NUMERIC_POPULASI} ${CROP_POPULASI_UNIT}).`;
         } else if (newMetode === 'Kocor') {
-            if (titleEl) titleEl.textContent = `Dosis Air Kocor per ${CROP_POPULASI_UNIT}`;
-            if (hintEl) hintEl.textContent = `Takaran air kocor per tanaman. Dosis obat di bawah adalah total obat yang dicampurkan.`;
-            if (unitEl) unitEl.textContent = `ml / ${CROP_POPULASI_UNIT}`;
-            if (dosePlantInput && (!dosePlantInput.value || dosePlantInput.value === '10')) {
-                dosePlantInput.value = '200';
-            }
+            if (titleEl) titleEl.textContent = `Wadah & Dosis Kocor per Tanaman`;
+            if (hintEl) hintEl.textContent = `Pilih kapasitas wadah kocor, jumlah wadah, dan dosis larutan per tanaman untuk populasi (${CROP_NUMERIC_POPULASI} ${CROP_POPULASI_UNIT}).`;
         }
 
         const container = document.getElementById(`${prefix}-obat-rows-container`);
@@ -2583,7 +2989,7 @@
         const input = document.getElementById(`${prefix}-jumlah-tank`);
         if (!input) return;
         let val = parseFloat(input.value) || 1;
-        val = Math.max(0.1, Math.round((val + step) * 10) / 10);
+        val = Math.max(0.5, Math.round((val + step) * 10) / 10);
         input.value = val;
         updateObatSummary(prefix);
     }
@@ -2591,6 +2997,15 @@
     function setTank(prefix, val) {
         const input = document.getElementById(`${prefix}-jumlah-tank`);
         if (!input) return;
+        input.value = val;
+        updateObatSummary(prefix);
+    }
+
+    function stepKocorWadah(prefix, step) {
+        const input = document.getElementById(`${prefix}-kocor-jumlah-wadah`);
+        if (!input) return;
+        let val = parseFloat(input.value) || 1;
+        val = Math.max(1, Math.round((val + step) * 10) / 10);
         input.value = val;
         updateObatSummary(prefix);
     }
@@ -2629,7 +3044,6 @@
         const metode = getMetodeAplikasi(prefix);
         const isKocor = (metode === 'Kocor');
         const isTabur = (metode === 'Tabur');
-        const isPerPlant = (isKocor || isTabur);
 
         let jumlahTank = parseFloat(tankInput?.value || '1');
         if (isNaN(jumlahTank) || jumlahTank <= 0) {
@@ -2639,12 +3053,6 @@
         let populasiTarget = parseFloat(popInput?.value || '0');
         if (isNaN(populasiTarget) || populasiTarget < 0) {
             populasiTarget = CROP_NUMERIC_POPULASI > 0 ? CROP_NUMERIC_POPULASI : 0;
-        }
-
-        const dosisPerTanamanInput = document.getElementById(`${prefix}-dosis-per-tanaman`);
-        let dosisPerTanaman = parseFloat(dosisPerTanamanInput?.value || '0');
-        if (isNaN(dosisPerTanaman) || dosisPerTanaman < 0) {
-            dosisPerTanaman = 0;
         }
 
         const rows = container.querySelectorAll('.obat-row');
@@ -2657,39 +3065,66 @@
             const customWrap = r.querySelector('.obat-unit-custom-wrap');
             const customInput = r.querySelector('.obat-unit-custom');
             const doseInput = r.querySelector('.dosis-input');
+            const sendokGramInput = r.querySelector('.sendok-gram-input');
+            const sendokHint = r.querySelector('.sendok-total-gram-hint');
+
+            const isCustomActive = customWrap && !customWrap.classList.contains('hidden');
+            const rawUnit = isCustomActive
+                ? (customInput?.value || '')
+                : (unitSelect?.value === '__custom__' ? '' : (unitSelect?.value || 'sendok'));
+            const unit = rawUnit.replace(/,/g, ' ').trim();
+            const isSendokUnit = !isCustomActive && unit === 'sendok';
+            const dose = parseFloat(doseInput?.value || '0');
+            const sendokGram = parseFloat(sendokGramInput?.value || '0');
+
+            if (sendokHint) {
+                if (isSendokUnit && dose > 0 && sendokGram > 0) {
+                    const totalGram = Math.round(dose * sendokGram * 100) / 100;
+                    const doseLabel = Math.round(dose * 100) / 100;
+                    sendokHint.textContent = `Total: ${String(doseLabel).replace('.', ',')} sendok = ${String(totalGram).replace('.', ',')} gr`;
+                } else {
+                    sendokHint.textContent = '';
+                }
+            }
 
             const medName = (nameInput?.value || '').trim();
             if (medName) {
                 obatCount++;
-                const isCustomActive = customWrap && !customWrap.classList.contains('hidden');
-                const rawUnit = isCustomActive
-                    ? (customInput?.value || '')
-                    : (unitSelect?.value === '__custom__' ? '' : (unitSelect?.value || 'ml'));
-                const unit = rawUnit.replace(/,/g, ' ').trim();
-                const dose = parseFloat(doseInput?.value || '0');
-
                 if (dose > 0) {
-                    summaryItems.push(unit ? `${medName}: ${dose} ${unit}` : `${medName}: ${dose}`);
+                    let doseStr = unit ? `${medName}: ${dose} ${unit}` : `${medName}: ${dose}`;
+                    if (isSendokUnit && sendokGram > 0) {
+                        const gramRounded = Math.round(sendokGram * 100) / 100;
+                        doseStr += ` (1 sendok = ${gramRounded} gr)`;
+                    }
+                    summaryItems.push(doseStr);
                 } else {
                     summaryItems.push(`${medName}`);
                 }
             }
         });
 
-        const fmtTank = (Math.round(jumlahTank * 100) / 100).toString().replace('.', ',');
+        syncTankPresetButtons(prefix);
+
+        const kocorWadahInput = document.getElementById(`${prefix}-kocor-jumlah-wadah`);
+        let jumlahWadah = parseFloat(kocorWadahInput?.value || '1');
+        if (isNaN(jumlahWadah) || jumlahWadah <= 0) {
+            jumlahWadah = 1;
+        }
+        const fmtWadah = Math.abs(jumlahWadah - 0.5) < 0.001
+            ? '1/2'
+            : (Math.round(jumlahWadah * 100) / 100).toString().replace('.', ',');
 
         if (tankDisplay) {
-            if (isPerPlant) {
-                const popNum = (populasiTarget > 0 ? populasiTarget : CROP_NUMERIC_POPULASI);
-                const popFormatted = popNum.toLocaleString('id-ID');
-                let extraAir = '';
-                if (isKocor && dosisPerTanaman > 0) {
-                    const totalAirL = Math.round((dosisPerTanaman * popNum) / 1000 * 10) / 10;
-                    extraAir = ` • Air ${totalAirL.toLocaleString('id-ID')} L`;
-                }
-                tankDisplay.textContent = `${popFormatted} ${CROP_POPULASI_UNIT}${extraAir}`;
+            if (isKocor) {
+                const wadahVal = getWadahKocor(prefix);
+                const wadahLabel = getWadahKocorLabel(wadahVal);
+                const dosisMl = getDosisPerTanaman(prefix);
+                tankDisplay.textContent = `${fmtWadah}× ${wadahLabel} • ${dosisMl} ml/${CROP_POPULASI_UNIT}`;
+            } else if (isTabur) {
+                const taburLabel = getTakaranTaburLabel(getTakaranTabur(prefix));
+                tankDisplay.textContent = `${taburLabel}/${CROP_POPULASI_UNIT}`;
             } else {
-                tankDisplay.textContent = `${fmtTank} Tank`;
+                tankDisplay.textContent = formatTankCountLabel(jumlahTank);
             }
         }
 
@@ -2727,11 +3162,20 @@
         parts.forEach(part => {
             // Bersihkan format biaya (Rp ...) jika ada dari data lama
             let cleanPart = part.replace(/\(Rp\s*[\d.,]+\)/i, '').trim();
+
+            // Ekstrak setara gram per sendok jika ada, misal: (1 sendok = 15 gr)
+            let gramPerSendok = '';
+            const sendokMatch = cleanPart.match(/\(\s*1\s*sendok\s*=\s*(\d+(?:[.,]\d+)?)\s*gr(?:am)?\s*\)/i);
+            if (sendokMatch) {
+                gramPerSendok = sendokMatch[1].replace(',', '.');
+                cleanPart = cleanPart.replace(sendokMatch[0], '').trim();
+            }
+
             // Bersihkan suffix per tanaman jika ada
             cleanPart = cleanPart.replace(/\/\s*(?:tanaman|pohon|polybag|polibag|bedeng|titik)\b/i, '').trim();
 
             let foundDose = '';
-            let foundUnit = 'ml';
+            let foundUnit = 'sendok';
             let customName = cleanPart;
 
             if (cleanPart.includes(':')) {
@@ -2746,7 +3190,7 @@
                     }
                 }
             } else {
-                const doseMatch = cleanPart.match(/(\d+(?:[.,]\d+)?)\s*(mg|miligram|gram|gr|g|ml|liter|ltr|lt|l|kg|sachet|bungkus|bks|sendok|sdm|pcs|buah|lembar|rol|roll|gulung|karung|unit|pack|pak|meter|m|biji|ikat|batang|sak|tali|kresek)?/i);
+                const doseMatch = cleanPart.match(/(\d+(?:[.,]\d+)?)\s*(mg|miligram|gram|gr|g|ml|liter|ltr|lt|l|kg|sachet|bungkus|bks|sendok|sdm|sdt|pcs|buah|lembar|rol|roll|gulung|karung|unit|pack|pak|meter|m|biji|ikat|batang|sak|tali|kresek)?/i);
                 if (doseMatch) {
                     foundDose = doseMatch[1].replace(',', '.');
                     if (doseMatch[2]) {
@@ -2759,31 +3203,47 @@
             parsed.push({
                 medName: customName || cleanPart,
                 dose: foundDose,
-                unit: foundUnit
+                unit: foundUnit,
+                gramPerSendok: gramPerSendok
             });
         });
 
         return parsed;
     }
 
-    function initObatBuilder(prefix, existingText = '', initialTank = 1, initialMetode = 'Semprot', initialPopulasi = null, initialDosisPerTanaman = null, initialTotalBiaya = 0) {
+    function initObatBuilder(prefix, existingText = '', initialTank = 1, initialMetode = 'Semprot', initialPopulasi = null, initialDosisPerTanaman = null, initialTotalBiaya = 0, initialWadahKocor = null, initialTakaranTabur = null) {
         const container = document.getElementById(`${prefix}-obat-rows-container`);
         const hiddenAplikasiObat = document.getElementById(`${prefix}-aplikasi-obat`);
         const hiddenTotalBiaya = document.getElementById(`${prefix}-total-biaya-obat`);
         const manualBiayaInput = document.getElementById(`${prefix}-total-biaya-obat-display`);
         const tankInput = document.getElementById(`${prefix}-jumlah-tank`);
+        const kocorWadahInput = document.getElementById(`${prefix}-kocor-jumlah-wadah`);
         const popInput = document.getElementById(`${prefix}-populasi-target`);
-        const dosisInput = document.getElementById(`${prefix}-dosis-per-tanaman`);
+        const modal = document.getElementById(`modal-${prefix}-activity`);
 
         if (tankInput) tankInput.value = initialTank || 1;
-        if (popInput) popInput.value = (initialPopulasi && initialPopulasi > 0) ? initialPopulasi : (CROP_NUMERIC_POPULASI > 0 ? CROP_NUMERIC_POPULASI : '');
-        if (dosisInput) {
-            if (initialDosisPerTanaman !== null && initialDosisPerTanaman !== undefined && initialDosisPerTanaman !== '') {
-                dosisInput.value = initialDosisPerTanaman;
-            } else {
-                dosisInput.value = (initialMetode === 'Tabur' ? 10 : 200);
-            }
+        if (kocorWadahInput) kocorWadahInput.value = initialTank || 1;
+        if (modal) {
+            const targetWadah = String(initialWadahKocor || 150);
+            modal.querySelectorAll('input[name="wadah_kocor"]').forEach(r => {
+                r.checked = (r.value === targetWadah);
+            });
+
+            const parsedDosis = initialDosisPerTanaman !== null && initialDosisPerTanaman !== undefined && initialDosisPerTanaman !== ''
+                ? Math.round(parseFloat(initialDosisPerTanaman))
+                : 200;
+            const targetDosis = ['100', '150', '200'].includes(String(parsedDosis)) ? String(parsedDosis) : '200';
+            modal.querySelectorAll('input[name="dosis_per_tanaman"]').forEach(r => {
+                r.checked = (r.value === targetDosis);
+            });
+
+            const allowedTabur = ['1_sdm_rata', '1_sdm_munjung', '1_sdt_rata', '1_sdt_munjung'];
+            const targetTabur = allowedTabur.includes(initialTakaranTabur) ? initialTakaranTabur : '1_sdm_rata';
+            modal.querySelectorAll('input[name="takaran_tabur"]').forEach(r => {
+                r.checked = (r.value === targetTabur);
+            });
         }
+        if (popInput) popInput.value = (initialPopulasi && initialPopulasi > 0) ? initialPopulasi : (CROP_NUMERIC_POPULASI > 0 ? CROP_NUMERIC_POPULASI : '');
 
         const biayaVal = Math.round(parseFloat(initialTotalBiaya || '0') || 0);
         if (manualBiayaInput) {
@@ -2804,13 +3264,13 @@
             const parsed = parseObatItems(existingText);
             if (parsed.length > 0) {
                 parsed.forEach(item => {
-                    addObatRow(prefix, item.medName, item.dose, item.unit);
+                    addObatRow(prefix, item.medName, item.dose, item.unit, item.gramPerSendok || '');
                 });
             } else {
-                addObatRow(prefix, existingText.trim(), '', 'ml');
+                addObatRow(prefix, existingText.trim(), '', 'sendok', '');
             }
         } else {
-            addObatRow(prefix, '', '', 'ml');
+            addObatRow(prefix, '', '', 'sendok', '');
         }
 
         updateObatSummary(prefix);
@@ -2888,7 +3348,7 @@
         isAddActivityConfirmed = false;
         const addForm = document.getElementById('form-add-activity');
         if (addForm) {
-            addForm.querySelectorAll('input[name="other_crop_ids[]"]').forEach(el => el.remove());
+            addForm.querySelectorAll('input[name="other_crop_ids[]"], input[name="apply_mode"]').forEach(el => el.remove());
         }
 
         if (namaInput) namaInput.value = '';
@@ -2898,10 +3358,8 @@
         const popInput = document.getElementById('add-populasi-target');
         const defaultPopulasi = CROP_NUMERIC_POPULASI > 0 ? CROP_NUMERIC_POPULASI : '';
         if (popInput) popInput.value = defaultPopulasi;
-        const dosisInput = document.getElementById('add-dosis-per-tanaman');
-        if (dosisInput) dosisInput.value = '200';
 
-        initObatBuilder('add', '', 1, 'Semprot', defaultPopulasi, 200, 0);
+        initObatBuilder('add', '', 1, 'Semprot', defaultPopulasi, 200, 0, 150, '1_sdm_rata');
 
         const statusCb = document.getElementById('add-status-selesai');
         if (statusCb) statusCb.checked = true;
@@ -2935,6 +3393,49 @@
             toggleBtn.style.opacity = '0.5';
         }
 
+        const applyToggleUI = (isDone) => {
+            if (toggleBtn) {
+                const svgEl = toggleBtn.querySelector('svg');
+                if (isDone) {
+                    toggleBtn.className = 'w-5 h-5 mt-0.5 rounded-md flex items-center justify-center transition-all cursor-pointer shrink-0 bg-emerald-600 border-2 border-emerald-600 text-white shadow-2xs hover:bg-emerald-700';
+                    if (svgEl) svgEl.className.baseVal = 'w-3.5 h-3.5 block';
+                } else {
+                    toggleBtn.className = 'w-5 h-5 mt-0.5 rounded-md flex items-center justify-center transition-all cursor-pointer shrink-0 border-2 border-gray-300 hover:border-emerald-500 hover:bg-emerald-50 text-transparent hover:text-emerald-600';
+                    if (svgEl) svgEl.className.baseVal = 'w-3.5 h-3.5 opacity-0 hover:opacity-100';
+                }
+                toggleBtn.title = isDone
+                    ? 'Status: Selesai. Klik untuk batalkan.'
+                    : 'Status: Belum. Klik untuk tandai Selesai.';
+            }
+
+            if (row) {
+                const nameSpan = row.querySelector('.min-w-0.flex-1 span');
+                if (nameSpan) {
+                    if (isDone) {
+                        nameSpan.classList.add('line-through', 'text-gray-400');
+                        nameSpan.classList.remove('text-gray-900');
+                    } else {
+                        nameSpan.classList.remove('line-through', 'text-gray-400');
+                        nameSpan.classList.add('text-gray-900');
+                    }
+                }
+            }
+        };
+
+        const currentlyDone = toggleBtn ? toggleBtn.className.includes('bg-emerald-600') : false;
+        const offlineNextStatus = currentlyDone ? 'Belum' : 'Selesai';
+
+        if (!navigator.onLine && window.AgriOfflineStore) {
+            await window.AgriOfflineStore.toggleCropActivityOffline({{ $crop->id }}, activityId, offlineNextStatus);
+            applyToggleUI(offlineNextStatus === 'Selesai');
+            if (window.AgriSwal) AgriSwal.toastSuccess(offlineNextStatus === 'Selesai' ? 'Kegiatan ditandai selesai (Offline).' : 'Status dikembalikan (Offline).');
+            if (window.getCombinedPendingCount && window.updateConnectionBadges) {
+                window.updateConnectionBadges('offline', await window.getCombinedPendingCount());
+            }
+            if (toggleBtn) { toggleBtn.disabled = false; toggleBtn.style.opacity = ''; }
+            return;
+        }
+
         try {
             const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
                 || '{{ csrf_token() }}';
@@ -2951,33 +3452,7 @@
             const data = await res.json();
             if (data.success) {
                 const isDone = data.status === 'Selesai';
-
-                if (toggleBtn) {
-                    const svgEl = toggleBtn.querySelector('svg');
-                    if (isDone) {
-                        toggleBtn.className = 'w-5 h-5 mt-0.5 rounded-md flex items-center justify-center transition-all cursor-pointer shrink-0 bg-emerald-600 border-2 border-emerald-600 text-white shadow-2xs hover:bg-emerald-700';
-                        if (svgEl) svgEl.className.baseVal = 'w-3.5 h-3.5 block';
-                    } else {
-                        toggleBtn.className = 'w-5 h-5 mt-0.5 rounded-md flex items-center justify-center transition-all cursor-pointer shrink-0 border-2 border-gray-300 hover:border-emerald-500 hover:bg-emerald-50 text-transparent hover:text-emerald-600';
-                        if (svgEl) svgEl.className.baseVal = 'w-3.5 h-3.5 opacity-0 hover:opacity-100';
-                    }
-                    toggleBtn.title = isDone
-                        ? 'Status: Selesai. Klik untuk batalkan.'
-                        : 'Status: Belum. Klik untuk tandai Selesai.';
-                }
-
-                if (row) {
-                    const nameSpan = row.querySelector('.min-w-0.flex-1 span');
-                    if (nameSpan) {
-                        if (isDone) {
-                            nameSpan.classList.add('line-through', 'text-gray-400');
-                            nameSpan.classList.remove('text-gray-900');
-                        } else {
-                            nameSpan.classList.remove('line-through', 'text-gray-400');
-                            nameSpan.classList.add('text-gray-900');
-                        }
-                    }
-                }
+                applyToggleUI(isDone);
 
                 if (window.AgriSwal) {
                     AgriSwal.toastSuccess(data.message || (isDone ? 'Kegiatan selesai!' : 'Status dikembalikan.'));
@@ -2988,8 +3463,15 @@
                 }
             }
         } catch (err) {
-            console.error('Error toggling activity status:', err);
-            if (window.AgriSwal) {
+            console.warn('Error toggling activity status, saving offline:', err);
+            if (window.AgriOfflineStore) {
+                await window.AgriOfflineStore.toggleCropActivityOffline({{ $crop->id }}, activityId, offlineNextStatus);
+                applyToggleUI(offlineNextStatus === 'Selesai');
+                if (window.AgriSwal) AgriSwal.toastInfo(offlineNextStatus === 'Selesai' ? 'Kegiatan ditandai selesai (Offline).' : 'Status dikembalikan (Offline).');
+                if (window.getCombinedPendingCount && window.updateConnectionBadges) {
+                    window.updateConnectionBadges('offline', await window.getCombinedPendingCount());
+                }
+            } else if (window.AgriSwal) {
                 AgriSwal.toastError('Gagal mengubah status. Periksa koneksi Anda.');
             }
         } finally {
@@ -3005,7 +3487,7 @@
     let editExistingPhotos = [];
     let editNewFiles = [];
 
-    function openEditActivityModal(id, nama, targetHst, targetDate, obat, sasaran, ket, existingPhotos = [], jumlahTank = 1, totalBiaya = 0, metodeAplikasi = 'Semprot', populasiTarget = null, dosisPerTanaman = null) {
+    function openEditActivityModal(id, nama, targetHst, targetDate, obat, sasaran, ket, existingPhotos = [], jumlahTank = 1, totalBiaya = 0, metodeAplikasi = 'Semprot', populasiTarget = null, dosisPerTanaman = null, wadahKocor = null, takaranTabur = null) {
         currentEditActivityId = id;
         editExistingPhotos = Array.isArray(existingPhotos) ? [...existingPhotos] : [];
         editNewFiles = [];
@@ -3026,12 +3508,7 @@
         const resolvedPop = (populasiTarget && populasiTarget > 0) ? populasiTarget : (CROP_NUMERIC_POPULASI > 0 ? CROP_NUMERIC_POPULASI : '');
         if (popInput) popInput.value = resolvedPop;
 
-        const dosisInput = document.getElementById('edit-dosis-per-tanaman');
-        if (dosisInput) {
-            dosisInput.value = (dosisPerTanaman !== null && dosisPerTanaman !== undefined) ? dosisPerTanaman : (metodeAplikasi === 'Tabur' ? 10 : 200);
-        }
-
-        initObatBuilder('edit', obat || '', jumlahTank || 1, metodeAplikasi || 'Semprot', resolvedPop, dosisPerTanaman, totalBiaya || 0);
+        initObatBuilder('edit', obat || '', jumlahTank || 1, metodeAplikasi || 'Semprot', resolvedPop, dosisPerTanaman, totalBiaya || 0, wadahKocor || 150, takaranTabur || '1_sdm_rata');
 
         const deletedContainer = document.getElementById('edit-deleted-photos-container');
         if (deletedContainer) deletedContainer.innerHTML = '';
@@ -3159,6 +3636,24 @@
 
         const executeDelete = async () => {
             try {
+                const isLocalDraft = window.AgriOfflineStore && window.AgriOfflineStore._isLocalOfflineId(currentEditActivityId, 'offline_');
+                if ((!navigator.onLine || isLocalDraft) && window.AgriOfflineStore && currentEditActivityId) {
+                    await window.AgriOfflineStore.deleteCropActivityPhotoOffline({{ $crop->id }}, currentEditActivityId, photoUrl);
+                    editExistingPhotos.splice(index, 1);
+                    if (isLocalDraft && OFFLINE_DRAFT_REGISTRY.has(currentEditActivityId)) {
+                        const prevDraft = OFFLINE_DRAFT_REGISTRY.get(currentEditActivityId);
+                        prevDraft.photos_base64 = [...editExistingPhotos];
+                        renderDraftActivityInRow(prevDraft);
+                    }
+                    renderEditPhotosState();
+                    if (window.AgriSwal && typeof window.AgriSwal.toastSuccess === 'function') {
+                        window.AgriSwal.toastSuccess(isLocalDraft ? 'Foto draft dihapus.' : 'Foto dihapus offline. Akan disinkronkan saat online.');
+                    }
+                    if (window.getCombinedPendingCount && window.updateConnectionBadges) {
+                        window.updateConnectionBadges(navigator.onLine ? 'online' : 'offline', await window.getCombinedPendingCount());
+                    }
+                    return;
+                }
                 const csrfToken = document.querySelector('input[name="_token"]')?.value;
                 const res = await fetch(`/kalender-hst/kegiatan/${currentEditActivityId}/foto`, {
                     method: 'DELETE',
@@ -3324,6 +3819,27 @@
             }
 
             try {
+                if (!navigator.onLine && window.AgriOfflineStore && currentLightboxActivityId) {
+                    await window.AgriOfflineStore.deleteCropActivityPhotoOffline({{ $crop->id }}, currentLightboxActivityId, currentUrl);
+                    if (window.AgriSwal && typeof window.AgriSwal.toastSuccess === 'function') {
+                        window.AgriSwal.toastSuccess('Foto dihapus offline. Akan disinkronkan saat online.');
+                    }
+                    hasPhotosChangedInLightbox = true;
+                    currentLightboxImages.splice(currentLightboxIndex, 1);
+                    if (currentLightboxImages.length > 0) {
+                        if (currentLightboxIndex >= currentLightboxImages.length) {
+                            currentLightboxIndex = currentLightboxImages.length - 1;
+                        }
+                        updateLightboxView();
+                        if (deleteBtn) { deleteBtn.disabled = false; deleteBtn.innerHTML = originalHtml; }
+                    } else {
+                        closeImageLightbox();
+                    }
+                    if (window.getCombinedPendingCount && window.updateConnectionBadges) {
+                        window.updateConnectionBadges('offline', await window.getCombinedPendingCount());
+                    }
+                    return;
+                }
                 const csrfToken = document.querySelector('input[name="_token"]')?.value;
                 const res = await fetch(`/kalender-hst/kegiatan/${currentLightboxActivityId}/foto`, {
                     method: 'DELETE',
@@ -3797,20 +4313,104 @@
         if (icon) icon.style.transform = isHidden ? 'rotate(180deg)' : '';
     }
 
-    // Toggle long list of obat items in table
-    function toggleObatItems(btn) {
-        const container = btn.previousElementSibling;
+    // Buka modal rincian lengkap aplikasi obat (mendukung jumlah item tak terbatas)
+    function openObatDetailModal(btn) {
+        const container = btn.closest('.obat-group-container');
         if (!container) return;
-        const isHidden = container.classList.contains('hidden');
-        const count = btn.getAttribute('data-count') || '';
-        if (isHidden) {
-            container.classList.remove('hidden');
-            btn.textContent = '▲ Sembunyikan sebagian';
-        } else {
-            container.classList.add('hidden');
-            btn.textContent = `+ Lihat ${count} obat lainnya...`;
+
+        const titleEl = document.getElementById('obat-detail-title');
+        const subtitleEl = document.getElementById('obat-detail-subtitle');
+        const metaEl = document.getElementById('obat-detail-meta');
+        const countBadgeEl = document.getElementById('obat-detail-count-badge');
+        const listEl = document.getElementById('obat-detail-list');
+
+        const activityTitle = btn.getAttribute('data-activity-title') || 'Rincian Aplikasi Obat';
+        const hstLabel = btn.getAttribute('data-hst-label') || '';
+        const metode = btn.getAttribute('data-metode') || '';
+        const tank = btn.getAttribute('data-tank') || '';
+        const wadahKocor = btn.getAttribute('data-wadah-kocor') || '';
+        const dosisTanaman = btn.getAttribute('data-dosis-tanaman') || '';
+        const totalBiaya = btn.getAttribute('data-total-biaya') || '';
+        const biayaPopulasi = btn.getAttribute('data-biaya-populasi') || '';
+
+        if (titleEl) titleEl.textContent = activityTitle;
+        if (subtitleEl) subtitleEl.textContent = hstLabel;
+
+        // Bangun badge metadata (metode, tank/dosis, biaya)
+        if (metaEl) {
+            const chips = [];
+            if (metode === 'Kocor') {
+                const kocorExtra = wadahKocor ? ` • ${escapeHtml(wadahKocor)}` : (dosisTanaman ? ` (${escapeHtml(dosisTanaman)})` : '');
+                chips.push(`<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">🪣 Kocor${kocorExtra}</span>`);
+            } else if (metode === 'Tabur') {
+                chips.push(`<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-orange-50 text-orange-800 border border-orange-200">🌾 Tabur${dosisTanaman ? ` (${escapeHtml(dosisTanaman)})` : ''}</span>`);
+            } else if (tank) {
+                chips.push(`<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-blue-50 text-blue-800 border border-blue-200">🌧️ Semprot • ${escapeHtml(tank)}</span>`);
+            }
+            if (totalBiaya) {
+                chips.push(`<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100/90 text-emerald-900 border border-emerald-300">Total: ${escapeHtml(totalBiaya)}</span>`);
+            }
+            if (biayaPopulasi && biayaPopulasi !== '—') {
+                chips.push(`<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-teal-50 text-teal-800 border border-teal-200">${escapeHtml(biayaPopulasi)}</span>`);
+            }
+
+            if (chips.length > 0) {
+                metaEl.innerHTML = chips.join('');
+                metaEl.classList.remove('hidden');
+                metaEl.classList.add('flex');
+            } else {
+                metaEl.innerHTML = '';
+                metaEl.classList.add('hidden');
+                metaEl.classList.remove('flex');
+            }
         }
+
+        const itemRows = Array.from(container.querySelectorAll('.obat-item-row'));
+        if (countBadgeEl) {
+            countBadgeEl.textContent = `${itemRows.length} Obat`;
+        }
+
+        if (listEl) {
+            listEl.innerHTML = itemRows.map((rowEl, idx) => {
+                const rawName = (rowEl.querySelector('.obat-item-name')?.textContent || '').trim();
+                const rawPrice = (rowEl.querySelector('.obat-item-price')?.textContent || '').trim();
+
+                let obatName = rawName;
+                let obatDose = '';
+                const colonIdx = rawName.indexOf(':');
+                if (colonIdx > 0) {
+                    obatName = rawName.slice(0, colonIdx).trim();
+                    obatDose = rawName.slice(colonIdx + 1).trim();
+                }
+
+                return `
+                    <div class="flex items-start justify-between gap-3 p-3 rounded-xl bg-gray-50/90 border border-gray-200/80">
+                        <div class="flex items-start gap-2.5 min-w-0 flex-1">
+                            <span class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">
+                                ${idx + 1}
+                            </span>
+                            <div class="min-w-0 flex-1">
+                                <div class="text-xs sm:text-sm font-bold text-gray-900 break-words leading-snug">${escapeHtml(obatName)}</div>
+                                ${rawPrice ? `<span class="inline-block mt-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">${escapeHtml(rawPrice)}</span>` : ''}
+                            </div>
+                        </div>
+                        ${obatDose ? `<span class="px-2.5 py-1 rounded-lg bg-white border border-emerald-200 text-xs font-bold text-emerald-900 whitespace-nowrap shrink-0 shadow-2xs">${escapeHtml(obatDose)}</span>` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        openModal('modal-obat-detail');
     }
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            const obatModal = document.getElementById('modal-obat-detail');
+            if (obatModal && !obatModal.classList.contains('hidden')) {
+                closeModal('modal-obat-detail');
+            }
+        }
+    });
 
     // Toggle line-clamp for long descriptions in table
     function toggleLineClamp(btn) {
@@ -3845,34 +4445,132 @@
             .replace(/'/g, '&#039;');
     }
 
+    const CROP_PLANT_DATE_STR = '{{ $crop->tanggal_tanam->toDateString() }}';
+
+    function formatHstDateParts(hstVal) {
+        const base = new Date(CROP_PLANT_DATE_STR + 'T00:00:00');
+        base.setDate(base.getDate() + (parseInt(hstVal, 10) || 0));
+        const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+        const dayName = days[base.getDay()] || '';
+        const dd = String(base.getDate()).padStart(2, '0');
+        const mm = String(base.getMonth() + 1).padStart(2, '0');
+        const yyyy = base.getFullYear();
+        return {
+            iso: `${yyyy}-${mm}-${dd}`,
+            label: `${dayName}, ${dd}-${mm}-${yyyy}`
+        };
+    }
+
+    function ensureHstRow(hstVal) {
+        const targetHst = parseInt(hstVal, 10) || 0;
+        let row = document.getElementById('hst-row-' + targetHst);
+        if (row) return row;
+
+        const firstRow = document.querySelector('tr.hst-table-row');
+        const tbody = firstRow ? firstRow.parentElement : document.querySelector('table tbody');
+        if (!tbody) return null;
+
+        const dateParts = formatHstDateParts(targetHst);
+        row = document.createElement('tr');
+        row.id = 'hst-row-' + targetHst;
+        row.dataset.hst = String(targetHst);
+        row.dataset.hasActivity = '1';
+        row.dataset.isToday = '0';
+        row.dataset.isTomorrow = '0';
+        row.dataset.hasPending = '1';
+        row.className = 'hst-table-row transition-colors group';
+        row.innerHTML = `
+            <td class="py-3 px-2 text-center align-top font-mono font-bold whitespace-nowrap sticky left-0 z-20 w-[76px] min-w-[76px] max-w-[76px] border-b border-r shadow-[3px_0_6px_-2px_rgba(0,0,0,0.14)] bg-white group-hover:bg-gray-50 border-b-gray-200 border-r-gray-300 text-gray-900">
+                <div class="flex flex-col items-center justify-center">
+                    <span class="text-sm sm:text-base font-black text-gray-900">${targetHst}${LABEL_CODE}</span>
+                </div>
+            </td>
+            <td class="py-3 px-4 align-top whitespace-nowrap border-b border-r border-gray-300 bg-white group-hover:bg-gray-50/50 border-b-gray-200">
+                <div class="font-medium text-gray-800">${escapeHtml(dateParts.label)}</div>
+            </td>
+            <td class="py-3 px-4 align-top border-b border-r border-gray-300 bg-white group-hover:bg-gray-50/50 border-b-gray-200"></td>
+            <td class="py-3 px-4 align-top border-b border-r border-gray-300 bg-white group-hover:bg-gray-50/50 border-b-gray-200 text-gray-800"></td>
+            <td class="py-3 px-4 align-top border-b border-r border-gray-300 bg-white group-hover:bg-gray-50/50 border-b-gray-200 text-gray-800"></td>
+            <td class="py-3 px-4 align-top border-b border-gray-300 bg-white group-hover:bg-gray-50/50 border-b-gray-200 text-gray-800"></td>
+        `;
+
+        const existingRows = Array.from(tbody.querySelectorAll('tr.hst-table-row'));
+        const nextRow = existingRows.find(r => parseInt(r.dataset.hst || '0', 10) > targetHst);
+        if (nextRow) {
+            tbody.insertBefore(row, nextRow);
+        } else {
+            tbody.appendChild(row);
+        }
+        return row;
+    }
+
+    const OFFLINE_DRAFT_REGISTRY = new Map();
+
     function renderDraftActivityInRow(act) {
-        const row = document.getElementById('hst-row-' + act.target_hst);
+        if (!act || act._deleted || act._edited || act._toggled || act._deletedPhoto) return;
+        const row = ensureHstRow(act.target_hst);
         if (!row) return;
 
-        // Cegah render ganda jika sudah ada
-        if (document.getElementById('draft-act-' + act.client_id)) return;
+        OFFLINE_DRAFT_REGISTRY.set(act.client_id, act);
 
-        // Kolom 3: KEGIATAN
+        // Cegah render ganda jika sudah ada
+        const prevCard = document.getElementById('draft-act-' + act.client_id);
+        if (prevCard) {
+            ['draft-act-', 'draft-obat-', 'draft-sasaran-', 'draft-ket-', 'draft-foto-'].forEach(prefix => {
+                const el = document.getElementById(prefix + act.client_id);
+                if (el) el.remove();
+            });
+        }
+
+        // Kolom 3: KEGIATAN (termasuk foto draft agar tidak hilang di tabel 6-kolom)
         const colKegiatan = row.children[2];
         if (colKegiatan) {
+            const isSynced = act.sync_status === 'synced';
+            const isDone = act.status === 'Selesai';
             const draftCard = document.createElement('div');
             draftCard.id = 'draft-act-' + act.client_id;
-            draftCard.className = 'mt-2 p-2 rounded-xl bg-amber-50/90 border border-amber-300 text-amber-950 shadow-2xs';
+            draftCard.className = isSynced
+                ? 'mt-2 p-2 rounded-xl bg-emerald-50/90 border border-emerald-200 text-emerald-950 shadow-2xs'
+                : 'mt-2 p-2 rounded-xl bg-amber-50/90 border border-amber-300 text-amber-950 shadow-2xs';
             draftCard.innerHTML = `
                 <div class="flex items-center justify-between gap-1 mb-1">
-                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-200 text-amber-900 border border-amber-300">
-                        <svg class="w-3 h-3 text-amber-800" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"/></svg>
-                        Draft Offline
-                    </span>
-                    <button type="button"
-                            onclick="deleteOfflineActivityDraft('${act.client_id}', '${escapeHtml(act.nama_kegiatan)}')"
-                            class="text-amber-700 hover:text-red-600 p-0.5 text-xs font-bold leading-none cursor-pointer"
-                            title="Hapus Draft Offline">
-                        <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-                    </button>
+                    ${isSynced
+                        ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Tersimpan</span>`
+                        : `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-200 text-amber-900 border border-amber-300">
+                                <svg class="w-3 h-3 text-amber-800" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"/></svg>
+                                Draft Offline
+                           </span>
+                           <div class="flex items-center gap-1">
+                               <button type="button"
+                                       onclick="editOfflineActivityDraft('${act.client_id}')"
+                                       class="text-amber-800 hover:text-emerald-700 p-0.5 text-xs font-bold leading-none cursor-pointer"
+                                       title="Edit Draft Offline">
+                                   <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"/></svg>
+                               </button>
+                               <button type="button"
+                                       onclick="deleteOfflineActivityDraft('${act.client_id}', '${escapeHtml(act.nama_kegiatan)}')"
+                                       class="text-amber-700 hover:text-red-600 p-0.5 text-xs font-bold leading-none cursor-pointer"
+                                       title="Hapus Draft Offline">
+                                   <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                               </button>
+                           </div>`
+                    }
                 </div>
-                <div class="font-bold text-xs sm:text-sm text-gray-900 break-words">${escapeHtml(act.nama_kegiatan)}</div>
+                <div class="font-bold text-xs sm:text-sm ${isDone ? 'line-through text-gray-500' : 'text-gray-900'} break-words">${escapeHtml(act.nama_kegiatan)}</div>
             `;
+            if (act.photos_base64 && act.photos_base64.length > 0) {
+                const fotoBtn = document.createElement('button');
+                fotoBtn.type = 'button';
+                fotoBtn.id = 'draft-foto-' + act.client_id;
+                fotoBtn.className = 'mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-[11px] font-bold transition-all cursor-pointer';
+                fotoBtn.innerHTML = `<span>📷 Foto Draft (${act.photos_base64.length})</span>`;
+                const lightboxItems = act.photos_base64.map(b => ({
+                    url: b,
+                    name: act.nama_kegiatan + ' (Draft Offline - ' + LABEL_CODE + ' ' + act.target_hst + ')'
+                }));
+                fotoBtn.onclick = () => openImageLightbox(lightboxItems, 0, act.nama_kegiatan + ' (Draft Offline)');
+                draftCard.appendChild(fotoBtn);
+            }
             colKegiatan.appendChild(draftCard);
         }
 
@@ -3883,10 +4581,29 @@
                 const draftObat = document.createElement('div');
                 draftObat.id = 'draft-obat-' + act.client_id;
                 draftObat.className = 'mt-2 p-1.5 rounded-lg bg-amber-50 border border-amber-200 text-xs font-mono text-amber-900';
+                const metodeStr = act.metode_aplikasi || 'Semprot';
+                const tankLabelStr = act.jumlah_tank ? formatTankCountLabel(act.jumlah_tank) : '';
+                const wadahKocorBase = (metodeStr === 'Kocor' && act.wadah_kocor)
+                    ? `${Math.abs((parseFloat(act.jumlah_tank) || 1) - 0.5) < 0.001 ? '1/2' : (Math.round((parseFloat(act.jumlah_tank) || 1) * 100) / 100)}× ${getWadahKocorLabel(act.wadah_kocor)}`
+                    : '';
+                const kocorDosisExtra = (metodeStr === 'Kocor' && act.dosis_per_tanaman)
+                    ? `${act.dosis_per_tanaman} ml/${CROP_POPULASI_UNIT}`
+                    : '';
+                const wadahKocorStr = [wadahKocorBase, kocorDosisExtra].filter(Boolean).join(' • ');
+                const taburLabelStr = (metodeStr === 'Tabur' && act.takaran_tabur)
+                    ? `${getTakaranTaburLabel(act.takaran_tabur)}/${CROP_POPULASI_UNIT}`
+                    : ((metodeStr === 'Tabur' && act.dosis_per_tanaman) ? `${act.dosis_per_tanaman} g/${CROP_POPULASI_UNIT}` : '');
+
                 let extraBadges = '';
-                if (act.jumlah_tank || act.total_biaya_obat) {
+                if (metodeStr === 'Kocor' || metodeStr === 'Tabur' || act.jumlah_tank || act.total_biaya_obat) {
                     extraBadges = '<div class="mt-1 flex items-center gap-1 flex-wrap">';
-                    if (act.jumlah_tank) extraBadges += `<span class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-bold bg-blue-100 text-blue-900 border border-blue-200"><svg class="w-2.5 h-2.5 text-blue-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m3.75 9v6m3-3H9m1.5-12H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>${act.jumlah_tank} Tank</span>`;
+                    if (metodeStr === 'Kocor') {
+                        extraBadges += `<span class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-200">🪣 Kocor${wadahKocorStr ? ` • ${escapeHtml(wadahKocorStr)}` : ''}</span>`;
+                    } else if (metodeStr === 'Tabur') {
+                        extraBadges += `<span class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-bold bg-orange-100 text-orange-900 border border-orange-200">🌾 Tabur${taburLabelStr ? ` • ${escapeHtml(taburLabelStr)}` : ''}</span>`;
+                    } else if (act.jumlah_tank) {
+                        extraBadges += `<span class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-bold bg-blue-100 text-blue-900 border border-blue-200"><svg class="w-2.5 h-2.5 text-blue-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m3.75 9v6m3-3H9m1.5-12H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>${escapeHtml(tankLabelStr)}</span>`;
+                    }
                     if (act.total_biaya_obat) {
                         extraBadges += `<span class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-200"><svg class="w-2.5 h-2.5 text-emerald-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>Rp ${Number(act.total_biaya_obat).toLocaleString('id-ID')}</span>`;
                         if (CROP_NUMERIC_POPULASI > 0) {
@@ -3896,8 +4613,49 @@
                     }
                     extraBadges += '</div>';
                 }
-                const obatLabel = act.aplikasi_obat ? escapeHtml(act.aplikasi_obat) : '<span class="italic text-amber-700">Biaya obat manual</span>';
-                draftObat.innerHTML = `<span class="font-bold text-[10px] uppercase text-amber-800 flex items-center gap-1"><svg class="w-2.5 h-2.5 text-amber-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"/></svg>${act.sync_status === 'synced' ? 'Obat:' : 'Draft Obat:'}</span>${obatLabel}${extraBadges}`;
+                const totalBiayaStr = act.total_biaya_obat ? `Rp ${Number(act.total_biaya_obat).toLocaleString('id-ID')}` : '';
+                const perPopStr = (act.total_biaya_obat && CROP_NUMERIC_POPULASI > 0)
+                    ? formatRupiahPerPopulasi(Number(act.total_biaya_obat) / CROP_NUMERIC_POPULASI, CROP_POPULASI_UNIT)
+                    : '';
+                const hstLabelStr = `${act.target_hst} ${LABEL_CODE}`;
+                const dosisTanamanStr = (metodeStr === 'Kocor' && act.dosis_per_tanaman)
+                    ? `${act.dosis_per_tanaman} ml/${CROP_POPULASI_UNIT}`
+                    : taburLabelStr;
+
+                let obatContentHtml = '<span class="italic text-amber-700">Biaya obat manual</span>';
+                if (act.aplikasi_obat) {
+                    const obatItems = String(act.aplikasi_obat).split(',').map(s => s.trim()).filter(Boolean);
+                    if (obatItems.length > 1) {
+                        const rowsHtml = obatItems.map((oItem, oIdx) => `
+                            <div class="obat-item-row text-xs leading-snug flex items-start gap-1.5 ${oIdx >= 2 ? 'hidden' : ''}">
+                                <span class="text-emerald-600 font-bold shrink-0 mt-0.5">•</span>
+                                <span class="obat-item-name font-medium text-gray-900 break-words">${escapeHtml(oItem)}</span>
+                            </div>
+                        `).join('');
+                        const lihatSemuaBtn = obatItems.length > 2 ? `
+                            <button type="button"
+                                    onclick="openObatDetailModal(this)"
+                                    data-activity-title="${escapeHtml(act.nama_kegiatan)}"
+                                    data-hst-label="${escapeHtml(hstLabelStr)}"
+                                    data-metode="${escapeHtml(metodeStr)}"
+                                    data-tank="${escapeHtml(tankLabelStr)}"
+                                    data-wadah-kocor="${escapeHtml(wadahKocorStr)}"
+                                    data-dosis-tanaman="${escapeHtml(dosisTanamanStr)}"
+                                    data-total-biaya="${escapeHtml(totalBiayaStr)}"
+                                    data-biaya-populasi="${escapeHtml(perPopStr)}"
+                                    class="inline-flex items-center gap-1 mt-1 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/90 text-[11px] font-bold text-emerald-800 hover:text-emerald-950 transition-colors cursor-pointer shadow-2xs">
+                                <svg class="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25H12"/>
+                                </svg>
+                                <span>Lihat semua (${obatItems.length} obat)</span>
+                            </button>
+                        ` : '';
+                        obatContentHtml = `<div class="space-y-1.5 obat-group-container mt-0.5">${rowsHtml}${lihatSemuaBtn}</div>`;
+                    } else {
+                        obatContentHtml = escapeHtml(act.aplikasi_obat);
+                    }
+                }
+                draftObat.innerHTML = `<span class="font-bold text-[10px] uppercase text-amber-800 flex items-center gap-1"><svg class="w-2.5 h-2.5 text-amber-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"/></svg>${act.sync_status === 'synced' ? 'Obat:' : 'Draft Obat:'}</span>${obatContentHtml}${extraBadges}`;
                 colObat.appendChild(draftObat);
             }
         }
@@ -3925,56 +4683,91 @@
                 colKet.appendChild(draftKet);
             }
         }
-
-        // Kolom 7: FOTO
-        if (act.photos_base64 && act.photos_base64.length > 0) {
-            const colFoto = row.children[6];
-            if (colFoto) {
-                const draftFotoContainer = document.createElement('div');
-                draftFotoContainer.id = 'draft-foto-' + act.client_id;
-                draftFotoContainer.className = 'mt-1.5 flex items-center justify-center';
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-xs font-bold transition-all shadow-2xs cursor-pointer whitespace-nowrap';
-                btn.title = `Lihat ${act.photos_base64.length} foto draft offline`;
-                btn.innerHTML = `
-                    <svg class="w-3.5 h-3.5 text-amber-800" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/>
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0zM18.75 10.5h.008v.008h-.008V10.5z"/>
-                    </svg>
-                    <span>Foto Draft (${act.photos_base64.length})</span>
-                `;
-                const lightboxItems = act.photos_base64.map(b => ({
-                    url: b,
-                    name: act.nama_kegiatan + ' (Draft Offline - HST ' + act.target_hst + ')'
-                }));
-                btn.onclick = () => openImageLightbox(lightboxItems, 0, act.nama_kegiatan + ' (Draft Offline)');
-                draftFotoContainer.appendChild(btn);
-                colFoto.appendChild(draftFotoContainer);
-            }
-        }
     }
+
+    window.editOfflineActivityDraft = function(clientId) {
+        const act = OFFLINE_DRAFT_REGISTRY.get(clientId);
+        if (!act) return;
+        const dateParts = formatHstDateParts(act.target_hst);
+        openEditActivityModal(
+            clientId,
+            act.nama_kegiatan || '',
+            act.target_hst ?? 0,
+            act.tanggal_kegiatan || dateParts.iso,
+            act.aplikasi_obat || '',
+            act.sasaran || '',
+            act.keterangan || '',
+            act.photos_base64 || [],
+            act.jumlah_tank || 1,
+            act.total_biaya_obat || 0,
+            act.metode_aplikasi || 'Semprot',
+            act.populasi_target || null,
+            act.dosis_per_tanaman || null,
+            act.wadah_kocor || null,
+            act.takaran_tabur || null
+        );
+    };
 
     window.deleteOfflineActivityDraft = function(clientId, name) {
         if (window.AgriSwal) {
             AgriSwal.confirmDelete('Hapus Draft Offline?', name, async () => {
                 await window.AgriOfflineStore.deleteCropActivityOffline(null, clientId);
+                OFFLINE_DRAFT_REGISTRY.delete(clientId);
                 ['draft-act-', 'draft-obat-', 'draft-sasaran-', 'draft-ket-', 'draft-foto-'].forEach(prefix => {
                     const el = document.getElementById(prefix + clientId);
                     if (el) el.remove();
                 });
                 AgriSwal.toastSuccess(`Draft "${name}" dihapus.`);
-                const p = await window.AgriOfflineStore.getPendingCount();
+                const p = window.getCombinedPendingCount
+                    ? await window.getCombinedPendingCount()
+                    : await window.AgriOfflineStore.getPendingCount();
                 if (window.updateConnectionBadges) window.updateConnectionBadges('offline', p);
             });
         }
     };
 
     document.addEventListener('DOMContentLoaded', async () => {
-        // Render draft offline activities for this crop
+        // Render draft offline activities & apply offline mutations for this crop
         if (window.AgriOfflineStore) {
             try {
                 const drafts = await window.AgriOfflineStore.getOfflineCropActivities({{ $crop->id }});
+                const deletedIds = new Set(drafts.filter(d => d._deleted && d.id).map(d => String(d.id)));
+                deletedIds.forEach((delId) => {
+                    const el = document.getElementById('activity-item-' + delId);
+                    if (el) el.remove();
+                });
+
+                drafts.filter(d => d._edited && d.id && !deletedIds.has(String(d.id))).forEach((ed) => {
+                    const row = document.getElementById('activity-item-' + ed.id);
+                    if (row) {
+                        const nameSpan = row.querySelector('.min-w-0.flex-1 span');
+                        if (nameSpan && ed.nama_kegiatan) nameSpan.textContent = ed.nama_kegiatan;
+                    }
+                });
+
+                drafts.filter(d => d._toggled && d.id && !deletedIds.has(String(d.id))).forEach((tg) => {
+                    const row = document.getElementById('activity-item-' + tg.id);
+                    if (!row) return;
+                    const isDone = tg.status === 'Selesai';
+                    const toggleBtn = row.querySelector('button[onclick*="toggleActivityStatus"]');
+                    if (toggleBtn) {
+                        const svgEl = toggleBtn.querySelector('svg');
+                        if (isDone) {
+                            toggleBtn.className = 'w-5 h-5 mt-0.5 rounded-md flex items-center justify-center transition-all cursor-pointer shrink-0 bg-emerald-600 border-2 border-emerald-600 text-white shadow-2xs hover:bg-emerald-700';
+                            if (svgEl) svgEl.className.baseVal = 'w-3.5 h-3.5 block';
+                        } else {
+                            toggleBtn.className = 'w-5 h-5 mt-0.5 rounded-md flex items-center justify-center transition-all cursor-pointer shrink-0 border-2 border-gray-300 hover:border-emerald-500 hover:bg-emerald-50 text-transparent hover:text-emerald-600';
+                            if (svgEl) svgEl.className.baseVal = 'w-3.5 h-3.5 opacity-0 hover:opacity-100';
+                        }
+                    }
+                    const nameSpan = row.querySelector('.min-w-0.flex-1 span');
+                    if (nameSpan) {
+                        nameSpan.classList.toggle('line-through', isDone);
+                        nameSpan.classList.toggle('text-gray-400', isDone);
+                        nameSpan.classList.toggle('text-gray-900', !isDone);
+                    }
+                });
+
                 drafts.forEach(act => renderDraftActivityInRow(act));
             } catch (err) {
                 console.warn('Gagal memuat draft offline:', err);
@@ -3987,8 +4780,8 @@
             addForm.addEventListener('submit', async (e) => {
                 updateObatSummary('add');
 
-                // 1. Tahap Konfirmasi Pilihan Tanaman (Sebelum Simpan)
-                if (!isAddActivityConfirmed) {
+                // 1. Tahap Konfirmasi Pilihan Tanaman (Sebelum Simpan, hanya jika ada tanaman aktif lain)
+                if (!isAddActivityConfirmed && OTHER_ACTIVE_CROPS && OTHER_ACTIVE_CROPS.length > 0) {
                     e.preventDefault();
 
                     if (!addForm.checkValidity()) {
@@ -3997,13 +4790,14 @@
                     }
 
                     const namaKegiatan = document.getElementById('add-nama-kegiatan')?.value || 'Kegiatan';
-
-                    // Jika tidak ada tanaman aktif lain di kebun
-                    if (!OTHER_ACTIVE_CROPS || OTHER_ACTIVE_CROPS.length === 0) {
-                        isAddActivityConfirmed = true;
-                        addForm.requestSubmit();
-                        return;
-                    }
+                    const activeMetode = getMetodeAplikasi('add');
+                    const rawTankVal = parseFloat(
+                        (activeMetode === 'Kocor'
+                            ? document.getElementById('add-kocor-jumlah-wadah')?.value
+                            : document.getElementById('add-jumlah-tank')?.value) || '1'
+                    );
+                    const baseTankVal = (!isNaN(rawTankVal) && rawTankVal > 0) ? rawTankVal : 1;
+                    const baseBiayaVal = parseFloat(document.getElementById('add-total-biaya-obat')?.value || '0') || 0;
 
                     // Susun tampilan pilihan tanaman dengan SweetAlert
                     let cropsListHtml = `
@@ -4031,16 +4825,16 @@
                                 <label class="block text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-1.5">
                                     Pilih Tanaman Tambahan:
                                 </label>
-                                <div class="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                                <div class="space-y-1.5 max-h-40 overflow-y-auto pr-1">
                     `;
 
                     OTHER_ACTIVE_CROPS.forEach(c => {
                         cropsListHtml += `
                             <label class="flex items-center justify-between p-2.5 rounded-xl border border-gray-200 hover:border-emerald-300 hover:bg-emerald-50/40 has-[:checked]:border-emerald-400 has-[:checked]:bg-emerald-50/50 cursor-pointer transition-all group select-none">
                                 <div class="flex items-center gap-2.5 min-w-0">
-                                    <input type="checkbox" 
-                                           class="swal-crop-checkbox w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-gray-300 cursor-pointer accent-emerald-600" 
-                                           value="${c.id}" 
+                                    <input type="checkbox"
+                                           class="swal-crop-checkbox w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-gray-300 cursor-pointer accent-emerald-600"
+                                           value="${c.id}"
                                            id="swal-crop-${c.id}">
                                     <div class="min-w-0 truncate">
                                         <div class="text-xs font-bold text-gray-900 group-hover:text-emerald-950 truncate">${c.emoji || '🌱'} ${escapeHtml(c.nama_tanaman)}</div>
@@ -4055,10 +4849,70 @@
                     cropsListHtml += `
                                 </div>
                             </div>
+
+                            <!-- Cara Pembagian Tangki & Biaya -->
+                            <div class="mt-3 pt-2.5 border-t border-gray-200">
+                                <label class="block text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-1.5">
+                                    Cara Pembagian Tangki &amp; Biaya:
+                                </label>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                                    <label class="flex items-start gap-2 p-2 rounded-xl border border-gray-200 hover:border-emerald-300 has-[:checked]:border-emerald-500 has-[:checked]:bg-emerald-50/60 cursor-pointer transition-all select-none">
+                                        <input type="radio" name="swal-apply-mode" value="each" checked class="mt-0.5 text-emerald-600 focus:ring-emerald-500 accent-emerald-600 cursor-pointer">
+                                        <div class="min-w-0">
+                                            <div class="text-xs font-bold text-gray-900">Masing-Masing Penuh</div>
+                                            <div class="text-[10px] text-gray-500 leading-snug">Tiap tanaman dapat ${activeMetode === 'Tabur' ? 'biaya' : 'tangki & biaya'} utuh</div>
+                                        </div>
+                                    </label>
+                                    <label class="flex items-start gap-2 p-2 rounded-xl border border-gray-200 hover:border-emerald-300 has-[:checked]:border-emerald-500 has-[:checked]:bg-emerald-50/60 cursor-pointer transition-all select-none">
+                                        <input type="radio" name="swal-apply-mode" value="split" class="mt-0.5 text-emerald-600 focus:ring-emerald-500 accent-emerald-600 cursor-pointer">
+                                        <div class="min-w-0">
+                                            <div class="text-xs font-bold text-gray-900">Bagi Rata (1 Larutan)</div>
+                                            <div class="text-[10px] text-gray-500 leading-snug">${activeMetode === 'Tabur' ? 'Biaya' : 'Tangki & biaya'} dibagi rata</div>
+                                        </div>
+                                    </label>
+                                </div>
+                                <div id="swal-split-preview" class="mt-2 px-2.5 py-1.5 rounded-lg bg-gray-50 border border-gray-200 text-[11px] font-medium text-gray-600">
+                                    Pilih tanaman tambahan di atas jika ingin menerapkan ke tanaman lain.
+                                </div>
+                            </div>
                         </div>
                     `;
 
                     if (window.Swal) {
+                        const updateSwalSplitPreview = () => {
+                            const previewEl = document.getElementById('swal-split-preview');
+                            if (!previewEl) return;
+                            const checkedCount = document.querySelectorAll('.swal-crop-checkbox:checked').length;
+                            const mode = document.querySelector('input[name="swal-apply-mode"]:checked')?.value || 'each';
+                            if (checkedCount === 0) {
+                                previewEl.className = 'mt-2 px-2.5 py-1.5 rounded-lg bg-gray-50 border border-gray-200 text-[11px] font-medium text-gray-600';
+                                previewEl.textContent = 'Pilih tanaman tambahan di atas jika ingin menerapkan ke tanaman lain.';
+                                return;
+                            }
+                            const totalTargets = 1 + checkedCount;
+                            const unitTankWord = activeMetode === 'Kocor' ? 'Wadah' : 'Tank';
+                            const fmtTank = (v) => {
+                                if (Math.abs(v - 0.5) < 0.001) return `1/2 ${unitTankWord}`;
+                                const r = Math.round(v * 100) / 100;
+                                return `${String(r).replace('.', ',')} ${unitTankWord}`;
+                            };
+                            if (mode === 'split') {
+                                const perTank = Math.max(0.01, Math.round((baseTankVal / totalTargets) * 100) / 100);
+                                const perBiaya = baseBiayaVal > 0 ? Math.floor(baseBiayaVal / totalTargets) : 0;
+                                const parts = [];
+                                if (activeMetode !== 'Tabur') parts.push(fmtTank(perTank));
+                                if (perBiaya > 0) parts.push(`Rp ${perBiaya.toLocaleString('id-ID')}`);
+                                previewEl.className = 'mt-2 px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-900';
+                                previewEl.textContent = `Dibagi rata ke ${totalTargets} tanaman: masing-masing ${parts.length ? parts.join(' • ') : 'sesuai form'}.`;
+                            } else {
+                                const parts = [];
+                                if (activeMetode !== 'Tabur') parts.push(fmtTank(baseTankVal));
+                                if (baseBiayaVal > 0) parts.push(`Rp ${Math.round(baseBiayaVal).toLocaleString('id-ID')}`);
+                                previewEl.className = 'mt-2 px-2.5 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-[11px] font-semibold text-blue-900';
+                                previewEl.textContent = `Masing-masing dari ${totalTargets} tanaman mendapat penuh${parts.length ? ': ' + parts.join(' • ') : ''}.`;
+                            }
+                        };
+
                         Swal.fire({
                             title: 'Terapkan Kegiatan Ini?',
                             html: cropsListHtml,
@@ -4081,14 +4935,21 @@
                                 denyButton: 'agri-swal-btn-secondary',
                                 cancelButton: 'agri-swal-btn-cancel',
                                 icon: 'agri-swal-icon-question'
+                            },
+                            didOpen: () => {
+                                document.querySelectorAll('.swal-crop-checkbox, input[name="swal-apply-mode"]').forEach(el => {
+                                    el.addEventListener('change', updateSwalSplitPreview);
+                                });
+                                updateSwalSplitPreview();
                             }
                         }).then((result) => {
                             if (result.isConfirmed) {
-                                // Terapkan ke pilihan: kumpulkan ID tanaman lain yang dicentang
+                                // Terapkan ke pilihan: kumpulkan ID tanaman lain yang dicentang + mode pembagian
                                 const checkedBoxes = document.querySelectorAll('.swal-crop-checkbox:checked');
                                 const selectedIds = Array.from(checkedBoxes).map(cb => cb.value);
-                                
-                                addForm.querySelectorAll('input[name="other_crop_ids[]"]').forEach(el => el.remove());
+                                const selectedMode = document.querySelector('input[name="swal-apply-mode"]:checked')?.value || 'each';
+
+                                addForm.querySelectorAll('input[name="other_crop_ids[]"], input[name="apply_mode"]').forEach(el => el.remove());
                                 selectedIds.forEach(id => {
                                     const inp = document.createElement('input');
                                     inp.type = 'hidden';
@@ -4096,12 +4957,17 @@
                                     inp.value = id;
                                     addForm.appendChild(inp);
                                 });
+                                const modeInp = document.createElement('input');
+                                modeInp.type = 'hidden';
+                                modeInp.name = 'apply_mode';
+                                modeInp.value = selectedMode;
+                                addForm.appendChild(modeInp);
 
                                 isAddActivityConfirmed = true;
                                 addForm.requestSubmit();
                             } else if (result.isDenied) {
                                 // Hanya Ini: simpan hanya untuk tanaman saat ini
-                                addForm.querySelectorAll('input[name="other_crop_ids[]"]').forEach(el => el.remove());
+                                addForm.querySelectorAll('input[name="other_crop_ids[]"], input[name="apply_mode"]').forEach(el => el.remove());
                                 isAddActivityConfirmed = true;
                                 addForm.requestSubmit();
                             }
@@ -4124,52 +4990,114 @@
 
                 const fd = new FormData(addForm);
 
+                const saveAddActivityOffline = async (toastMsg, isFallback = false) => {
+                    const photosBase64 = [];
+                    if (addSelectedFiles && addSelectedFiles.length > 0) {
+                        for (const file of addSelectedFiles) {
+                            const b64 = await fileToBase64(file);
+                            if (b64) photosBase64.push(b64);
+                        }
+                    }
+
+                    const hstVal = parseInt(fd.get('target_hst') || '{{ $currentHst }}', 10);
+                    const metode = fd.get('metode_aplikasi') || 'Semprot';
+                    const rawTank = fd.get('jumlah_tank') ? parseFloat(fd.get('jumlah_tank')) : 1.0;
+                    const baseTank = (!isNaN(rawTank) && rawTank > 0) ? rawTank : 1.0;
+                    const rawBiaya = fd.get('total_biaya_obat') ? parseFloat(fd.get('total_biaya_obat')) : null;
+                    const applyMode = fd.get('apply_mode') === 'split' ? 'split' : 'each';
+                    const uniqueOtherIds = [...new Set(
+                        Array.from(fd.getAll('other_crop_ids[]'))
+                            .map(id => parseInt(id, 10))
+                            .filter(id => !isNaN(id) && id !== {{ $crop->id }})
+                    )];
+                    const totalTargets = 1 + uniqueOtherIds.length;
+                    const isSplit = (applyMode === 'split' && totalTargets > 1);
+                    const usesTank = (metode === 'Semprot' || metode === 'Kocor');
+
+                    const finalTank = usesTank
+                        ? (isSplit ? Math.max(0.01, Math.round((baseTank / totalTargets) * 100) / 100) : baseTank)
+                        : 1.0;
+
+                    let primaryBiaya = rawBiaya;
+                    let otherBiaya = rawBiaya;
+                    if (isSplit && rawBiaya !== null && rawBiaya > 0) {
+                        if (Number.isInteger(rawBiaya)) {
+                            otherBiaya = Math.floor(rawBiaya / totalTargets);
+                            const rem = rawBiaya - (otherBiaya * totalTargets);
+                            primaryBiaya = otherBiaya + rem;
+                        } else {
+                            otherBiaya = Math.round((rawBiaya / totalTargets) * 100) / 100;
+                            primaryBiaya = Math.round((rawBiaya - (otherBiaya * uniqueOtherIds.length)) * 100) / 100;
+                        }
+                    }
+
+                    const baseData = {
+                        nama_kegiatan: fd.get('nama_kegiatan') || '',
+                        target_hst: hstVal,
+                        tanggal_kegiatan: fd.get('tanggal_kegiatan') || '',
+                        aplikasi_obat: fd.get('aplikasi_obat') || null,
+                        metode_aplikasi: metode,
+                        wadah_kocor: fd.get('wadah_kocor') ? parseInt(fd.get('wadah_kocor'), 10) : null,
+                        takaran_tabur: fd.get('takaran_tabur') || null,
+                        populasi_target: fd.get('populasi_target') ? parseFloat(fd.get('populasi_target')) : null,
+                        dosis_per_tanaman: fd.get('dosis_per_tanaman') ? parseFloat(fd.get('dosis_per_tanaman')) : null,
+                        jumlah_tank: finalTank,
+                        total_biaya_obat: primaryBiaya,
+                        sasaran: fd.get('sasaran') || null,
+                        keterangan: fd.get('keterangan') || null,
+                        photos_base64: photosBase64
+                    };
+
+                    const record = await window.AgriOfflineStore.addCropActivityOffline({{ $crop->id }}, baseData);
+                    renderDraftActivityInRow(record);
+
+                    if (uniqueOtherIds.length > 0) {
+                        const tglStr = fd.get('tanggal_kegiatan');
+                        const activityDate = tglStr
+                            ? new Date(tglStr + 'T00:00:00')
+                            : new Date(PLANT_DATE.getTime() + hstVal * 86400000);
+
+                        for (const otherId of uniqueOtherIds) {
+                            const otherCrop = (OTHER_ACTIVE_CROPS || []).find(c => Number(c.id) === otherId);
+                            let otherHst = hstVal;
+                            if (otherCrop && otherCrop.tanggal_tanam) {
+                                const otherPlantDate = new Date(String(otherCrop.tanggal_tanam).slice(0, 10) + 'T00:00:00');
+                                otherHst = Math.max(0, Math.round((activityDate.getTime() - otherPlantDate.getTime()) / 86400000));
+                            }
+                            const otherPopulasi = (otherCrop && Number(otherCrop.numeric_populasi) > 0)
+                                ? Number(otherCrop.numeric_populasi)
+                                : baseData.populasi_target;
+
+                            await window.AgriOfflineStore.addCropActivityOffline(otherId, {
+                                ...baseData,
+                                target_hst: otherHst,
+                                populasi_target: otherPopulasi,
+                                total_biaya_obat: otherBiaya
+                            });
+                        }
+                    }
+
+                    addSelectedFiles = [];
+                    syncAddFileInput();
+                    renderAddPhotoPreviews();
+                    addForm.reset();
+                    addForm.querySelectorAll('input[name="other_crop_ids[]"], input[name="apply_mode"]').forEach(el => el.remove());
+                    closeModal('modal-add-activity');
+
+                    if (isFallback) {
+                        AgriSwal.toastInfo(toastMsg);
+                    } else {
+                        AgriSwal.toastSuccess(toastMsg);
+                    }
+                    const pendingCount = window.getCombinedPendingCount
+                        ? await window.getCombinedPendingCount()
+                        : await window.AgriOfflineStore.getPendingCount();
+                    if (window.updateConnectionBadges) window.updateConnectionBadges('offline', pendingCount);
+                };
+
                 if (!navigator.onLine) {
                     try {
-                        const photosBase64 = [];
-                        if (addSelectedFiles && addSelectedFiles.length > 0) {
-                            for (const file of addSelectedFiles) {
-                                const b64 = await fileToBase64(file);
-                                if (b64) photosBase64.push(b64);
-                            }
-                        }
-
-                        const hstVal = parseInt(fd.get('target_hst') || '{{ $currentHst }}', 10);
-                        const data = {
-                            nama_kegiatan: fd.get('nama_kegiatan') || '',
-                            target_hst: hstVal,
-                            tanggal_kegiatan: fd.get('tanggal_kegiatan') || '',
-                            aplikasi_obat: fd.get('aplikasi_obat') || null,
-                            metode_aplikasi: fd.get('metode_aplikasi') || 'Semprot',
-                            populasi_target: fd.get('populasi_target') ? parseFloat(fd.get('populasi_target')) : null,
-                            dosis_per_tanaman: fd.get('dosis_per_tanaman') ? parseFloat(fd.get('dosis_per_tanaman')) : null,
-                            jumlah_tank: fd.get('jumlah_tank') ? parseFloat(fd.get('jumlah_tank')) : 1.0,
-                            total_biaya_obat: fd.get('total_biaya_obat') ? parseFloat(fd.get('total_biaya_obat')) : null,
-                            sasaran: fd.get('sasaran') || null,
-                            keterangan: fd.get('keterangan') || null,
-                            photos_base64: photosBase64
-                        };
-
-                        const record = await window.AgriOfflineStore.addCropActivityOffline({{ $crop->id }}, data);
-                        renderDraftActivityInRow(record);
-
-                        const otherCropIds = Array.from(fd.getAll('other_crop_ids[]'));
-                        if (otherCropIds.length > 0) {
-                            for (const otherId of otherCropIds) {
-                                await window.AgriOfflineStore.addCropActivityOffline(parseInt(otherId, 10), data);
-                            }
-                        }
-
-                        addSelectedFiles = [];
-                        syncAddFileInput();
-                        renderAddPhotoPreviews();
-                        addForm.reset();
-                        addForm.querySelectorAll('input[name="other_crop_ids[]"]').forEach(el => el.remove());
-                        closeModal('modal-add-activity');
-
-                        AgriSwal.toastSuccess('Kegiatan berhasil disimpan di HP (Mode Offline). Akan otomatis diunggah saat online.');
-                        const pendingCount = await window.AgriOfflineStore.getPendingCount();
-                        if (window.updateConnectionBadges) window.updateConnectionBadges('offline', pendingCount);
+                        await saveAddActivityOffline('Kegiatan berhasil disimpan di HP (Mode Offline). Akan otomatis diunggah saat online.', false);
                     } catch (err) {
                         console.error('Offline save error:', err);
                         AgriSwal.toastError('Gagal menyimpan draft offline: ' + err.message);
@@ -4204,10 +5132,17 @@
                         if (act.id) {
                             renderDraftActivityInRow({
                                 id: act.id,
+                                client_id: 'srv-' + act.id,
                                 nama_kegiatan: act.nama_kegiatan,
                                 target_hst: act.target_hst,
                                 status: act.status || 'Belum',
                                 aplikasi_obat: act.aplikasi_obat,
+                                metode_aplikasi: act.metode_aplikasi,
+                                wadah_kocor: act.wadah_kocor,
+                                takaran_tabur: act.takaran_tabur,
+                                jumlah_tank: act.jumlah_tank,
+                                total_biaya_obat: act.total_biaya_obat,
+                                dosis_per_tanaman: act.dosis_per_tanaman,
                                 keterangan: act.keterangan,
                                 sync_status: 'synced'
                             });
@@ -4217,7 +5152,7 @@
                         syncAddFileInput();
                         renderAddPhotoPreviews();
                         addForm.reset();
-                        addForm.querySelectorAll('input[name="other_crop_ids[]"]').forEach(el => el.remove());
+                        addForm.querySelectorAll('input[name="other_crop_ids[]"], input[name="apply_mode"]').forEach(el => el.remove());
                         closeModal('modal-add-activity');
 
                         AgriSwal.toastSuccess(result.message || 'Kegiatan berhasil disimpan!');
@@ -4227,39 +5162,7 @@
                 } catch (err) {
                     console.warn('Network error, fallback to offline:', err);
                     try {
-                        const photosBase64 = [];
-                        if (addSelectedFiles && addSelectedFiles.length > 0) {
-                            for (const file of addSelectedFiles) {
-                                const b64 = await fileToBase64(file);
-                                if (b64) photosBase64.push(b64);
-                            }
-                        }
-                        const hstVal = parseInt(fd.get('target_hst') || '{{ $currentHst }}', 10);
-                        const data = {
-                            nama_kegiatan: fd.get('nama_kegiatan') || '',
-                            target_hst: hstVal,
-                            tanggal_kegiatan: fd.get('tanggal_kegiatan') || '',
-                            aplikasi_obat: fd.get('aplikasi_obat') || null,
-                            metode_aplikasi: fd.get('metode_aplikasi') || 'Semprot',
-                            populasi_target: fd.get('populasi_target') ? parseFloat(fd.get('populasi_target')) : null,
-                            dosis_per_tanaman: fd.get('dosis_per_tanaman') ? parseFloat(fd.get('dosis_per_tanaman')) : null,
-                            jumlah_tank: fd.get('jumlah_tank') ? parseFloat(fd.get('jumlah_tank')) : 1.0,
-                            total_biaya_obat: fd.get('total_biaya_obat') ? parseFloat(fd.get('total_biaya_obat')) : null,
-                            sasaran: fd.get('sasaran') || null,
-                            keterangan: fd.get('keterangan') || null,
-                            photos_base64: photosBase64
-                        };
-                        const record = await window.AgriOfflineStore.addCropActivityOffline({{ $crop->id }}, data);
-                        renderDraftActivityInRow(record);
-                        addSelectedFiles = [];
-                        syncAddFileInput();
-                        renderAddPhotoPreviews();
-                        addForm.reset();
-                        addForm.querySelectorAll('input[name="other_crop_ids[]"]').forEach(el => el.remove());
-                        closeModal('modal-add-activity');
-                        AgriSwal.toastInfo('Koneksi terganggu. Kegiatan disimpan di perangkat.');
-                        const p = await window.AgriOfflineStore.getPendingCount();
-                        if (window.updateConnectionBadges) window.updateConnectionBadges('offline', p);
+                        await saveAddActivityOffline('Koneksi terganggu. Kegiatan disimpan di perangkat.', true);
                     } catch (offlineErr) {
                         AgriSwal.toastError('Gagal menyimpan: ' + offlineErr.message);
                     }
@@ -4269,9 +5172,59 @@
             });
         }
 
-        // Intercept form edit kegiatan: AJAX submit
+        // Intercept form edit kegiatan: AJAX submit & offline fallback
         const editForm = document.getElementById('form-edit-activity');
         if (editForm) {
+            const saveActivityEditOffline = async (editFd) => {
+                const photosBase64 = [];
+                if (typeof editNewFiles !== 'undefined' && editNewFiles.length > 0) {
+                    for (const file of editNewFiles) {
+                        const b64 = await fileToBase64(file);
+                        if (b64) photosBase64.push(b64);
+                    }
+                }
+                const payload = {
+                    nama_kegiatan: editFd.get('nama_kegiatan') || '',
+                    target_hst: parseInt(editFd.get('target_hst') || '{{ $currentHst }}', 10),
+                    tanggal_kegiatan: editFd.get('tanggal_kegiatan') || '',
+                    aplikasi_obat: editFd.get('aplikasi_obat') || null,
+                    metode_aplikasi: editFd.get('metode_aplikasi') || 'Semprot',
+                    wadah_kocor: editFd.get('wadah_kocor') ? parseInt(editFd.get('wadah_kocor'), 10) : null,
+                    takaran_tabur: editFd.get('takaran_tabur') || null,
+                    populasi_target: editFd.get('populasi_target') ? parseFloat(editFd.get('populasi_target')) : null,
+                    dosis_per_tanaman: editFd.get('dosis_per_tanaman') ? parseFloat(editFd.get('dosis_per_tanaman')) : null,
+                    jumlah_tank: editFd.get('jumlah_tank') ? parseFloat(editFd.get('jumlah_tank')) : 1.0,
+                    total_biaya_obat: editFd.get('total_biaya_obat') ? parseFloat(editFd.get('total_biaya_obat')) : null,
+                    sasaran: editFd.get('sasaran') || null,
+                    keterangan: editFd.get('keterangan') || null,
+                };
+                if (photosBase64.length > 0) payload.photos_base64 = photosBase64;
+
+                await window.AgriOfflineStore.updateCropActivityOffline({{ $crop->id }}, currentEditActivityId, payload);
+
+                if (window.AgriOfflineStore._isLocalOfflineId(currentEditActivityId, 'offline_')) {
+                    const prevDraft = OFFLINE_DRAFT_REGISTRY.get(currentEditActivityId) || { client_id: currentEditActivityId, crop_id: {{ $crop->id }} };
+                    const merged = {
+                        ...prevDraft,
+                        ...payload,
+                        photos_base64: [...(prevDraft.photos_base64 || []), ...photosBase64]
+                    };
+                    renderDraftActivityInRow(merged);
+                } else {
+                    const row = document.getElementById(`activity-item-${currentEditActivityId}`);
+                    if (row) {
+                        const nameSpan = row.querySelector('.min-w-0.flex-1 span');
+                        if (nameSpan) nameSpan.textContent = payload.nama_kegiatan;
+                    }
+                }
+
+                editNewFiles = [];
+                closeModal('modal-edit-activity');
+                AgriSwal.toastSuccess('Perubahan kegiatan disimpan di perangkat (Mode Offline).');
+                const p = window.getCombinedPendingCount ? await window.getCombinedPendingCount() : await window.AgriOfflineStore.getPendingCount();
+                if (window.updateConnectionBadges) window.updateConnectionBadges('offline', p);
+            };
+
             editForm.addEventListener('submit', async (e) => {
                 updateObatSummary('edit');
 
@@ -4281,6 +5234,19 @@
                 AgriFormHelper.setLoading(editSubmitBtn, true, 'Menyimpan...');
 
                 const editFd = new FormData(editForm);
+                const isLocalDraft = window.AgriOfflineStore && window.AgriOfflineStore._isLocalOfflineId(currentEditActivityId, 'offline_');
+
+                if ((!navigator.onLine || isLocalDraft) && window.AgriOfflineStore) {
+                    try {
+                        await saveActivityEditOffline(editFd);
+                    } catch (err) {
+                        AgriSwal.toastError('Gagal menyimpan perubahan offline: ' + err.message);
+                    } finally {
+                        AgriFormHelper.setLoading(editSubmitBtn, false);
+                    }
+                    return;
+                }
+
                 const editActionUrl = editForm.getAttribute('action');
                 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
 
@@ -4316,8 +5282,12 @@
                         AgriSwal.toastError(result?.message || 'Gagal memperbarui kegiatan.');
                     }
                 } catch (err) {
-                    console.warn('Network error on edit activity:', err);
-                    AgriSwal.toastError('Gagal memperbarui. Periksa koneksi Anda.');
+                    console.warn('Network error on edit activity, saving offline:', err);
+                    if (window.AgriOfflineStore) {
+                        await saveActivityEditOffline(editFd);
+                    } else {
+                        AgriSwal.toastError('Gagal memperbarui. Periksa koneksi Anda.');
+                    }
                 } finally {
                     AgriFormHelper.setLoading(editSubmitBtn, false);
                 }
@@ -4414,6 +5384,27 @@
         // Intercept form edit tanaman pada halaman detail
         const formEditCrop = document.getElementById('form-edit-crop');
         if (formEditCrop) {
+            const saveEditCropOffline = async (fd) => {
+                const payload = {
+                    id: {{ $crop->id }},
+                    server_id: {{ $crop->id }},
+                    uuid: 'srv_crop_{{ $crop->id }}',
+                    nama_tanaman: fd.get('nama_tanaman') || '{{ addslashes($crop->nama_tanaman) }}',
+                    varietas: fd.get('varietas') || null,
+                    emoji: fd.get('emoji') || null,
+                    populasi: fd.get('populasi') || null,
+                    tanggal_tanam: fd.get('tanggal_tanam') || '{{ $crop->tanggal_tanam->toDateString() }}',
+                    catatan: fd.get('catatan') || null,
+                };
+                if (window.AgriSyncManager) {
+                    await window.AgriSyncManager.save('crops', payload, { action: 'update' });
+                }
+                closeModal('modal-edit-crop');
+                AgriSwal.toastSuccess('Perubahan tanaman disimpan di perangkat (Mode Offline).');
+                const titleEl = document.querySelector('h1');
+                if (titleEl && payload.nama_tanaman) titleEl.childNodes[0].nodeValue = payload.nama_tanaman + ' ';
+            };
+
             formEditCrop.addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const submitBtn = formEditCrop.querySelector('button[type="submit"]');
@@ -4421,6 +5412,12 @@
                 AgriFormHelper.setLoading(submitBtn, true, 'Menyimpan...');
 
                 const fd = new FormData(formEditCrop);
+                if (!navigator.onLine) {
+                    await saveEditCropOffline(fd);
+                    AgriFormHelper.setLoading(submitBtn, false);
+                    return;
+                }
+
                 const actionUrl = formEditCrop.getAttribute('action');
                 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
 
@@ -4452,8 +5449,8 @@
                         AgriSwal.toastError(result?.message || 'Gagal memperbarui tanaman.');
                     }
                 } catch (err) {
-                    console.warn('Network error on edit crop:', err);
-                    AgriSwal.toastError('Gagal memperbarui tanaman. Periksa koneksi Anda.');
+                    console.warn('Network error on edit crop, saving offline:', err);
+                    await saveEditCropOffline(fd);
                 } finally {
                     AgriFormHelper.setLoading(submitBtn, false);
                 }
@@ -4463,6 +5460,33 @@
         // Intercept form akhiri tanaman pada halaman detail
         const formEndCrop = document.getElementById('form-end-crop');
         if (formEndCrop) {
+            const saveEndCropOffline = async (fd) => {
+                const tx = await window.AgriOfflineStore.getTransaction(['sync_queue'], 'readwrite');
+                tx.objectStore('sync_queue').add({
+                    type: 'crop_activity',
+                    action: 'end_crop',
+                    crop_id: {{ $crop->id }},
+                    data: {
+                        id: {{ $crop->id }},
+                        tanggal_akhir: fd.get('tanggal_akhir') || new Date().toISOString().slice(0, 10),
+                        alasan: fd.get('alasan') || null,
+                        catatan: fd.get('catatan') || null
+                    },
+                    timestamp: Date.now()
+                });
+                await new Promise(r => { tx.oncomplete = r; });
+                closeModal('modal-end-crop');
+                formEndCrop.reset();
+                AgriSwal.toastSuccess('Pengakhiran tanaman disimpan di HP (Mode Offline).');
+                const statusBadge = document.querySelector('.bg-emerald-100.text-emerald-800');
+                if (statusBadge) {
+                    statusBadge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-700';
+                    statusBadge.textContent = 'Diakhiri (Offline)';
+                }
+                const p = window.getCombinedPendingCount ? await window.getCombinedPendingCount() : await window.AgriOfflineStore.getPendingCount();
+                if (window.updateConnectionBadges) window.updateConnectionBadges('offline', p);
+            };
+
             formEndCrop.addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const submitBtn = formEndCrop.querySelector('button[type="submit"]');
@@ -4470,6 +5494,12 @@
                 AgriFormHelper.setLoading(submitBtn, true, 'Mengakhiri...');
 
                 const fd = new FormData(formEndCrop);
+                if (!navigator.onLine && window.AgriOfflineStore) {
+                    await saveEndCropOffline(fd);
+                    AgriFormHelper.setLoading(submitBtn, false);
+                    return;
+                }
+
                 const actionUrl = formEndCrop.getAttribute('action');
                 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
 
@@ -4502,8 +5532,9 @@
                         AgriSwal.toastError(result?.message || 'Gagal mengakhiri tanaman.');
                     }
                 } catch (err) {
-                    console.warn('Network error on end crop:', err);
-                    AgriSwal.toastError('Gagal mengakhiri tanaman. Periksa koneksi Anda.');
+                    console.warn('Network error on end crop, saving offline:', err);
+                    if (window.AgriOfflineStore) await saveEndCropOffline(fd);
+                    else AgriSwal.toastError('Gagal mengakhiri tanaman. Periksa koneksi Anda.');
                 } finally {
                     AgriFormHelper.setLoading(submitBtn, false);
                 }
@@ -4513,6 +5544,33 @@
         // Intercept form pindah tanam pada halaman detail
         const formPindahTanam = document.getElementById('form-pindah-tanam');
         if (formPindahTanam) {
+            const savePindahTanamOffline = async (fd) => {
+                const tx = await window.AgriOfflineStore.getTransaction(['sync_queue'], 'readwrite');
+                tx.objectStore('sync_queue').add({
+                    type: 'crop_activity',
+                    action: 'pindah_tanam',
+                    crop_id: {{ $crop->id }},
+                    data: {
+                        id: {{ $crop->id }},
+                        tanggal_tanam: fd.get('tanggal_tanam') || new Date().toISOString().slice(0, 10),
+                        populasi: fd.get('populasi') || null,
+                        catatan: fd.get('catatan') || null
+                    },
+                    timestamp: Date.now()
+                });
+                await new Promise(r => { tx.oncomplete = r; });
+                closeModal('modal-pindah-tanam');
+                formPindahTanam.reset();
+                AgriSwal.toastSuccess('Pindah tanam disimpan di HP (Mode Offline). Akan dipindahkan ke HST saat online.');
+                const statusBadge = document.querySelector('.bg-emerald-100.text-emerald-800');
+                if (statusBadge) {
+                    statusBadge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-800';
+                    statusBadge.textContent = 'Pindah Tanam (Offline)';
+                }
+                const p = window.getCombinedPendingCount ? await window.getCombinedPendingCount() : await window.AgriOfflineStore.getPendingCount();
+                if (window.updateConnectionBadges) window.updateConnectionBadges('offline', p);
+            };
+
             formPindahTanam.addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const submitBtn = formPindahTanam.querySelector('button[type="submit"]');
@@ -4520,6 +5578,12 @@
                 AgriFormHelper.setLoading(submitBtn, true, 'Memproses...');
 
                 const fd = new FormData(formPindahTanam);
+                if (!navigator.onLine && window.AgriOfflineStore) {
+                    await savePindahTanamOffline(fd);
+                    AgriFormHelper.setLoading(submitBtn, false);
+                    return;
+                }
+
                 const actionUrl = formPindahTanam.getAttribute('action');
                 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
 
@@ -4552,8 +5616,9 @@
                         AgriSwal.toastError(result?.message || 'Gagal memproses pindah tanam.');
                     }
                 } catch (err) {
-                    console.warn('Network error on pindah tanam:', err);
-                    AgriSwal.toastError('Gagal memproses pindah tanam. Periksa koneksi Anda.');
+                    console.warn('Network error on pindah tanam, saving offline:', err);
+                    if (window.AgriOfflineStore) await savePindahTanamOffline(fd);
+                    else AgriSwal.toastError('Gagal memproses pindah tanam. Periksa koneksi Anda.');
                 } finally {
                     AgriFormHelper.setLoading(submitBtn, false);
                 }

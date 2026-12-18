@@ -1437,6 +1437,56 @@
             }
         }, 150);
     }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+        if (!window.agriDb) return;
+        try {
+            const pendingCatalogs = await window.agriDb.plant_catalogs.where('sync_status').equals('pending').toArray();
+            const grid = document.getElementById('catalog-grid');
+            if (!grid || pendingCatalogs.length === 0) return;
+
+            const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            pendingCatalogs.forEach((cat) => {
+                if (cat.server_id) return; // Edit draft of existing card
+                if (document.getElementById(`catalog-draft-${cat.uuid}`)) return;
+                const card = document.createElement('div');
+                card.id = `catalog-draft-${cat.uuid}`;
+                card.className = 'plant-card group relative bg-amber-50/70 border-2 border-dashed border-amber-300 rounded-2xl sm:rounded-3xl p-3 sm:p-6 shadow-sm flex flex-col justify-between overflow-hidden select-none';
+                card.innerHTML = `
+                    <div class="relative z-10">
+                        <div class="flex items-center justify-between gap-1">
+                            <h3 class="text-xs sm:text-xl font-bold text-amber-950 leading-tight truncate">${esc(cat.name)}</h3>
+                            <span class="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-md text-[9px] sm:text-[10px] font-bold bg-amber-200 text-amber-900 shrink-0 whitespace-nowrap">Draft Offline</span>
+                        </div>
+                    </div>
+                    <div class="my-2.5 sm:my-6 flex items-center justify-center py-1.5 sm:py-4">
+                        <span class="text-[3.2rem] sm:text-[7rem] leading-none select-none">${esc(cat.emoji || '🌱')}</span>
+                    </div>
+                    <div class="pt-2.5 sm:pt-4 border-t border-amber-200/80 relative z-10 flex items-center justify-between gap-2">
+                        <span class="text-[10px] sm:text-xs text-amber-800 font-medium truncate">Menunggu online</span>
+                        <button type="button" data-delete-catalog-draft="${esc(cat.uuid)}"
+                                class="px-2.5 py-1 rounded-lg border border-red-200 bg-white text-red-600 text-[10px] sm:text-xs font-bold hover:bg-red-50 shrink-0">
+                            Hapus
+                        </button>
+                    </div>
+                `;
+                card.querySelector('[data-delete-catalog-draft]')?.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    AgriSwal.confirmDelete('Hapus Draft Panduan?', cat.name, async () => {
+                        await window.AgriSyncManager.remove('plant_catalogs', cat.uuid);
+                        card.remove();
+                        if (window.getCombinedPendingCount && window.updateConnectionBadges) {
+                            window.updateConnectionBadges(navigator.onLine ? 'online' : 'offline', await window.getCombinedPendingCount());
+                        }
+                        AgriSwal.toastSuccess(`Draft "${cat.name}" dihapus.`);
+                    });
+                });
+                grid.prepend(card);
+            });
+        } catch (err) {
+            console.warn('Gagal memuat draft katalog offline:', err);
+        }
+    });
 </script>
 <style>
     @keyframes plantSway {

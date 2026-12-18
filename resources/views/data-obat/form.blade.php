@@ -1861,11 +1861,18 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Submit listener: cegah WAF 403 Forbidden di hosting dengan memastikan request tidak dikirim sebagai multipart jika foto sudah di-base64
+    // Submit listener: cegah WAF 403 Forbidden di hosting & dukung simpan offline ke IndexedDB
     const formMedicine = document.getElementById('form-medicine');
     if (formMedicine) {
-        formMedicine.addEventListener('submit', () => {
+        formMedicine.addEventListener('submit', async (e) => {
             const base64Container = document.getElementById('base64-inputs-container');
+
+            if (!navigator.onLine && window.AgriOfflineStore) {
+                e.preventDefault();
+                // Handler global di resources/js/app.js sudah menangani submit form#form-medicine secara offline
+                return;
+            }
+
             if (cameraInput) {
                 cameraInput.value = '';
                 cameraInput.disabled = true;

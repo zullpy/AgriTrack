@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\FinancialCategory;
+use App\Models\FinancialTransaction;
 use App\Models\Medicine;
 use App\Models\MedicineCategory;
 use App\Services\CloudinaryService;
@@ -187,6 +189,133 @@ class MedicineSyncController extends Controller
                             $medicine->update($updateData);
                             $processedCount++;
                         }
+                    }
+                } elseif ($action === 'create_purchase') {
+                    $nama = trim((string) ($data['nama'] ?? ''));
+                    $medicine = null;
+                    if (! empty($data['medicine_id'])) {
+                        $idTarget = $idMappings[$data['medicine_id']] ?? $data['medicine_id'];
+                        $medicine = Medicine::find($idTarget);
+                    }
+                    if (! $medicine && $nama !== '') {
+                        $medicine = Medicine::whereRaw('LOWER(TRIM(nama)) = ?', [strtolower($nama)])->first();
+                    }
+
+                    $jumlahBeli = max(1, (int) ($data['jumlah'] ?? 1));
+                    $cleanHarga = isset($data['harga']) && $data['harga'] !== '' && $data['harga'] !== null
+                        ? (int) preg_replace('/\D/', '', (string) $data['harga'])
+                        : 0;
+                    $toko = trim((string) ($data['toko_obat'] ?? 'Toko Pertanian'));
+                    if ($toko === '') {
+                        $toko = 'Toko Pertanian';
+                    }
+                    $tanggalBeli = ! empty($data['tanggal_beli']) ? $data['tanggal_beli'] : now()->toDateString();
+                    $catatan = $data['catatan'] ?? null;
+                    $kemasanJumlah = isset($data['kemasan_jumlah']) && is_numeric($data['kemasan_jumlah']) && (float) $data['kemasan_jumlah'] > 0
+                        ? (float) $data['kemasan_jumlah']
+                        : null;
+                    $kemasanSatuan = ! empty($data['kemasan_satuan']) ? $data['kemasan_satuan'] : null;
+
+                    $newPhotos = [];
+                    if (! empty($data['photos_base64']) && is_array($data['photos_base64'])) {
+                        $newPhotos = $this->saveBase64Photos($data['photos_base64']);
+                    }
+                    $fotoNotaPath = $newPhotos[0] ?? null;
+
+                    if ($medicine) {
+                        if ($kemasanSatuan !== null) {
+                            $medicine->kemasan_satuan = $kemasanSatuan;
+                        }
+                        if ($kemasanJumlah !== null) {
+                            $medicine->kemasan_jumlah = $kemasanJumlah;
+                        }
+                        $baseTotal = (float) ($medicine->base_total_unit ?: 1.0);
+                        $currentVolume = ((float) ($medicine->stok_volume ?? 0) > 0)
+                            ? (float) $medicine->stok_volume
+                            : ((float) ($medicine->stok ?? 0) * $baseTotal);
+                        $newVolume = $currentVolume + ((float) $jumlahBeli * $baseTotal);
+                        $medicine->stok = $baseTotal > 0 ? (int) ceil($newVolume / $baseTotal) : (int) $newVolume;
+                        $medicine->stok_volume = $newVolume;
+                        $medicine->tanggal_beli = $tanggalBeli;
+                        $medicine->toko_obat = $toko;
+                        if ($cleanHarga > 0) {
+                            $medicine->harga = $cleanHarga;
+                        }
+                        if ($fotoNotaPath) {
+                            $combined = array_values(array_unique(array_merge($medicine->foto_paths, [$fotoNotaPath])));
+                            $medicine->foto_nota = json_encode($combined);
+                        }
+                        $medicine->save();
+                    } elseif ($nama !== '') {
+                        $jenisInput = trim((string) ($data['jenis'] ?? ''));
+                        $jenis = $jenisInput !== '' ? $jenisInput : 'Fungisida';
+                        if (! in_array($jenis, $validTypes)) {
+                            MedicineCategory::firstOrCreate(['nama' => $jenis], ['warna' => MedicineCategory::getNextAvailableColor(), 'urutan' => 99]);
+                        }
+                        $medicine = Medicine::create([
+                            'nama' => $nama,
+                            'jenis' => $jenis,
+                            'tanaman_sasaran' => ! empty($data['tanaman_sasaran']) ? $data['tanaman_sasaran'] : 'Umum / Semua Tanaman',
+                            'dosis_anjuran' => $data['dosis_anjuran'] ?? null,
+                            'kemasan_jumlah' => $kemasanJumlah ?? 1.0,
+                            'kemasan_satuan' => $kemasanSatuan ?? 'pcs',
+                            'harga' => $cleanHarga,
+                            'stok' => $jumlahBeli,
+                            'toko_obat' => $toko,
+                            'tanggal_beli' => $tanggalBeli,
+                            'foto_nota' => $fotoNotaPath ? json_encode([$fotoNotaPath]) : null,
+                        ]);
+                        $baseTotal = (float) ($medicine->base_total_unit ?: 1.0);
+                        $medicine->updateQuietly(['stok_volume' => (float) $jumlahBeli * $baseTotal]);
+                    }
+
+                    if ($medicine) {
+                        $existingPurchase = $medicine->purchases()
+                            ->whereRaw('LOWER(TRIM(toko_obat)) = ?', [strtolower($toko)])
+                            ->first();
+
+                        if ($existingPurchase) {
+                            $existingPurchase->update([
+                                'jumlah' => ($existingPurchase->jumlah ?? 0) + $jumlahBeli,
+                                'tanggal_beli' => $tanggalBeli,
+                                'catatan' => $catatan ?? $existingPurchase->catatan,
+                                'harga' => $cleanHarga > 0 ? $cleanHarga : $existingPurchase->harga,
+                                'kemasan_jumlah' => $kemasanJumlah ?? $existingPurchase->kemasan_jumlah,
+                                'kemasan_satuan' => $kemasanSatuan ?? $existingPurchase->kemasan_satuan,
+                                'foto_nota' => $fotoNotaPath ?? $existingPurchase->foto_nota,
+                            ]);
+                        } else {
+                            $medicine->purchases()->create([
+                                'toko_obat' => $toko,
+                                'harga' => $cleanHarga > 0 ? $cleanHarga : ($medicine->harga ?? 0),
+                                'jumlah' => $jumlahBeli,
+                                'kemasan_jumlah' => $kemasanJumlah ?? $medicine->kemasan_jumlah,
+                                'kemasan_satuan' => $kemasanSatuan ?? $medicine->kemasan_satuan,
+                                'tanggal_beli' => $tanggalBeli,
+                                'catatan' => $catatan,
+                                'foto_nota' => $fotoNotaPath,
+                            ]);
+                        }
+
+                        $unitHarga = $cleanHarga > 0 ? $cleanHarga : (int) ($medicine->harga ?? 0);
+                        $nominal = $unitHarga * $jumlahBeli;
+                        if ($nominal > 0) {
+                            FinancialCategory::ensureCategoryHierarchy('Pembelian Obat/Pupuk', null, 'pengeluaran');
+                            $ket = "Toko: {$toko}".($catatan ? " • {$catatan}" : '');
+                            FinancialTransaction::create([
+                                'tipe' => 'pengeluaran',
+                                'kategori' => 'Pembelian Obat/Pupuk',
+                                'judul' => "Pembelian {$medicine->nama}",
+                                'nominal' => $nominal,
+                                'tanggal' => $tanggalBeli,
+                                'keterangan' => $ket,
+                                'foto_nota' => $fotoNotaPath,
+                            ]);
+                        }
+                        if ($localId) {
+                            $idMappings[$localId] = $medicine->id;
+                        }
+                        $processedCount++;
                     }
                 } elseif ($action === 'delete') {
                     $id = $data['id'] ?? null;

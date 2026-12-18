@@ -34,7 +34,8 @@ class AgriOfflineStore {
                 String(val.uuid ?? '') === target ||
                 String(data.id ?? '') === target ||
                 String(data.raw_id ?? '') === target ||
-                String(data.step_id ?? '') === target
+                String(data.step_id ?? '') === target ||
+                String(data.activity_id ?? '') === target
             )) {
                 cursor.delete();
             }
@@ -265,14 +266,19 @@ class AgriOfflineStore {
         const medStore = tx.objectStore('medicines');
         const queueStore = tx.objectStore('sync_queue');
 
-        const targetKey = clientId || ('srv_' + id);
-        medStore.delete(targetKey);
+        const isLocal = !id || this._isLocalOfflineId(id, 'offline_') || this._isLocalOfflineId(clientId, 'offline_');
+        const targetKey = clientId || (isLocal ? String(id) : ('srv_' + id));
+        if (targetKey) {
+            medStore.delete(targetKey);
+        }
 
-        if (id) {
+        if (isLocal) {
+            this._removeQueuedLocalMutations(queueStore, clientId || id, ['medicine']);
+        } else if (id) {
             queueStore.add({
                 type: 'medicine',
                 action: 'delete',
-                data: { id },
+                data: { id: Number(id) || id },
                 timestamp: Date.now()
             });
         }
@@ -332,7 +338,7 @@ class AgriOfflineStore {
     }
 
     /**
-     * Get offline draft activities for a specific crop
+     * Get offline draft activities / overrides for a specific crop
      */
     async getOfflineCropActivities(cropId) {
         try {
@@ -352,23 +358,238 @@ class AgriOfflineStore {
     }
 
     /**
-     * Delete an offline crop activity draft or queue deletion
+     * Update a crop activity (either local draft or server record) while offline
      */
-    async deleteCropActivityOffline(activityId, clientId) {
+    async updateCropActivityOffline(cropId, idOrClientId, data) {
         const tx = await this.getTransaction(['crop_activities', 'sync_queue'], 'readwrite');
         const actStore = tx.objectStore('crop_activities');
         const queueStore = tx.objectStore('sync_queue');
 
-        if (clientId) {
-            actStore.delete(clientId);
+        const parsedCropId = parseInt(cropId, 10);
+        const isLocal = this._isLocalOfflineId(idOrClientId, 'offline_');
+        const targetKey = String(idOrClientId);
+
+        if (isLocal) {
+            const getReq = actStore.get(targetKey);
+            getReq.onsuccess = () => {
+                const current = getReq.result || { client_id: targetKey, crop_id: parsedCropId };
+                const updated = {
+                    ...current,
+                    ...data,
+                    client_id: targetKey,
+                    crop_id: parsedCropId,
+                    is_synced: false,
+                    updated_at: new Date().toISOString()
+                };
+                actStore.put(updated);
+
+                const qReq = queueStore.openCursor();
+                let updatedQueue = false;
+                qReq.onsuccess = (e) => {
+                    const cursor = e.target.result;
+                    if (!cursor) {
+                        if (!updatedQueue) {
+                            queueStore.add({
+                                type: 'crop_activity',
+                                action: 'update',
+                                crop_id: parsedCropId,
+                                data: { id: targetKey, ...data },
+                                timestamp: Date.now()
+                            });
+                        }
+                        return;
+                    }
+                    const val = cursor.value || {};
+                    if ((val.type === 'crop_activity' || val.type === 'kalender_hst') &&
+                        (val.action === 'create' || val.action === 'create_activity') &&
+                        (String(val.local_id ?? '') === targetKey || String(val.uuid ?? '') === targetKey)) {
+                        val.data = { ...(val.data || {}), ...data };
+                        cursor.update(val);
+                        updatedQueue = true;
+                        return;
+                    }
+                    cursor.continue();
+                };
+            };
+        } else {
+            const numId = Number(idOrClientId);
+            const editKey = 'edit_act_' + numId;
+            const getReq = actStore.get(editKey);
+            getReq.onsuccess = () => {
+                const prev = getReq.result || {};
+                const mergedPhotos = [
+                    ...(Array.isArray(prev.photos_base64) ? prev.photos_base64 : []),
+                    ...(Array.isArray(data.photos_base64) ? data.photos_base64 : [])
+                ];
+                actStore.put({
+                    ...prev,
+                    ...data,
+                    ...(mergedPhotos.length > 0 ? { photos_base64: mergedPhotos } : {}),
+                    client_id: editKey,
+                    id: numId,
+                    crop_id: parsedCropId,
+                    _edited: true,
+                    updated_at: new Date().toISOString()
+                });
+            };
+            queueStore.add({
+                type: 'crop_activity',
+                action: 'update',
+                crop_id: parsedCropId,
+                data: { id: numId, ...data },
+                timestamp: Date.now()
+            });
         }
 
-        if (activityId) {
+        return new Promise((resolve) => {
+            tx.oncomplete = () => {
+                window.dispatchEvent(new CustomEvent('agri:data-changed'));
+                resolve(true);
+            };
+        });
+    }
+
+    /**
+     * Toggle activity completion status while offline
+     */
+    async toggleCropActivityOffline(cropId, idOrClientId, newStatus) {
+        const tx = await this.getTransaction(['crop_activities', 'sync_queue'], 'readwrite');
+        const actStore = tx.objectStore('crop_activities');
+        const queueStore = tx.objectStore('sync_queue');
+
+        const parsedCropId = parseInt(cropId, 10);
+        const isLocal = this._isLocalOfflineId(idOrClientId, 'offline_');
+        const targetKey = String(idOrClientId);
+
+        if (isLocal) {
+            const getReq = actStore.get(targetKey);
+            getReq.onsuccess = () => {
+                const current = getReq.result || { client_id: targetKey, crop_id: parsedCropId };
+                actStore.put({ ...current, status: newStatus, updated_at: new Date().toISOString() });
+            };
+            const qReq = queueStore.openCursor();
+            let updatedQueue = false;
+            qReq.onsuccess = (e) => {
+                const cursor = e.target.result;
+                if (!cursor) {
+                    if (!updatedQueue) {
+                        queueStore.add({
+                            type: 'crop_activity',
+                            action: 'toggle_status',
+                            crop_id: parsedCropId,
+                            data: { id: targetKey, status: newStatus },
+                            timestamp: Date.now()
+                        });
+                    }
+                    return;
+                }
+                const val = cursor.value || {};
+                if ((val.type === 'crop_activity' || val.type === 'kalender_hst') &&
+                    (val.action === 'create' || val.action === 'create_activity') &&
+                    (String(val.local_id ?? '') === targetKey || String(val.uuid ?? '') === targetKey)) {
+                    val.data = { ...(val.data || {}), status: newStatus };
+                    cursor.update(val);
+                    updatedQueue = true;
+                    return;
+                }
+                cursor.continue();
+            };
+        } else {
+            const numId = Number(idOrClientId);
+            actStore.put({
+                client_id: 'toggle_act_' + numId,
+                id: numId,
+                crop_id: parsedCropId,
+                _toggled: true,
+                status: newStatus,
+                updated_at: new Date().toISOString()
+            });
+            queueStore.add({
+                type: 'crop_activity',
+                action: 'toggle_status',
+                crop_id: parsedCropId,
+                data: { id: numId, status: newStatus },
+                timestamp: Date.now()
+            });
+        }
+
+        return new Promise((resolve) => {
+            tx.oncomplete = () => {
+                window.dispatchEvent(new CustomEvent('agri:data-changed'));
+                resolve(true);
+            };
+        });
+    }
+
+    /**
+     * Delete an existing photo from an activity while offline
+     */
+    async deleteCropActivityPhotoOffline(cropId, activityId, targetUrl) {
+        const tx = await this.getTransaction(['crop_activities', 'sync_queue'], 'readwrite');
+        const actStore = tx.objectStore('crop_activities');
+        const queueStore = tx.objectStore('sync_queue');
+
+        const parsedCropId = parseInt(cropId, 10);
+        const numId = Number(activityId);
+
+        actStore.put({
+            client_id: 'del_photo_' + numId + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            id: numId,
+            crop_id: parsedCropId,
+            _deletedPhoto: true,
+            target: targetUrl
+        });
+
+        queueStore.add({
+            type: 'crop_activity',
+            action: 'delete_photo',
+            crop_id: parsedCropId,
+            data: { activity_id: numId, target: targetUrl },
+            timestamp: Date.now()
+        });
+
+        return new Promise((resolve) => {
+            tx.oncomplete = () => {
+                window.dispatchEvent(new CustomEvent('agri:data-changed'));
+                resolve(true);
+            };
+        });
+    }
+
+    /**
+     * Delete an offline crop activity draft or queue deletion for a server activity
+     */
+    async deleteCropActivityOffline(activityId, clientId, cropId = null) {
+        const tx = await this.getTransaction(['crop_activities', 'sync_queue'], 'readwrite');
+        const actStore = tx.objectStore('crop_activities');
+        const queueStore = tx.objectStore('sync_queue');
+
+        const isLocal = !activityId || this._isLocalOfflineId(activityId, 'offline_') || this._isLocalOfflineId(clientId, 'offline_');
+        const targetLocalKey = clientId || (isLocal ? String(activityId) : null);
+
+        if (targetLocalKey) {
+            actStore.delete(targetLocalKey);
+        }
+
+        if (isLocal) {
+            this._removeQueuedLocalMutations(queueStore, targetLocalKey || activityId, ['crop_activity', 'kalender_hst']);
+        } else if (activityId) {
+            const numId = Number(activityId);
+            const parsedCropId = cropId ? parseInt(cropId, 10) : null;
+            actStore.delete('edit_act_' + numId);
+            actStore.delete('toggle_act_' + numId);
+            actStore.put({
+                client_id: 'del_act_' + numId,
+                id: numId,
+                crop_id: parsedCropId,
+                _deleted: true
+            });
+            this._removeQueuedLocalMutations(queueStore, numId, ['crop_activity', 'kalender_hst']);
             queueStore.add({
                 type: 'crop_activity',
                 action: 'delete',
-                crop_id: null,
-                data: { id: activityId },
+                crop_id: parsedCropId,
+                data: { id: numId },
                 timestamp: Date.now()
             });
         }
@@ -432,9 +653,23 @@ class AgriOfflineStore {
                         }
                     }
                 }
+
+                let dexieCount = 0;
+                if (window.AgriSyncManager && typeof window.AgriSyncManager.syncPending === 'function') {
+                    const dRes = await window.AgriSyncManager.syncPending();
+                    dexieCount = dRes?.count || 0;
+                }
+                const remainingPending = (await this.getPendingCount())
+                    + (window.AgriSyncManager ? await window.AgriSyncManager.getPendingCount() : 0);
+
                 this.isSyncing = false;
-                window.dispatchEvent(new CustomEvent('agri:sync-status', { detail: { status: 'online', pending: 0 } }));
-                return { synced: true, count: 0 };
+                window.dispatchEvent(new CustomEvent('agri:sync-status', {
+                    detail: { status: remainingPending > 0 ? 'syncing' : 'online', pending: remainingPending }
+                }));
+                if (dexieCount > 0) {
+                    window.dispatchEvent(new CustomEvent('agri:sync-success', { detail: { count: dexieCount } }));
+                }
+                return { synced: true, count: dexieCount };
             }
 
             // Group mutations by type
@@ -445,6 +680,7 @@ class AgriOfflineStore {
             const plantingMutations = mutations.filter(m => m.type === 'planting_step' || m.type === 'planting_seed');
 
             let totalProcessed = 0;
+            const syncedQueueIds = [];
 
             // Sync medicines if any
             if (medicineMutations.length > 0) {
@@ -461,6 +697,7 @@ class AgriOfflineStore {
                     const medResult = await medRes.json();
                     if (medResult.success) {
                         totalProcessed += (medResult.processed_count || medicineMutations.length);
+                        medicineMutations.forEach(m => syncedQueueIds.push(m.queue_id));
                         if (medResult.medicines) {
                             await this.cacheServerMedicines(medResult.medicines);
                         }
@@ -483,6 +720,7 @@ class AgriOfflineStore {
                     const hstResult = await hstRes.json();
                     if (hstResult.success) {
                         totalProcessed += (hstResult.processed_count || hstMutations.length);
+                        hstMutations.forEach(m => syncedQueueIds.push(m.queue_id));
                         // Clear draft crop_activities store
                         const actTx = await this.getTransaction('crop_activities', 'readwrite');
                         actTx.objectStore('crop_activities').clear();
@@ -506,6 +744,7 @@ class AgriOfflineStore {
                     const kResult = await kRes.json();
                     if (kResult.success) {
                         totalProcessed += (kResult.processed_count || keuanganMutations.length);
+                        keuanganMutations.forEach(m => syncedQueueIds.push(m.queue_id));
                         const kSnap = await fetch('/api/keuangan');
                         if (kSnap.ok) {
                             const kJson = await kSnap.json();
@@ -532,6 +771,7 @@ class AgriOfflineStore {
                     const lResult = await lRes.json();
                     if (lResult.success) {
                         totalProcessed += (lResult.processed_count || landMutations.length);
+                        landMutations.forEach(m => syncedQueueIds.push(m.queue_id));
                         if (lResult.steps) {
                             await this.cacheLandPreparationSteps(lResult.steps);
                         }
@@ -554,6 +794,7 @@ class AgriOfflineStore {
                     const pResult = await pRes.json();
                     if (pResult.success) {
                         totalProcessed += (pResult.processed_count || plantingMutations.length);
+                        plantingMutations.forEach(m => syncedQueueIds.push(m.queue_id));
                         if (pResult.seeds) {
                             await this.cachePlantingData(pResult.seeds);
                         }
@@ -561,18 +802,37 @@ class AgriOfflineStore {
                 }
             }
 
-            // Clear the sync queue
-            const clearTx = await this.getTransaction('sync_queue', 'readwrite');
-            clearTx.objectStore('sync_queue').clear();
-            await new Promise((r) => { clearTx.oncomplete = r; });
+            // Delete ONLY queue items whose group succeeded
+            if (syncedQueueIds.length > 0) {
+                const clearTx = await this.getTransaction('sync_queue', 'readwrite');
+                const clearStore = clearTx.objectStore('sync_queue');
+                syncedQueueIds.forEach((qid) => {
+                    if (qid !== undefined && qid !== null) {
+                        clearStore.delete(qid);
+                    }
+                });
+                await new Promise((r) => { clearTx.oncomplete = r; });
+            }
+
+            if (window.AgriSyncManager && typeof window.AgriSyncManager.syncPending === 'function') {
+                const dRes = await window.AgriSyncManager.syncPending();
+                totalProcessed += (dRes?.count || 0);
+            }
+
+            const remainingPending = (await this.getPendingCount())
+                + (window.AgriSyncManager ? await window.AgriSyncManager.getPendingCount() : 0);
 
             this.isSyncing = false;
-            window.dispatchEvent(new CustomEvent('agri:sync-status', { detail: { status: 'online', pending: 0 } }));
-            window.dispatchEvent(new CustomEvent('agri:sync-success', {
-                detail: { count: totalProcessed || mutations.length }
+            window.dispatchEvent(new CustomEvent('agri:sync-status', {
+                detail: { status: remainingPending > 0 ? 'syncing' : 'online', pending: remainingPending }
             }));
+            if (totalProcessed > 0) {
+                window.dispatchEvent(new CustomEvent('agri:sync-success', {
+                    detail: { count: totalProcessed }
+                }));
+            }
 
-            return { synced: true, count: totalProcessed || mutations.length };
+            return { synced: remainingPending === 0, count: totalProcessed, pending: remainingPending };
         } catch (err) {
             console.warn('Sync failed, will retry later:', err);
             this.isSyncing = false;

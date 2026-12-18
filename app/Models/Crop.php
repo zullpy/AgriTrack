@@ -519,6 +519,12 @@ class Crop extends Model
                     continue;
                 }
 
+                $gramPerSendok = 0.0;
+                if (! empty($doseText) && preg_match('/\(\s*1\s*sendok\s*=\s*(\d+(?:[.,]\d+)?)\s*gr(?:am)?\s*\)/i', $doseText, $mEq)) {
+                    $gramPerSendok = (float) str_replace(',', '.', $mEq[1]);
+                    $doseText = trim(preg_replace('/\(\s*1\s*sendok\s*=\s*\d+(?:[.,]\d+)?\s*gr(?:am)?\s*\)/i', '', $doseText));
+                }
+
                 if (! empty($doseText) && preg_match('/^(\d+(?:[.,]\d+)?)\s*(.*)$/i', $doseText, $mUnit)) {
                     $doseQty = (float) str_replace(',', '.', $mUnit[1]);
                     $doseUnit = strtolower(trim($mUnit[2]));
@@ -535,6 +541,7 @@ class Crop extends Model
 
                 $rowParsedBiayaTotal += $itemBiaya;
                 $totalDoseInField = $doseQty > 0 ? ($doseQty * $multiplierUnits) : 0.0;
+                $totalGramEquiv = ($gramPerSendok > 0 && $totalDoseInField > 0) ? ($totalDoseInField * $gramPerSendok) : 0.0;
 
                 $normKey = strtolower($medName);
                 if (! isset($aggregated[$normKey])) {
@@ -544,6 +551,7 @@ class Crop extends Model
                         'frekuensi' => 0,
                         'total_tank' => 0.0,
                         'total_dosis_qty' => [],
+                        'total_gram_equiv' => 0.0,
                         'total_biaya' => 0.0,
                         'riwayat' => [],
                     ];
@@ -558,14 +566,17 @@ class Crop extends Model
                 if ($totalDoseInField > 0) {
                     $aggregated[$normKey]['total_dosis_qty'][$baseUnit] = ($aggregated[$normKey]['total_dosis_qty'][$baseUnit] ?? 0.0) + $totalDoseInField;
                 }
+                if ($totalGramEquiv > 0) {
+                    $aggregated[$normKey]['total_gram_equiv'] += $totalGramEquiv;
+                }
 
                 $fmtTotalDose = $totalDoseInField > 0
-                    ? (((float) $totalDoseInField == (int) $totalDoseInField ? (string) (int) $totalDoseInField : (string) round($totalDoseInField, 1)).' '.$baseUnit)
+                    ? (((float) $totalDoseInField == (int) $totalDoseInField ? (string) (int) $totalDoseInField : (string) round($totalDoseInField, 1)).' '.$baseUnit.($totalGramEquiv > 0 ? ' ('.((float) $totalGramEquiv == (int) $totalGramEquiv ? (string) (int) $totalGramEquiv : (string) round($totalGramEquiv, 1)).' gr)' : ''))
                     : '—';
 
                 $doseTextLabel = $isPerPlant
-                    ? ($doseQty > 0 ? (((float) $doseQty == (int) $doseQty ? (string) (int) $doseQty : (string) $doseQty).' '.$baseUnit.($hasPerPlantSuffix ? '/tanaman' : '')) : '—')
-                    : ($doseQty > 0 ? (((float) $doseQty == (int) $doseQty ? (string) (int) $doseQty : (string) $doseQty).' '.$baseUnit.'/tank') : '—');
+                    ? ($doseQty > 0 ? (((float) $doseQty == (int) $doseQty ? (string) (int) $doseQty : (string) $doseQty).' '.$baseUnit.($hasPerPlantSuffix ? '/tanaman' : '').($gramPerSendok > 0 ? ' @ '.((float) $gramPerSendok == (int) $gramPerSendok ? (string) (int) $gramPerSendok : (string) $gramPerSendok).' gr/sendok' : '')) : '—')
+                    : ($doseQty > 0 ? (((float) $doseQty == (int) $doseQty ? (string) (int) $doseQty : (string) $doseQty).' '.$baseUnit.'/tank'.($gramPerSendok > 0 ? ' @ '.((float) $gramPerSendok == (int) $gramPerSendok ? (string) (int) $gramPerSendok : (string) $gramPerSendok).' gr/sendok' : '')) : '—');
 
                 $aggregated[$normKey]['riwayat'][] = [
                     'hst' => $act->target_hst,
@@ -591,7 +602,13 @@ class Crop extends Model
             $doseParts = [];
             foreach ($item['total_dosis_qty'] as $u => $qty) {
                 $fmtQty = (float) $qty == (int) $qty ? (string) (int) $qty : (string) round($qty, 1);
-                $doseParts[] = "{$fmtQty} {$u}";
+                if ($u === 'sendok' && ($item['total_gram_equiv'] ?? 0) > 0) {
+                    $g = $item['total_gram_equiv'];
+                    $fmtG = (float) $g == (int) $g ? (string) (int) $g : (string) round($g, 1);
+                    $doseParts[] = "{$fmtQty} {$u} ({$fmtG} gr)";
+                } else {
+                    $doseParts[] = "{$fmtQty} {$u}";
+                }
             }
             $item['total_dosis_text'] = ! empty($doseParts) ? implode(', ', $doseParts) : '—';
             $item['formatted_total_biaya'] = $item['total_biaya'] > 0 ? 'Rp '.number_format($item['total_biaya'], 0, ',', '.') : '—';

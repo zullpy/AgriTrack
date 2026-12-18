@@ -12,6 +12,8 @@ class CropActivity extends Model
         'crop_id',
         'nama_kegiatan',
         'metode_aplikasi',
+        'wadah_kocor',
+        'takaran_tabur',
         'aplikasi_obat',
         'jumlah_tank',
         'populasi_target',
@@ -32,6 +34,7 @@ class CropActivity extends Model
     {
         return [
             'target_hst' => 'integer',
+            'wadah_kocor' => 'integer',
             'jumlah_tank' => 'float',
             'populasi_target' => 'float',
             'dosis_per_tanaman' => 'float',
@@ -138,9 +141,89 @@ class CropActivity extends Model
         }
 
         $val = (float) $this->jumlah_tank;
+        if (abs($val - 0.5) < 0.001) {
+            return '1/2 Tank';
+        }
         $valStr = (int) $val == $val ? (string) (int) $val : (string) $val;
 
         return $valStr.' Tank';
+    }
+
+    public function getWadahKocorLabelAttribute(): ?string
+    {
+        if (! $this->wadah_kocor) {
+            return null;
+        }
+
+        return match ((int) $this->wadah_kocor) {
+            150 => '150L (Besar)',
+            60 => '60L (Sedang)',
+            15 => '15L (Galon)',
+            default => $this->wadah_kocor.'L',
+        };
+    }
+
+    public function getFormattedKocorAttribute(): ?string
+    {
+        $wadahLabel = $this->wadah_kocor_label;
+        if (! $wadahLabel) {
+            return null;
+        }
+
+        $count = (float) ($this->jumlah_tank ?? 1.0);
+        if ($count <= 0) {
+            $count = 1.0;
+        }
+        $countStr = abs($count - 0.5) < 0.001
+            ? '1/2'
+            : ((int) $count == $count ? (string) (int) $count : (string) $count);
+
+        $base = "{$countStr}× {$wadahLabel}";
+        if ($this->dosis_per_tanaman && $this->dosis_per_tanaman > 0) {
+            $dosisVal = (int) $this->dosis_per_tanaman == $this->dosis_per_tanaman
+                ? (string) (int) $this->dosis_per_tanaman
+                : (string) $this->dosis_per_tanaman;
+            $unit = $this->crop?->populasi_unit_label ?? 'tanaman';
+
+            return "{$base} • {$dosisVal} ml/{$unit}";
+        }
+
+        return $base;
+    }
+
+    public function getTakaranTaburLabelAttribute(): ?string
+    {
+        if (! $this->takaran_tabur) {
+            return null;
+        }
+
+        return match ($this->takaran_tabur) {
+            '1_sdm_rata' => '1 sdm rata',
+            '1_sdm_munjung' => '1 sdm munjung',
+            '1_sdt_rata' => '1 sdt rata',
+            '1_sdt_munjung' => '1 sdt munjung',
+            default => $this->takaran_tabur,
+        };
+    }
+
+    public function getFormattedTaburAttribute(): ?string
+    {
+        $label = $this->takaran_tabur_label;
+        $unit = $this->crop?->populasi_unit_label ?? 'tanaman';
+
+        if ($label) {
+            return "{$label}/{$unit}";
+        }
+
+        if ($this->dosis_per_tanaman && $this->dosis_per_tanaman > 0) {
+            $dosisVal = (int) $this->dosis_per_tanaman == $this->dosis_per_tanaman
+                ? (string) (int) $this->dosis_per_tanaman
+                : (string) $this->dosis_per_tanaman;
+
+            return "{$dosisVal} g/{$unit}";
+        }
+
+        return null;
     }
 
     public function getBiayaPerPopulasiAttribute(): ?float

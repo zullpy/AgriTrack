@@ -298,7 +298,15 @@ class FonnteService
                 $lines[] = "{$counter}. *{$crop?->nama_tanaman}* ({$labelCode} {$act->target_hst})";
                 $lines[] = "   📋 Kegiatan: *{$act->nama_kegiatan}*";
                 if ($act->metode_aplikasi) {
-                    $lines[] = "   🏷️ Metode: {$act->metode_aplikasi}";
+                    $metodeDetail = $act->metode_aplikasi;
+                    if (strtolower($act->metode_aplikasi) === 'kocor' && $act->formatted_kocor) {
+                        $metodeDetail .= " ({$act->formatted_kocor})";
+                    } elseif (strtolower($act->metode_aplikasi) === 'tabur' && $act->formatted_tabur) {
+                        $metodeDetail .= " ({$act->formatted_tabur})";
+                    } elseif (strtolower($act->metode_aplikasi) === 'semprot' && $act->formatted_jumlah_tank) {
+                        $metodeDetail .= " ({$act->formatted_jumlah_tank})";
+                    }
+                    $lines[] = "   🏷️ Metode: {$metodeDetail}";
                 }
                 if ($act->aplikasi_obat) {
                     $lines[] = "   💊 Obat: {$act->aplikasi_obat}";

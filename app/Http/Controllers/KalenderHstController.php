@@ -644,6 +644,8 @@ class KalenderHstController extends Controller
         $validated = $request->validate([
             'nama_kegiatan' => 'required|string|max:255',
             'metode_aplikasi' => 'nullable|string|in:Semprot,Kocor,Tabur',
+            'wadah_kocor' => 'nullable|integer|in:15,60,150',
+            'takaran_tabur' => 'nullable|string|in:1_sdm_rata,1_sdm_munjung,1_sdt_rata,1_sdt_munjung',
             'populasi_target' => 'nullable|numeric|min:0|max:9999999',
             'dosis_per_tanaman' => 'nullable|numeric|min:0|max:99999',
             'aplikasi_obat' => 'nullable|string|max:2000',
@@ -659,6 +661,7 @@ class KalenderHstController extends Controller
             'foto_kegiatan.*' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:10240',
             'other_crop_ids' => 'nullable|array',
             'other_crop_ids.*' => 'integer|exists:crops,id',
+            'apply_mode' => 'nullable|string|in:each,split',
         ], [
             'nama_kegiatan.required' => 'Nama kegiatan wajib diisi.',
             'populasi_target.numeric' => 'Populasi target harus berupa angka.',
@@ -736,14 +739,53 @@ class KalenderHstController extends Controller
             $status = (! empty($validated['aplikasi_obat']) || ($totalBiayaObat !== null && $totalBiayaObat > 0)) ? 'Selesai' : 'Belum';
         }
 
+        $wadahKocor = $metodeAplikasi === 'Kocor' && ! empty($validated['wadah_kocor']) ? (int) $validated['wadah_kocor'] : null;
+        $takaranTabur = $metodeAplikasi === 'Tabur' && ! empty($validated['takaran_tabur']) ? $validated['takaran_tabur'] : null;
+        if ($metodeAplikasi === 'Semprot') {
+            $dosisPerTanaman = null;
+        }
+
+        $applyMode = $request->input('apply_mode', 'each');
+        $otherCropIds = array_values(array_unique(array_filter(
+            (array) $request->input('other_crop_ids', []),
+            fn ($id) => (int) $id !== (int) $crop->id
+        )));
+        $otherCrops = ! empty($otherCropIds)
+            ? Crop::active()->whereIn('id', $otherCropIds)->get()
+            : collect();
+
+        $totalTargets = 1 + $otherCrops->count();
+        $isSplit = ($applyMode === 'split' && $totalTargets > 1);
+        $usesTank = in_array($metodeAplikasi, ['Semprot', 'Kocor'], true);
+
+        $primaryTank = $usesTank
+            ? ($isSplit ? max(0.01, round($jumlahTank / $totalTargets, 2)) : $jumlahTank)
+            : 1.0;
+        $otherTank = $primaryTank;
+
+        $primaryBiaya = $totalBiayaObat;
+        $otherBiaya = $totalBiayaObat;
+        if ($isSplit && $totalBiayaObat !== null && $totalBiayaObat > 0) {
+            if ($totalBiayaObat == floor($totalBiayaObat)) {
+                $otherBiaya = (float) floor($totalBiayaObat / $totalTargets);
+                $remainder = (float) ($totalBiayaObat - ($otherBiaya * $totalTargets));
+                $primaryBiaya = $otherBiaya + $remainder;
+            } else {
+                $otherBiaya = round($totalBiayaObat / $totalTargets, 2);
+                $primaryBiaya = round($totalBiayaObat - ($otherBiaya * $otherCrops->count()), 2);
+            }
+        }
+
         $createdActivity = $crop->activities()->create([
             'nama_kegiatan' => $validated['nama_kegiatan'],
             'metode_aplikasi' => $metodeAplikasi,
+            'wadah_kocor' => $wadahKocor,
+            'takaran_tabur' => $takaranTabur,
             'populasi_target' => $populasiTarget,
             'dosis_per_tanaman' => $dosisPerTanaman,
             'aplikasi_obat' => $validated['aplikasi_obat'] ?? null,
-            'jumlah_tank' => $metodeAplikasi === 'Semprot' ? $jumlahTank : 1.0,
-            'total_biaya_obat' => $totalBiayaObat,
+            'jumlah_tank' => $primaryTank,
+            'total_biaya_obat' => $primaryBiaya,
             'sasaran' => $validated['sasaran'] ?? null,
             'target_hst' => $targetHst,
             'status' => $status,
@@ -755,13 +797,7 @@ class KalenderHstController extends Controller
 
         // Terapkan kegiatan ke tanaman lain yang dipilih
         $appliedOtherCrops = [];
-        $otherCropIds = array_filter(
-            (array) $request->input('other_crop_ids', []),
-            fn ($id) => (int) $id !== (int) $crop->id
-        );
-
-        if (! empty($otherCropIds)) {
-            $otherCrops = Crop::active()->whereIn('id', $otherCropIds)->get();
+        if ($otherCrops->isNotEmpty()) {
             $activityDate = $request->filled('tanggal_kegiatan')
                 ? Carbon::parse($request->input('tanggal_kegiatan'))->startOfDay()
                 : ($request->filled('target_hst')
@@ -776,11 +812,13 @@ class KalenderHstController extends Controller
                 $otherCrop->activities()->create([
                     'nama_kegiatan' => $validated['nama_kegiatan'],
                     'metode_aplikasi' => $metodeAplikasi,
+                    'wadah_kocor' => $wadahKocor,
+                    'takaran_tabur' => $takaranTabur,
                     'populasi_target' => $otherPopulasiTarget,
                     'dosis_per_tanaman' => $dosisPerTanaman,
                     'aplikasi_obat' => $validated['aplikasi_obat'] ?? null,
-                    'jumlah_tank' => $metodeAplikasi === 'Semprot' ? $jumlahTank : 1.0,
-                    'total_biaya_obat' => $totalBiayaObat,
+                    'jumlah_tank' => $otherTank,
+                    'total_biaya_obat' => $otherBiaya,
                     'sasaran' => $validated['sasaran'] ?? null,
                     'target_hst' => $otherHst,
                     'status' => $status,
@@ -797,7 +835,11 @@ class KalenderHstController extends Controller
         $labelCode = $crop->is_hss ? 'HSS' : 'HST';
         if (! empty($appliedOtherCrops)) {
             $otherNames = implode(', ', $appliedOtherCrops);
-            $msg = "Kegiatan '{$validated['nama_kegiatan']}' berhasil dicatat untuk {$crop->nama_tanaman} dan diterapkan juga ke: {$otherNames}.";
+            if ($isSplit) {
+                $msg = "Kegiatan '{$validated['nama_kegiatan']}' berhasil dicatat dan dibagi rata ke {$crop->nama_tanaman} dan {$otherNames}.";
+            } else {
+                $msg = "Kegiatan '{$validated['nama_kegiatan']}' berhasil dicatat untuk {$crop->nama_tanaman} dan diterapkan juga ke: {$otherNames}.";
+            }
         } else {
             $msg = "Kegiatan '{$validated['nama_kegiatan']}' berhasil dicatat pada {$labelCode} {$targetHst}.";
         }
@@ -826,6 +868,8 @@ class KalenderHstController extends Controller
         $validated = $request->validate([
             'nama_kegiatan' => 'required|string|max:255',
             'metode_aplikasi' => 'nullable|string|in:Semprot,Kocor,Tabur',
+            'wadah_kocor' => 'nullable|integer|in:15,60,150',
+            'takaran_tabur' => 'nullable|string|in:1_sdm_rata,1_sdm_munjung,1_sdt_rata,1_sdt_munjung',
             'populasi_target' => 'nullable|numeric|min:0|max:9999999',
             'dosis_per_tanaman' => 'nullable|numeric|min:0|max:99999',
             'aplikasi_obat' => 'nullable|string|max:2000',
@@ -929,13 +973,25 @@ class KalenderHstController extends Controller
             }
         }
 
+        $wadahKocor = $metodeAplikasi === 'Kocor'
+            ? (! empty($validated['wadah_kocor']) ? (int) $validated['wadah_kocor'] : ($activity->metode_aplikasi === 'Kocor' ? $activity->wadah_kocor : null))
+            : null;
+        $takaranTabur = $metodeAplikasi === 'Tabur'
+            ? (! empty($validated['takaran_tabur']) ? $validated['takaran_tabur'] : ($activity->metode_aplikasi === 'Tabur' ? $activity->takaran_tabur : null))
+            : null;
+        if ($metodeAplikasi === 'Semprot') {
+            $dosisPerTanaman = null;
+        }
+
         $activity->update([
             'nama_kegiatan' => $validated['nama_kegiatan'],
             'metode_aplikasi' => $metodeAplikasi,
+            'wadah_kocor' => $wadahKocor,
+            'takaran_tabur' => $takaranTabur,
             'populasi_target' => $populasiTarget,
             'dosis_per_tanaman' => $dosisPerTanaman,
             'aplikasi_obat' => $validated['aplikasi_obat'] ?? null,
-            'jumlah_tank' => $metodeAplikasi === 'Semprot' ? $jumlahTank : 1.0,
+            'jumlah_tank' => in_array($metodeAplikasi, ['Semprot', 'Kocor'], true) ? $jumlahTank : 1.0,
             'total_biaya_obat' => $totalBiayaObat,
             'sasaran' => $validated['sasaran'] ?? null,
             'target_hst' => (int) $validated['target_hst'],

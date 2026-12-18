@@ -286,7 +286,7 @@
 {{-- ══════════════════════════════════════════════════════════════════════════ --}}
 <div id="tab-content-aktif" class="tab-pane {{ $currentTab === 'aktif' ? '' : 'hidden' }}">
     @if ($activeCrops->isEmpty())
-        <div class="bg-surface rounded-2xl border border-gray-100 p-12 text-center shadow-sm">
+        <div id="active-crops-empty" class="bg-surface rounded-2xl border border-gray-100 p-12 text-center shadow-sm">
             <div class="w-16 h-16 rounded-2xl bg-primary-light/60 flex items-center justify-center mx-auto mb-4 text-primary">
                 <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/>
@@ -303,8 +303,9 @@
                 Tambah {{ $isHss ? 'Semai' : 'Tanaman' }} Pertama
             </button>
         </div>
+        <div id="active-crops-grid" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-6"></div>
     @else
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div id="active-crops-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             @foreach ($activeCrops as $crop)
                 <div id="crop-card-{{ $crop->id }}" class="bg-surface rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-shadow p-6 flex flex-col justify-between">
                     <div>
@@ -2244,7 +2245,113 @@
     }
 
     // ── AJAX CRUD Tanaman (Zero Full Page Refresh, Inline Errors, Offline/Dexie) ──
-    document.addEventListener('DOMContentLoaded', () => {
+    document.addEventListener('DOMContentLoaded', async () => {
+        const currentPageTipe = '{{ $isHss ? "hss" : "hst" }}';
+        const refreshPendingBadge = async () => {
+            if (window.updateConnectionBadges) {
+                const p = window.getCombinedPendingCount
+                    ? await window.getCombinedPendingCount()
+                    : (window.AgriOfflineStore ? await window.AgriOfflineStore.getPendingCount() : 0);
+                window.updateConnectionBadges(navigator.onLine ? 'online' : 'offline', p);
+            }
+        };
+
+        const renderDraftCropCard = (crop) => {
+            if (!crop || !crop.uuid) return;
+            if ((crop.tipe || 'hst') !== currentPageTipe) return;
+            const grid = document.getElementById('active-crops-grid');
+            const emptyBox = document.getElementById('active-crops-empty');
+            if (!grid) return;
+            if (emptyBox) emptyBox.classList.add('hidden');
+            grid.classList.remove('hidden');
+
+            const existing = document.getElementById(`crop-card-draft-${crop.uuid}`);
+            if (existing) existing.remove();
+
+            const card = document.createElement('div');
+            card.id = `crop-card-draft-${crop.uuid}`;
+            card.className = 'bg-amber-50/70 rounded-2xl border-2 border-dashed border-amber-300 shadow-sm p-6 flex flex-col justify-between';
+            const escapeH = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            card.innerHTML = `
+                <div>
+                    <div class="flex items-start justify-between gap-4 pb-4 border-b border-amber-200/80">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-amber-100 border border-amber-200 text-xl flex items-center justify-center shrink-0 select-none">${escapeH(crop.emoji || '🌱')}</div>
+                            <div>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <h3 class="text-lg font-bold text-amber-950">${escapeH(crop.nama_tanaman)}</h3>
+                                    ${crop.varietas ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-100 text-amber-900">${escapeH(crop.varietas)}</span>` : ''}
+                                    <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-amber-200 text-amber-900">Draft Offline</span>
+                                </div>
+                                <p class="text-xs text-amber-800 mt-1">Tanam: <span class="font-medium">${escapeH(crop.tanggal_tanam || '-')}</span>${crop.populasi ? ' • Populasi: ' + escapeH(crop.populasi) : ''}</p>
+                            </div>
+                        </div>
+                        <button type="button" data-delete-draft-uuid="${escapeH(crop.uuid)}" data-delete-draft-name="${escapeH(crop.nama_tanaman)}"
+                                class="p-2 rounded-xl border border-amber-300 bg-white/80 text-red-600 hover:bg-red-50 transition-all text-xs font-bold shrink-0"
+                                title="Hapus draft offline">
+                            Hapus Draft
+                        </button>
+                    </div>
+                </div>
+                <p class="mt-4 text-xs text-amber-900 bg-white/60 rounded-xl p-3 border border-amber-200/70">
+                    Tersimpan di perangkat. Akan otomatis disinkronkan ke server saat koneksi internet kembali online.
+                </p>
+            `;
+            card.querySelector('[data-delete-draft-uuid]')?.addEventListener('click', () => {
+                AgriSwal.confirmDelete('Hapus Draft Tanaman?', crop.nama_tanaman, async () => {
+                    await window.AgriSyncManager.remove('crops', crop.uuid);
+                    card.remove();
+                    AgriSwal.toastSuccess(`Draft "${crop.nama_tanaman}" dihapus.`);
+                    await refreshPendingBadge();
+                });
+            });
+            grid.prepend(card);
+        };
+
+        // Hydrate pending offline crop mutations on load
+        try {
+            if (window.agriDb) {
+                const pendingCrops = await window.agriDb.crops.where('sync_status').equals('pending').toArray();
+                pendingCrops.forEach((c) => {
+                    if (!c.server_id) {
+                        renderDraftCropCard(c);
+                    } else if (c.server_id) {
+                        const nameEl = document.querySelector(`[data-crop-name-id="${c.server_id}"]`);
+                        if (nameEl && c.nama_tanaman) nameEl.textContent = c.nama_tanaman;
+                        const emojiEl = document.querySelector(`[data-crop-emoji-id="${c.server_id}"]`);
+                        if (emojiEl && c.emoji) emojiEl.textContent = c.emoji;
+                    }
+                });
+                const deletedQueues = await window.agriDb.sync_queue.where('table').equals('crops').and(q => q.sync_status === 'pending' && q.action === 'delete').toArray();
+                deletedQueues.forEach((q) => {
+                    const sid = q.payload?.server_id || q.payload?.id;
+                    if (sid) {
+                        const el = document.getElementById(`crop-card-${sid}`);
+                        if (el) el.remove();
+                    }
+                });
+            }
+            if (window.AgriOfflineStore) {
+                const tx = await window.AgriOfflineStore.getTransaction(['sync_queue'], 'readonly');
+                const queueItems = await new Promise((resolve) => {
+                    const req = tx.objectStore('sync_queue').getAll();
+                    req.onsuccess = () => resolve(req.result || []);
+                    req.onerror = () => resolve([]);
+                });
+                queueItems.forEach((item) => {
+                    if (item.type === 'crop_activity' && ['end_crop', 'pindah_tanam', 'delete_crop'].includes(item.action)) {
+                        const targetId = item.data?.id || item.crop_id;
+                        if (targetId) {
+                            const card = document.getElementById(`crop-card-${targetId}`);
+                            if (card) card.remove();
+                        }
+                    }
+                });
+            }
+        } catch (err) {
+            console.warn('Gagal memuat draft tanaman offline:', err);
+        }
+
         const formAddTanaman = document.getElementById('form-tambah-tanaman');
         if (formAddTanaman) {
             formAddTanaman.addEventListener('submit', async (e) => {
@@ -2260,19 +2367,22 @@
                     varietas: fd.get('varietas') || '',
                     populasi: fd.get('populasi') || '',
                     tanggal_tanam: fd.get('tanggal_tanam') || '',
+                    catatan: fd.get('catatan') || '',
                     tipe: fd.get('tipe') || '{{ $isHss ? "hss" : "hst" }}',
                     emoji: fd.get('emoji') || '🌱'
                 };
 
                 if (!navigator.onLine) {
                     try {
-                        const localId = await AgriSyncManager.save('crops', dataObj, {
-                            sync_status: 'pending',
-                            sync_action: 'CREATE'
+                        const saved = await AgriSyncManager.save('crops', dataObj, {
+                            action: 'create',
+                            sync_status: 'pending'
                         });
+                        renderDraftCropCard(saved);
                         closeModal('modal-tambah-tanaman');
                         formAddTanaman.reset();
                         AgriSwal.toastSuccess(`Tanaman "${dataObj.nama_tanaman}" disimpan di HP (Mode Offline).`);
+                        await refreshPendingBadge();
                     } catch (err) {
                         AgriSwal.toastError('Gagal menyimpan offline: ' + err.message);
                     } finally {
@@ -2315,10 +2425,12 @@
                     }
                 } catch (err) {
                     console.warn('Network error, fallback to offline:', err);
-                    await AgriSyncManager.save('crops', dataObj, { sync_status: 'pending', sync_action: 'CREATE' }).catch(() => {});
+                    const saved = await AgriSyncManager.save('crops', dataObj, { action: 'create', sync_status: 'pending' }).catch(() => null);
+                    if (saved) renderDraftCropCard(saved);
                     closeModal('modal-tambah-tanaman');
                     formAddTanaman.reset();
                     AgriSwal.toastInfo(`Koneksi terganggu. Tanaman "${dataObj.nama_tanaman}" disimpan di HP.`);
+                    await refreshPendingBadge();
                 } finally {
                     AgriFormHelper.setLoading(submitBtn, false);
                 }
@@ -2327,6 +2439,31 @@
 
         const formEditTanaman = document.getElementById('form-edit-tanaman');
         if (formEditTanaman) {
+            const saveEditTanamanOffline = async (actionUrl, fd) => {
+                const match = actionUrl.match(/\/tanaman\/(\d+)/);
+                const cropId = match ? parseInt(match[1], 10) : null;
+                if (!cropId) return;
+                const payload = {
+                    id: cropId,
+                    server_id: cropId,
+                    uuid: `srv_crop_${cropId}`,
+                    nama_tanaman: (fd.get('nama_tanaman') || '').toString().trim(),
+                    varietas: fd.get('varietas') || '',
+                    populasi: fd.get('populasi') || '',
+                    tanggal_tanam: fd.get('tanggal_tanam') || '',
+                    catatan: fd.get('catatan') || '',
+                    emoji: fd.get('emoji') || '🌱'
+                };
+                await AgriSyncManager.save('crops', payload, { action: 'update', sync_status: 'pending' });
+                const nameEl = document.querySelector(`[data-crop-name-id="${cropId}"]`);
+                if (nameEl && payload.nama_tanaman) nameEl.textContent = payload.nama_tanaman;
+                const emojiEl = document.querySelector(`[data-crop-emoji-id="${cropId}"]`);
+                if (emojiEl && payload.emoji) emojiEl.textContent = payload.emoji;
+                closeModal('modal-edit-tanaman');
+                AgriSwal.toastSuccess('Perubahan tanaman disimpan di HP (Mode Offline).');
+                await refreshPendingBadge();
+            };
+
             formEditTanaman.addEventListener('submit', async (e) => {
                 e.preventDefault();
                 AgriFormHelper.clearErrors(formEditTanaman);
@@ -2336,6 +2473,12 @@
 
                 const fd = new FormData(formEditTanaman);
                 const actionUrl = formEditTanaman.getAttribute('action');
+
+                if (!navigator.onLine) {
+                    await saveEditTanamanOffline(actionUrl, fd);
+                    AgriFormHelper.setLoading(submitBtn, false);
+                    return;
+                }
 
                 try {
                     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
@@ -2387,8 +2530,8 @@
                         AgriSwal.toastError(result?.message || 'Gagal memperbarui tanaman.');
                     }
                 } catch (err) {
-                    console.warn('Network error on edit tanaman:', err);
-                    AgriSwal.toastError('Gagal memperbarui tanaman. Periksa koneksi Anda.');
+                    console.warn('Network error on edit tanaman, saving offline:', err);
+                    await saveEditTanamanOffline(actionUrl, fd);
                 } finally {
                     AgriFormHelper.setLoading(submitBtn, false);
                 }
@@ -2398,6 +2541,23 @@
         // Form Tambah Kegiatan Modal
         const formTambahKegiatan = document.getElementById('form-tambah-kegiatan');
         if (formTambahKegiatan) {
+            const saveTambahKegiatanOffline = async (actionUrl, fd) => {
+                const match = actionUrl.match(/\/tanaman\/(\d+)/);
+                const cropId = match ? parseInt(match[1], 10) : null;
+                if (!cropId || !window.AgriOfflineStore) return;
+                await window.AgriOfflineStore.saveCropActivityOffline(cropId, {
+                    nama_kegiatan: fd.get('nama_kegiatan') || '',
+                    tanggal_kegiatan: fd.get('tanggal_kegiatan') || undefined,
+                    target_hst: fd.get('target_hst') ? parseInt(fd.get('target_hst'), 10) : undefined,
+                    sasaran: fd.get('sasaran') || null,
+                    keterangan: fd.get('keterangan') || null,
+                });
+                closeModal('modal-tambah-kegiatan');
+                formTambahKegiatan.reset();
+                AgriSwal.toastSuccess('Kegiatan dijadwalkan di HP (Mode Offline).');
+                await refreshPendingBadge();
+            };
+
             formTambahKegiatan.addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const submitBtn = formTambahKegiatan.querySelector('button[type="submit"]');
@@ -2406,6 +2566,13 @@
 
                 const fd = new FormData(formTambahKegiatan);
                 const actionUrl = formTambahKegiatan.getAttribute('action');
+
+                if (!navigator.onLine) {
+                    await saveTambahKegiatanOffline(actionUrl, fd);
+                    AgriFormHelper.setLoading(submitBtn, false);
+                    return;
+                }
+
                 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
 
                 try {
@@ -2432,8 +2599,8 @@
                         AgriSwal.toastError(result?.message || 'Gagal menjadwalkan kegiatan.');
                     }
                 } catch (err) {
-                    console.warn('Network error on schedule activity:', err);
-                    AgriSwal.toastError('Gagal menjadwalkan kegiatan. Periksa koneksi Anda.');
+                    console.warn('Network error on schedule activity, saving offline:', err);
+                    await saveTambahKegiatanOffline(actionUrl, fd);
                 } finally {
                     AgriFormHelper.setLoading(submitBtn, false);
                 }
@@ -2443,6 +2610,34 @@
         // Form Panen Modal
         const formPanen = document.getElementById('form-panen');
         if (formPanen) {
+            const savePanenOffline = async (actionUrl, fd) => {
+                const match = actionUrl.match(/\/tanaman\/(\d+)/);
+                const cropId = match ? parseInt(match[1], 10) : null;
+                if (!cropId || !window.AgriOfflineStore) return;
+                const tx = await window.AgriOfflineStore.getTransaction(['sync_queue'], 'readwrite');
+                tx.objectStore('sync_queue').add({
+                    type: 'crop_activity',
+                    action: 'record_harvest',
+                    crop_id: cropId,
+                    data: {
+                        tanggal_panen: fd.get('tanggal_panen') || new Date().toISOString().slice(0, 10),
+                        total_panen: fd.get('total_panen') || null,
+                        harga_panen: fd.get('harga_panen') || null,
+                        total_harga_kotor: fd.get('total_harga_kotor') || null,
+                        ongkos_panen: fd.get('ongkos_panen') || null,
+                        modal_benih: fd.get('modal_benih') || null,
+                        biaya_obat: fd.get('biaya_obat') || null,
+                        catatan: fd.get('catatan') || null,
+                    },
+                    timestamp: Date.now()
+                });
+                await new Promise(r => { tx.oncomplete = r; });
+                closeModal('modal-panen');
+                formPanen.reset();
+                AgriSwal.toastSuccess('Data panen disimpan di HP (Mode Offline).');
+                await refreshPendingBadge();
+            };
+
             formPanen.addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const submitBtn = formPanen.querySelector('button[type="submit"]');
@@ -2451,6 +2646,13 @@
 
                 const fd = new FormData(formPanen);
                 const actionUrl = formPanen.getAttribute('action');
+
+                if (!navigator.onLine) {
+                    await savePanenOffline(actionUrl, fd);
+                    AgriFormHelper.setLoading(submitBtn, false);
+                    return;
+                }
+
                 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
 
                 try {
@@ -2477,8 +2679,8 @@
                         AgriSwal.toastError(result?.message || 'Gagal mencatat panen.');
                     }
                 } catch (err) {
-                    console.warn('Network error on panen:', err);
-                    AgriSwal.toastError('Gagal mencatat panen. Periksa koneksi Anda.');
+                    console.warn('Network error on panen, saving offline:', err);
+                    await savePanenOffline(actionUrl, fd);
                 } finally {
                     AgriFormHelper.setLoading(submitBtn, false);
                 }
@@ -2488,6 +2690,32 @@
         // Form Akhiri Tanaman Modal
         const formEndCrop = document.getElementById('form-end-crop');
         if (formEndCrop) {
+            const saveEndCropOffline = async (actionUrl, fd) => {
+                const match = actionUrl.match(/\/tanaman\/(\d+)/);
+                const cropId = match ? parseInt(match[1], 10) : null;
+                if (!cropId || !window.AgriOfflineStore) return;
+                const tx = await window.AgriOfflineStore.getTransaction(['sync_queue'], 'readwrite');
+                tx.objectStore('sync_queue').add({
+                    type: 'crop_activity',
+                    action: 'end_crop',
+                    crop_id: cropId,
+                    data: {
+                        id: cropId,
+                        tanggal_akhir: fd.get('tanggal_akhir') || new Date().toISOString().slice(0, 10),
+                        alasan: fd.get('alasan') || null,
+                        catatan: fd.get('catatan') || null
+                    },
+                    timestamp: Date.now()
+                });
+                await new Promise(r => { tx.oncomplete = r; });
+                closeModal('modal-end-crop');
+                formEndCrop.reset();
+                AgriSwal.toastSuccess('Pengakhiran tanaman disimpan di HP (Mode Offline).');
+                const card = document.getElementById(`crop-card-${cropId}`);
+                if (card) card.remove();
+                await refreshPendingBadge();
+            };
+
             formEndCrop.addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const submitBtn = formEndCrop.querySelector('button[type="submit"]');
@@ -2496,6 +2724,13 @@
 
                 const fd = new FormData(formEndCrop);
                 const actionUrl = formEndCrop.getAttribute('action');
+
+                if (!navigator.onLine) {
+                    await saveEndCropOffline(actionUrl, fd);
+                    AgriFormHelper.setLoading(submitBtn, false);
+                    return;
+                }
+
                 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
 
                 try {
@@ -2533,8 +2768,8 @@
                         AgriSwal.toastError(result?.message || 'Gagal mengakhiri tanaman.');
                     }
                 } catch (err) {
-                    console.warn('Network error on end crop:', err);
-                    AgriSwal.toastError('Gagal mengakhiri tanaman. Periksa koneksi Anda.');
+                    console.warn('Network error on end crop, saving offline:', err);
+                    await saveEndCropOffline(actionUrl, fd);
                 } finally {
                     AgriFormHelper.setLoading(submitBtn, false);
                 }
@@ -2544,6 +2779,32 @@
         // Form Pindah Tanam Modal
         const formPindahTanam = document.getElementById('form-pindah-tanam');
         if (formPindahTanam) {
+            const savePindahTanamOffline = async (actionUrl, fd) => {
+                const match = actionUrl.match(/\/tanaman\/(\d+)/);
+                const cropId = match ? parseInt(match[1], 10) : null;
+                if (!cropId || !window.AgriOfflineStore) return;
+                const tx = await window.AgriOfflineStore.getTransaction(['sync_queue'], 'readwrite');
+                tx.objectStore('sync_queue').add({
+                    type: 'crop_activity',
+                    action: 'pindah_tanam',
+                    crop_id: cropId,
+                    data: {
+                        id: cropId,
+                        tanggal_tanam: fd.get('tanggal_tanam') || new Date().toISOString().slice(0, 10),
+                        populasi: fd.get('populasi') || null,
+                        catatan: fd.get('catatan') || null
+                    },
+                    timestamp: Date.now()
+                });
+                await new Promise(r => { tx.oncomplete = r; });
+                closeModal('modal-pindah-tanam');
+                formPindahTanam.reset();
+                AgriSwal.toastSuccess('Pindah tanam disimpan di HP (Mode Offline).');
+                const card = document.getElementById(`crop-card-${cropId}`);
+                if (card) card.remove();
+                await refreshPendingBadge();
+            };
+
             formPindahTanam.addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const submitBtn = formPindahTanam.querySelector('button[type="submit"]');
@@ -2552,6 +2813,13 @@
 
                 const fd = new FormData(formPindahTanam);
                 const actionUrl = formPindahTanam.getAttribute('action');
+
+                if (!navigator.onLine) {
+                    await savePindahTanamOffline(actionUrl, fd);
+                    AgriFormHelper.setLoading(submitBtn, false);
+                    return;
+                }
+
                 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
 
                 try {
@@ -2589,8 +2857,8 @@
                         AgriSwal.toastError(result?.message || 'Gagal memproses pindah tanam.');
                     }
                 } catch (err) {
-                    console.warn('Network error on pindah tanam:', err);
-                    AgriSwal.toastError('Gagal memproses pindah tanam. Periksa koneksi Anda.');
+                    console.warn('Network error on pindah tanam, saving offline:', err);
+                    await savePindahTanamOffline(actionUrl, fd);
                 } finally {
                     AgriFormHelper.setLoading(submitBtn, false);
                 }

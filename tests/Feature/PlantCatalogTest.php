@@ -863,4 +863,62 @@ class PlantCatalogTest extends TestCase
             $this->assertSame(0, $nested->length, "Modal #{$modalId} must not be nested inside #modalEditTip.");
         }
     }
+
+    public function test_can_sync_offline_plant_catalog_create_update_and_delete(): void
+    {
+        $createRes = $this->postJson('/api/plant-catalogs/sync', [
+            'mutations' => [
+                [
+                    'action' => 'create',
+                    'local_id' => 'local_cat_1',
+                    'data' => [
+                        'name' => 'Melon Golden Offline',
+                        'key' => 'melon_golden_offline',
+                        'varietas' => 'Alisha F1',
+                        'cycle' => '65 Hari',
+                        'theme' => 'amber',
+                    ],
+                ],
+            ],
+        ]);
+
+        $createRes->assertStatus(200);
+        $createRes->assertJson([
+            'success' => true,
+            'processed_count' => 1,
+        ]);
+
+        $catalog = PlantCatalog::where('key', 'melon_golden_offline')->first();
+        $this->assertNotNull($catalog);
+        $this->assertSame('Melon Golden Offline', $catalog->name);
+
+        $updateRes = $this->postJson('/api/plant-catalogs/sync', [
+            'mutations' => [
+                [
+                    'action' => 'update',
+                    'data' => [
+                        'id' => $catalog->id,
+                        'name' => 'Melon Golden Updated',
+                        'key' => 'melon_golden_offline',
+                    ],
+                ],
+            ],
+        ]);
+        $updateRes->assertStatus(200);
+        $this->assertDatabaseHas('plant_catalogs', [
+            'id' => $catalog->id,
+            'name' => 'Melon Golden Updated',
+        ]);
+
+        $delRes = $this->postJson('/api/plant-catalogs/sync', [
+            'mutations' => [
+                [
+                    'action' => 'delete',
+                    'data' => ['id' => $catalog->id],
+                ],
+            ],
+        ]);
+        $delRes->assertStatus(200);
+        $this->assertDatabaseMissing('plant_catalogs', ['id' => $catalog->id]);
+    }
 }

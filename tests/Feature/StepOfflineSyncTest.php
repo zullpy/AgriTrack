@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\FertilizerFermentationStep;
 use App\Models\LandPreparationStep;
 use App\Models\PlantingSeed;
+use App\Models\StepNote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -268,5 +270,108 @@ class StepOfflineSyncTest extends TestCase
         $this->assertDatabaseMissing('planting_steps', [
             'id' => $step->id,
         ]);
+    }
+
+    public function test_can_sync_offline_fermentasi_pupuk_crud(): void
+    {
+        $payload = [
+            'mutations' => [
+                [
+                    'action' => 'create',
+                    'local_id' => 'offline_ferm_1',
+                    'data' => [
+                        'nomor' => '1',
+                        'waktu' => 'Hari 1',
+                        'judul' => 'Aduk Kohe Offline',
+                        'deskripsi' => 'Campur kohe dengan EM4 dan molase',
+                        'tips' => 'Jaga kelembaban 60%',
+                    ],
+                ],
+                [
+                    'action' => 'update',
+                    'data' => [
+                        'id' => 'offline_ferm_1',
+                        'nomor' => '1',
+                        'waktu' => 'Hari 1-2',
+                        'judul' => 'Aduk Kohe Offline Diedit',
+                        'deskripsi' => 'Campur rata dan tutup terpal',
+                    ],
+                ],
+            ],
+        ];
+
+        $res = $this->postJson('/api/steps/fermentasi-pupuk/sync', $payload);
+        $res->assertStatus(200);
+        $res->assertJson([
+            'success' => true,
+            'processed_count' => 2,
+        ]);
+
+        $this->assertDatabaseHas('fertilizer_fermentation_steps', [
+            'judul' => 'Aduk Kohe Offline Diedit',
+            'waktu' => 'Hari 1-2',
+        ]);
+
+        $step = FertilizerFermentationStep::where('judul', 'Aduk Kohe Offline Diedit')->first();
+        $this->assertNotNull($step);
+
+        $delRes = $this->postJson('/api/steps/fermentasi-pupuk/sync', [
+            'mutations' => [
+                [
+                    'action' => 'delete',
+                    'data' => ['id' => $step->id],
+                ],
+            ],
+        ]);
+        $delRes->assertStatus(200);
+        $this->assertDatabaseMissing('fertilizer_fermentation_steps', ['id' => $step->id]);
+    }
+
+    public function test_can_sync_offline_catatan_crud(): void
+    {
+        $res = $this->postJson('/api/steps/catatan/sync', [
+            'mutations' => [
+                [
+                    'action' => 'create',
+                    'local_id' => 'offline_note_1',
+                    'data' => [
+                        'judul' => 'Catatan Lapangan Offline',
+                        'catatan' => 'pH tanah blok A 6.2',
+                    ],
+                ],
+                [
+                    'action' => 'update',
+                    'data' => [
+                        'id' => 'offline_note_1',
+                        'judul' => 'Catatan Lapangan Updated',
+                        'catatan' => 'pH tanah blok A 6.5 setelah dolomit',
+                    ],
+                ],
+            ],
+        ]);
+
+        $res->assertStatus(200);
+        $res->assertJson([
+            'success' => true,
+            'processed_count' => 2,
+        ]);
+
+        $this->assertDatabaseHas('step_notes', [
+            'judul' => 'Catatan Lapangan Updated',
+        ]);
+
+        $note = StepNote::where('judul', 'Catatan Lapangan Updated')->first();
+        $this->assertNotNull($note);
+
+        $delRes = $this->postJson('/api/steps/catatan/sync', [
+            'mutations' => [
+                [
+                    'action' => 'delete',
+                    'data' => ['id' => $note->id],
+                ],
+            ],
+        ]);
+        $delRes->assertStatus(200);
+        $this->assertDatabaseMissing('step_notes', ['id' => $note->id]);
     }
 }

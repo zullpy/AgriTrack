@@ -445,6 +445,55 @@ class KalenderHstTest extends TestCase
         ]);
     }
 
+    public function test_aplikasi_obat_supports_seven_or_more_items_with_detail_modal(): void
+    {
+        $crop = Crop::create([
+            'nama_tanaman' => 'Cabai Merah',
+            'varietas' => 'Lokal',
+            'populasi' => '2.000 Pohon',
+            'tanggal_tanam' => Carbon::today()->toDateString(),
+            'status' => 'Sedang Ditanam',
+        ]);
+
+        $sevenObat = implode(', ', [
+            'Fungisida Dithane: 2 sendok',
+            'Insektisida Curacron: 15 ml',
+            'Perekat Agristik: 10 ml',
+            'Pupuk Daun Gandasil D: 25 g',
+            'Kalsium Karate Plus: 30 g',
+            'ZPT Atonik: 10 ml',
+            'Akarisida Abamectin: 15 ml',
+        ]);
+
+        $postResponse = $this->post("/kalender-hst/tanaman/{$crop->id}/kegiatan", [
+            'nama_kegiatan' => 'Semprot Lengkap 7 Obat',
+            'metode_aplikasi' => 'Semprot',
+            'jumlah_tank' => 2,
+            'total_biaya_obat' => 175000,
+            'aplikasi_obat' => $sevenObat,
+            'sasaran' => 'Jamur & Hama Daun',
+            'target_hst' => 1,
+        ]);
+        $postResponse->assertStatus(302);
+
+        $this->assertDatabaseHas('crop_activities', [
+            'crop_id' => $crop->id,
+            'nama_kegiatan' => 'Semprot Lengkap 7 Obat',
+            'aplikasi_obat' => $sevenObat,
+            'target_hst' => 1,
+        ]);
+
+        $response = $this->get("/kalender-hst/tanaman/{$crop->id}");
+        $response->assertStatus(200);
+        $response->assertSee('id="modal-obat-detail"', false);
+        $response->assertSee('openObatDetailModal(this)', false);
+        $response->assertSee('Lihat semua (7 obat)');
+        $response->assertSee('Fungisida Dithane: 2 sendok');
+        $response->assertSee('Kalsium Karate Plus: 30 g');
+        $response->assertSee('ZPT Atonik: 10 ml');
+        $response->assertSee('Akarisida Abamectin: 15 ml');
+    }
+
     public function test_limit_hst_persists_on_reload(): void
     {
         $crop = Crop::create([
@@ -894,5 +943,232 @@ class KalenderHstTest extends TestCase
         $errorMsg = $response->json('errors.populasi_target.0');
         $this->assertStringNotContainsString('validation.min.numeric', $errorMsg);
         $this->assertStringContainsString('tidak boleh kurang dari 0', $errorMsg);
+    }
+
+    public function test_can_store_and_display_half_tank_and_one_tank_for_semprot(): void
+    {
+        $crop = Crop::create([
+            'nama_tanaman' => 'Cabai Rawit',
+            'tanggal_tanam' => Carbon::today()->toDateString(),
+            'status' => 'Sedang Ditanam',
+        ]);
+
+        $resHalf = $this->postJson("/kalender-hst/tanaman/{$crop->id}/kegiatan", [
+            'nama_kegiatan' => 'Semprot Setengah Tangki',
+            'metode_aplikasi' => 'Semprot',
+            'aplikasi_obat' => 'Antracol: 25 gr',
+            'jumlah_tank' => 0.5,
+            'target_hst' => 1,
+        ]);
+
+        $resHalf->assertStatus(201);
+        $this->assertDatabaseHas('crop_activities', [
+            'crop_id' => $crop->id,
+            'nama_kegiatan' => 'Semprot Setengah Tangki',
+            'metode_aplikasi' => 'Semprot',
+            'jumlah_tank' => 0.5,
+            'wadah_kocor' => null,
+        ]);
+
+        $resOne = $this->postJson("/kalender-hst/tanaman/{$crop->id}/kegiatan", [
+            'nama_kegiatan' => 'Semprot Satu Tangki',
+            'metode_aplikasi' => 'Semprot',
+            'aplikasi_obat' => 'Curacron: 15 ml',
+            'jumlah_tank' => 1,
+            'target_hst' => 2,
+        ]);
+
+        $resOne->assertStatus(201);
+
+        $show = $this->get("/kalender-hst/tanaman/{$crop->id}?limit_hst=5");
+        $show->assertStatus(200);
+        $show->assertSee('1/2 Tank');
+        $show->assertSee('1 Tank');
+    }
+
+    public function test_can_store_update_and_validate_kocor_wadah_options(): void
+    {
+        $crop = Crop::create([
+            'nama_tanaman' => 'Tomat Servo',
+            'populasi' => '500 Pohon',
+            'tanggal_tanam' => Carbon::today()->toDateString(),
+            'status' => 'Sedang Ditanam',
+        ]);
+
+        $invalid = $this->postJson("/kalender-hst/tanaman/{$crop->id}/kegiatan", [
+            'nama_kegiatan' => 'Kocor Invalid',
+            'metode_aplikasi' => 'Kocor',
+            'wadah_kocor' => 99,
+            'jumlah_tank' => 2,
+            'target_hst' => 1,
+        ]);
+        $invalid->assertStatus(422);
+        $invalid->assertJsonValidationErrors(['wadah_kocor']);
+
+        foreach ([150 => '150L (Besar)', 60 => '60L (Sedang)', 15 => '15L (Galon)'] as $kapasitas => $label) {
+            $res = $this->postJson("/kalender-hst/tanaman/{$crop->id}/kegiatan", [
+                'nama_kegiatan' => "Kocor {$kapasitas}L",
+                'metode_aplikasi' => 'Kocor',
+                'wadah_kocor' => $kapasitas,
+                'jumlah_tank' => 2,
+                'aplikasi_obat' => 'NPK 16-16-16: 500 gr',
+                'target_hst' => 1,
+            ]);
+            $res->assertStatus(201);
+            $this->assertDatabaseHas('crop_activities', [
+                'crop_id' => $crop->id,
+                'nama_kegiatan' => "Kocor {$kapasitas}L",
+                'metode_aplikasi' => 'Kocor',
+                'wadah_kocor' => $kapasitas,
+                'jumlah_tank' => 2.0,
+            ]);
+        }
+
+        $show = $this->get("/kalender-hst/tanaman/{$crop->id}?limit_hst=5");
+        $show->assertStatus(200);
+        $show->assertSee('2× 150L (Besar)');
+        $show->assertSee('2× 60L (Sedang)');
+        $show->assertSee('2× 15L (Galon)');
+
+        $activity = CropActivity::where('crop_id', $crop->id)->where('wadah_kocor', 150)->firstOrFail();
+
+        $switched = $this->putJson("/kalender-hst/kegiatan/{$activity->id}", [
+            'nama_kegiatan' => 'Ubah Ke Semprot',
+            'metode_aplikasi' => 'Semprot',
+            'jumlah_tank' => 0.5,
+            'target_hst' => 1,
+        ]);
+        $switched->assertStatus(200);
+
+        $this->assertDatabaseHas('crop_activities', [
+            'id' => $activity->id,
+            'metode_aplikasi' => 'Semprot',
+            'wadah_kocor' => null,
+            'jumlah_tank' => 0.5,
+        ]);
+    }
+
+    public function test_can_store_kocor_per_plant_doses_and_tabur_takaran_options(): void
+    {
+        $crop = Crop::create([
+            'nama_tanaman' => 'Cabai Rawit',
+            'populasi' => '1.000 Pohon',
+            'tanggal_tanam' => Carbon::today()->toDateString(),
+            'status' => 'Sedang Ditanam',
+        ]);
+
+        // Validasi takaran_tabur tidak valid
+        $invalidTabur = $this->postJson("/kalender-hst/tanaman/{$crop->id}/kegiatan", [
+            'nama_kegiatan' => 'Tabur Invalid',
+            'metode_aplikasi' => 'Tabur',
+            'takaran_tabur' => '2_sdm_penuh',
+            'target_hst' => 1,
+        ]);
+        $invalidTabur->assertStatus(422);
+        $invalidTabur->assertJsonValidationErrors(['takaran_tabur']);
+
+        // Kocor 100ml, 150ml, 200ml per tanaman
+        foreach ([100, 150, 200] as $ml) {
+            $res = $this->postJson("/kalender-hst/tanaman/{$crop->id}/kegiatan", [
+                'nama_kegiatan' => "Kocor {$ml}ml",
+                'metode_aplikasi' => 'Kocor',
+                'wadah_kocor' => 150,
+                'jumlah_tank' => 1,
+                'dosis_per_tanaman' => $ml,
+                'aplikasi_obat' => 'NPK 16-16-16: 3 sendok (1 sendok = 15 gr)',
+                'target_hst' => 1,
+            ]);
+            $res->assertStatus(201);
+            $this->assertDatabaseHas('crop_activities', [
+                'crop_id' => $crop->id,
+                'nama_kegiatan' => "Kocor {$ml}ml",
+                'metode_aplikasi' => 'Kocor',
+                'dosis_per_tanaman' => $ml,
+                'takaran_tabur' => null,
+            ]);
+        }
+
+        // Tabur 1 sdm/sdt rata & munjung
+        $taburCases = [
+            '1_sdm_rata' => '1 sdm rata',
+            '1_sdm_munjung' => '1 sdm munjung',
+            '1_sdt_rata' => '1 sdt rata',
+            '1_sdt_munjung' => '1 sdt munjung',
+        ];
+
+        foreach ($taburCases as $key => $label) {
+            $res = $this->postJson("/kalender-hst/tanaman/{$crop->id}/kegiatan", [
+                'nama_kegiatan' => "Tabur {$label}",
+                'metode_aplikasi' => 'Tabur',
+                'takaran_tabur' => $key,
+                'aplikasi_obat' => 'Furadan 3GR: 2 sendok (1 sendok = 12 gr)',
+                'target_hst' => 2,
+            ]);
+            $res->assertStatus(201);
+            $this->assertDatabaseHas('crop_activities', [
+                'crop_id' => $crop->id,
+                'nama_kegiatan' => "Tabur {$label}",
+                'metode_aplikasi' => 'Tabur',
+                'takaran_tabur' => $key,
+                'wadah_kocor' => null,
+            ]);
+        }
+
+        $show = $this->get("/kalender-hst/tanaman/{$crop->id}?limit_hst=5");
+        $show->assertStatus(200);
+        $show->assertSee('1× 150L (Besar) • 100 ml/pohon');
+        $show->assertSee('1× 150L (Besar) • 150 ml/pohon');
+        $show->assertSee('1× 150L (Besar) • 200 ml/pohon');
+        $show->assertSee('1 sdm rata/pohon');
+        $show->assertSee('1 sdm munjung/pohon');
+        $show->assertSee('1 sdt rata/pohon');
+        $show->assertSee('1 sdt munjung/pohon');
+
+        // Pastikan switch dari Tabur ke Semprot mengosongkan takaran_tabur dan dosis_per_tanaman
+        $taburActivity = CropActivity::where('crop_id', $crop->id)->where('takaran_tabur', '1_sdm_munjung')->firstOrFail();
+        $switched = $this->putJson("/kalender-hst/kegiatan/{$taburActivity->id}", [
+            'nama_kegiatan' => 'Switch Tabur ke Semprot',
+            'metode_aplikasi' => 'Semprot',
+            'jumlah_tank' => 1,
+            'target_hst' => 2,
+        ]);
+        $switched->assertStatus(200);
+
+        $this->assertDatabaseHas('crop_activities', [
+            'id' => $taburActivity->id,
+            'metode_aplikasi' => 'Semprot',
+            'takaran_tabur' => null,
+            'dosis_per_tanaman' => null,
+        ]);
+    }
+
+    public function test_medicine_summary_computes_spoon_to_gram_equivalence_and_keeps_ml_liter_unchanged(): void
+    {
+        $crop = Crop::create([
+            'nama_tanaman' => 'Cabai Merah',
+            'populasi' => '500 Pohon',
+            'tanggal_tanam' => Carbon::today()->toDateString(),
+            'status' => 'Sedang Ditanam',
+        ]);
+
+        $this->postJson("/kalender-hst/tanaman/{$crop->id}/kegiatan", [
+            'nama_kegiatan' => 'Semprot Fungisida + Perekat',
+            'metode_aplikasi' => 'Semprot',
+            'jumlah_tank' => 2,
+            'aplikasi_obat' => 'Antracol: 3 sendok (1 sendok = 15 gr), Abamectin: 15 ml, POC Cair: 1 liter',
+            'total_biaya_obat' => 60000,
+            'target_hst' => 1,
+        ])->assertStatus(201);
+
+        $summary = $crop->fresh()->getMedicineSummary();
+        $itemsByName = collect($summary['items'])->keyBy('nama');
+
+        // 3 sendok * 2 tank = 6 sendok * 15 gr = 90 gr
+        $this->assertSame('6 sendok (90 gr)', $itemsByName['Antracol']['total_dosis_text']);
+        $this->assertSame('3 sendok/tank @ 15 gr/sendok', $itemsByName['Antracol']['riwayat'][0]['dosis_per_tank_text']);
+
+        // ml & liter tetap tanpa konversi sendok
+        $this->assertSame('30 ml', $itemsByName['Abamectin']['total_dosis_text']);
+        $this->assertSame('2 liter', $itemsByName['POC Cair']['total_dosis_text']);
     }
 }

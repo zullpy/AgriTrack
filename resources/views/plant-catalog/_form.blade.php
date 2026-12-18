@@ -1059,6 +1059,41 @@
 
     const form = document.getElementById('catalogForm');
     if (form) {
+        const saveCatalogOffline = async (fd) => {
+            const isUpdate = form.querySelector('input[name="_method"]')?.value === 'PUT';
+            const matchId = (form.getAttribute('action') || '').match(/\/tanaman-katalog\/(\d+)/);
+            const serverId = isUpdate && matchId ? parseInt(matchId[1], 10) : null;
+            const dataObj = {
+                ...(serverId ? { id: serverId, server_id: serverId, uuid: `srv_catalog_${serverId}` } : {}),
+                name: (fd.get('name') || '').toString().trim(),
+                varietas: fd.get('varietas') || '',
+                key: fd.get('key') || '',
+                emoji: fd.get('emoji') || '🌱',
+                cycle: fd.get('cycle') || '—',
+                theme: fd.get('theme') || 'emerald',
+                keywords: fd.get('keywords') || '',
+                urutan: fd.get('urutan') || 99,
+                aktif: true,
+                deskripsi: fd.get('deskripsi') || '',
+                tahap_semai: fd.get('tahap_semai') || '',
+                tahap_penanaman: fd.get('tahap_penanaman') || '',
+                tahap_pemeliharaan: fd.get('tahap_pemeliharaan') || '',
+                tips_penting: fd.get('tips_penting') || '',
+                hama_penyakit: fd.get('hama_penyakit') || ''
+            };
+            await AgriSyncManager.save('plant_catalogs', dataObj, {
+                action: isUpdate ? 'update' : 'create',
+                sync_status: 'pending'
+            });
+            if (window.getCombinedPendingCount && window.updateConnectionBadges) {
+                window.updateConnectionBadges('offline', await window.getCombinedPendingCount());
+            }
+            AgriSwal.toastSuccess(`Panduan "${dataObj.name}" berhasil disimpan di HP (Mode Offline).`);
+            setTimeout(() => {
+                window.location.href = '{{ route("tanaman-katalog.index") }}';
+            }, 600);
+        };
+
         form.addEventListener('submit', async function(e) {
             e.preventDefault();
             compileAllRepeatersToHiddenText();
@@ -1072,25 +1107,7 @@
 
             if (!navigator.onLine) {
                 try {
-                    const dataObj = {
-                        name: fd.get('name') || '',
-                        latin_name: fd.get('latin_name') || '',
-                        emoji: fd.get('emoji') || '🌱',
-                        deskripsi: fd.get('deskripsi') || '',
-                        tahap_semai: fd.get('tahap_semai') || '',
-                        tahap_penanaman: fd.get('tahap_penanaman') || '',
-                        tahap_pemeliharaan: fd.get('tahap_pemeliharaan') || '',
-                        tips_penting: fd.get('tips_penting') || '',
-                        hama_penyakit: fd.get('hama_penyakit') || ''
-                    };
-                    await AgriSyncManager.save('plant_catalogs', dataObj, {
-                        sync_status: 'pending',
-                        sync_action: form.querySelector('input[name="_method"]')?.value === 'PUT' ? 'UPDATE' : 'CREATE'
-                    });
-                    AgriSwal.toastSuccess(`Panduan "${dataObj.name}" berhasil disimpan di HP (Mode Offline).`);
-                    setTimeout(() => {
-                        window.location.href = '{{ route("dashboard") }}';
-                    }, 800);
+                    await saveCatalogOffline(fd);
                 } catch (err) {
                     AgriSwal.toastError('Gagal menyimpan offline: ' + err.message);
                 } finally {
@@ -1139,8 +1156,8 @@
                     AgriSwal.toastError(result?.message || 'Gagal menyimpan panduan.');
                 }
             } catch (err) {
-                console.warn('Network error on catalog form:', err);
-                AgriSwal.toastError('Gagal menyimpan. Periksa koneksi Anda.');
+                console.warn('Network error on catalog form, fallback to offline:', err);
+                await saveCatalogOffline(fd);
             } finally {
                 AgriFormHelper.setLoading(submitBtn, false);
             }

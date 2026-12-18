@@ -2104,6 +2104,42 @@ function initStokPage() {
         }
     }
 
+    const savePurchaseOffline = async (formData, form, prefix, formId) => {
+        const rawData = {};
+        const photosBase64 = [];
+        const fileToB64 = (file) => new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = (ev) => resolve(ev.target.result);
+            reader.onerror = () => resolve(null);
+            reader.readAsDataURL(file);
+        });
+
+        for (const [k, v] of formData.entries()) {
+            if (k === '_token') continue;
+            if (v instanceof File) {
+                if (v.size > 0) {
+                    const b64 = await fileToB64(v);
+                    if (b64) photosBase64.push(b64);
+                }
+                continue;
+            }
+            rawData[k] = v;
+        }
+        if (photosBase64.length > 0) {
+            rawData.photos_base64 = photosBase64;
+        }
+        if (window.AgriSyncManager) {
+            await AgriSyncManager.save('medicine_purchases', rawData, { action: 'create', sync_status: 'pending' });
+        }
+        form.reset();
+        clearPurchasePhoto(prefix);
+        if (formId === 'general-purchase-form') closeGeneralPurchaseModal();
+        else closeQuickPurchaseModal();
+        if (window.getCombinedPendingCount && window.updateConnectionBadges) {
+            window.updateConnectionBadges('offline', await window.getCombinedPendingCount());
+        }
+    };
+
     // Form pembelian obat disubmit via AJAX tanpa reload halaman
     ['general-purchase-form', 'quick-purchase-form'].forEach(formId => {
         const form = document.getElementById(formId);
@@ -2123,18 +2159,10 @@ function initStokPage() {
             const actionUrl = form.action || form.getAttribute('action') || window.location.href;
 
             if (!navigator.onLine) {
-                const rawData = {};
-                for (const [k, v] of formData.entries()) {
-                    if (k !== '_token') rawData[k] = v;
-                }
-                if (window.AgriSyncManager) {
-                    await AgriSyncManager.save('medicine_purchases', rawData, { action: 'create' });
-                }
+                await savePurchaseOffline(formData, form, prefix, formId);
                 if (window.AgriSwal) {
                     window.AgriSwal.toastSuccess('Pembelian obat tersimpan di perangkat (Mode Offline).');
                 }
-                if (formId === 'general-purchase-form') closeGeneralPurchaseModal();
-                else closeQuickPurchaseModal();
                 if (window.AgriFormHelper) AgriFormHelper.setLoading(submitBtn, false);
                 return;
             }
@@ -2182,11 +2210,10 @@ function initStokPage() {
                 }
             } catch (err) {
                 console.warn('Network error during purchase submit, fallback to offline:', err);
+                await savePurchaseOffline(formData, form, prefix, formId);
                 if (window.AgriSwal) {
                     window.AgriSwal.toastInfo('Koneksi terganggu. Data pembelian tersimpan offline.');
                 }
-                if (formId === 'general-purchase-form') closeGeneralPurchaseModal();
-                else closeQuickPurchaseModal();
             } finally {
                 if (window.AgriFormHelper) {
                     AgriFormHelper.setLoading(submitBtn, false);

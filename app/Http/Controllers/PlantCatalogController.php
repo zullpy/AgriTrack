@@ -12,6 +12,7 @@ use Database\Seeders\PlantCatalogSeeder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Throwable;
 
@@ -977,6 +978,137 @@ class PlantCatalogController extends Controller
             }
 
             return redirect()->back()->with('error', 'Gagal menghapus foto: '.$e->getMessage());
+        }
+    }
+
+    /**
+     * Synchronize offline mutations for Plant Catalogs.
+     */
+    public function syncOffline(Request $request): JsonResponse
+    {
+        $mutations = $request->input('mutations', []);
+
+        if (! is_array($mutations) || empty($mutations)) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Tidak ada antrean sinkronisasi katalog tanaman.',
+                'processed_count' => 0,
+            ]);
+        }
+
+        $processedCount = 0;
+        $idMappings = [];
+
+        DB::beginTransaction();
+
+        try {
+            foreach ($mutations as $item) {
+                $action = $item['action'] ?? 'create';
+                $data = $item['data'] ?? [];
+                $localId = $item['local_id'] ?? null;
+
+                if ($action === 'delete') {
+                    $id = $data['id'] ?? null;
+                    if ($id) {
+                        $catalog = PlantCatalog::find($id);
+                        if ($catalog) {
+                            $catalog->delete();
+                            $processedCount++;
+                        }
+                    }
+
+                    continue;
+                }
+
+                $name = trim((string) ($data['name'] ?? ''));
+                if ($name === '') {
+                    continue;
+                }
+
+                $key = trim((string) ($data['key'] ?? ''));
+                $key = $key !== '' ? strtolower(\Str::slug($key, '_')) : \Str::slug($name, '_');
+
+                $existing = null;
+                if (! empty($data['id']) && is_numeric($data['id'])) {
+                    $existing = PlantCatalog::find((int) $data['id']);
+                }
+                if (! $existing) {
+                    $existing = PlantCatalog::where('key', $key)->first();
+                }
+
+                $attributes = [
+                    'name' => $name,
+                    'varietas' => $data['varietas'] ?? null,
+                    'emoji' => ! empty($data['emoji']) ? $data['emoji'] : Crop::getEmojiForName($name),
+                    'cycle' => ! empty($data['cycle']) ? $data['cycle'] : '—',
+                    'deskripsi' => $data['deskripsi'] ?? null,
+                    'theme' => in_array($data['theme'] ?? null, ['emerald', 'rose', 'amber', 'yellow', 'sky', 'lime', 'teal'], true)
+                        ? $data['theme']
+                        : 'emerald',
+                    'keywords' => $data['keywords'] ?? strtolower($name),
+                    'tahap_semai' => $data['tahap_semai'] ?? null,
+                    'tahap_penanaman' => $data['tahap_penanaman'] ?? null,
+                    'tahap_pemeliharaan' => $data['tahap_pemeliharaan'] ?? null,
+                    'tips_penting' => $data['tips_penting'] ?? null,
+                    'hama_penyakit' => $data['hama_penyakit'] ?? null,
+                    'urutan' => isset($data['urutan']) && is_numeric($data['urutan'])
+                        ? (int) $data['urutan']
+                        : ($existing ? $existing->urutan : ((PlantCatalog::max('urutan') ?? 0) + 1)),
+                    'aktif' => array_key_exists('aktif', $data) ? (bool) $data['aktif'] : true,
+                ];
+
+                if (! empty($data['semai_steps']) && is_array($data['semai_steps'])) {
+                    $attributes['tahap_semai'] = PlantCatalog::compileStepsToText($data['semai_steps']);
+                }
+                if (! empty($data['penanaman_steps']) && is_array($data['penanaman_steps'])) {
+                    $attributes['tahap_penanaman'] = PlantCatalog::compileStepsToText($data['penanaman_steps']);
+                }
+                if (! empty($data['pemeliharaan_steps']) && is_array($data['pemeliharaan_steps'])) {
+                    $attributes['tahap_pemeliharaan'] = PlantCatalog::compileStepsToText($data['pemeliharaan_steps']);
+                }
+                if (! empty($data['tips_items']) && is_array($data['tips_items'])) {
+                    $attributes['tips_penting'] = PlantCatalog::compileTipsToText($data['tips_items']);
+                }
+                if (! empty($data['hama_items']) && is_array($data['hama_items'])) {
+                    $attributes['hama_penyakit'] = PlantCatalog::compileHamaToText($data['hama_items']);
+                }
+
+                if ($existing) {
+                    $existing->update($attributes);
+                    $target = $existing;
+                } else {
+                    $attributes['key'] = $key;
+                    $target = PlantCatalog::create($attributes);
+                }
+
+                if (! empty($data['guides']) && is_array($data['guides'])) {
+                    $this->syncGuides($target, $data['guides']);
+                }
+                if (! empty($data['hama_items']) && is_array($data['hama_items'])) {
+                    $this->syncHamaItems($target, $data['hama_items']);
+                }
+
+                if ($localId) {
+                    $idMappings[$localId] = $target->id;
+                }
+                $processedCount++;
+            }
+
+            DB::commit();
+
+            return response()->json([
+                'success' => true,
+                'message' => "Berhasil menyinkronkan {$processedCount} katalog tanaman.",
+                'processed_count' => $processedCount,
+                'id_mappings' => $idMappings,
+            ]);
+        } catch (Throwable $e) {
+            DB::rollBack();
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal menyinkronkan katalog tanaman: '.$e->getMessage(),
+            ], 500);
         }
     }
 }

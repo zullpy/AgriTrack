@@ -237,7 +237,7 @@
             $hasActiveFilter = request()->hasAny(['search', 'jenis', 'cara_kerja', 'formulasi', 'fase']);
         @endphp
         {{-- Empty state --}}
-        <div class="bg-surface rounded-2xl border border-gray-200 shadow-sm p-8 text-center w-full min-w-0">
+        <div id="medicines-empty-state" class="bg-surface rounded-2xl border border-gray-200 shadow-sm p-8 text-center w-full min-w-0">
             <div class="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center mx-auto mb-3">
                 @if($hasActiveFilter)
                     <svg class="w-7 h-7 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
@@ -275,6 +275,28 @@
                         <span>Tambah Obat</span>
                     </a>
                 @endif
+            </div>
+        </div>
+
+        <div class="hidden lg:hidden space-y-3 w-full max-w-full min-w-0" id="mobile-cards-list"></div>
+        <div id="desktop-medicines-wrapper" class="hidden bg-surface rounded-2xl border border-gray-200 shadow-sm overflow-hidden mb-6 w-full">
+            <div class="overflow-x-auto w-full">
+                <table class="w-full text-sm text-left">
+                    <thead>
+                        <tr class="bg-gray-50 border-b border-gray-200 text-[11px] font-bold text-gray-600 uppercase tracking-wider">
+                            <th class="px-5 py-3.5 min-w-[220px]">Nama Obat</th>
+                            <th class="px-4 py-3.5 whitespace-nowrap">Kategori</th>
+                            <th class="px-4 py-3.5 whitespace-nowrap">Cara Kerja</th>
+                            <th class="px-4 py-3.5 whitespace-nowrap">Formulasi</th>
+                            <th class="px-4 py-3.5 min-w-[130px]">Sasaran</th>
+                            <th class="px-5 py-3.5 min-w-[130px]">Tanaman Sasaran</th>
+                            <th class="px-4 py-3.5 whitespace-nowrap">Dosis</th>
+                            <th class="px-5 py-3.5 whitespace-nowrap">Harga & Toko</th>
+                            <th class="px-5 py-3.5 text-right pr-6 whitespace-nowrap">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="desktop-medicines-tbody" class="divide-y divide-gray-100"></tbody>
+                </table>
             </div>
         </div>
 
@@ -604,7 +626,7 @@
                             <th class="px-5 py-3.5 text-right pr-6 whitespace-nowrap">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-100">
+                    <tbody id="desktop-medicines-tbody" class="divide-y divide-gray-100">
                         @foreach ($medicines as $medicine)
                             @php
                                 $catBadge = $getCategoryBadge($medicine->jenis);
@@ -1467,12 +1489,52 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     @endif
     try {
+        const escapeMedHtml = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
         const allLocal = await window.AgriOfflineStore.getAllMedicines();
-        const unsynced = allLocal.filter(m => m.is_synced === false);
+
+        // Terapkan hapus/ubah offline pada item server yang sudah ada di DOM
+        const queueTx = await window.AgriOfflineStore.getTransaction(['sync_queue'], 'readonly');
+        const queueItems = await new Promise((resolve) => {
+            const req = queueTx.objectStore('sync_queue').getAll();
+            req.onsuccess = () => resolve(req.result || []);
+            req.onerror = () => resolve([]);
+        });
+        queueItems.filter(q => q.type === 'medicine').forEach((q) => {
+            const targetId = q.data?.id;
+            if (!targetId) return;
+            if (q.action === 'delete') {
+                document.getElementById(`medicine-card-${targetId}`)?.remove();
+                document.getElementById(`medicine-row-${targetId}`)?.remove();
+            } else if (q.action === 'update' && q.data?.nama) {
+                const cardTitle = document.querySelector(`#medicine-card-${targetId} h2`);
+                if (cardTitle) cardTitle.textContent = q.data.nama;
+                const rowTitle = document.querySelector(`#medicine-row-${targetId} .font-bold.text-gray-900`);
+                if (rowTitle) rowTitle.textContent = q.data.nama;
+            }
+        });
+
+        const unsynced = allLocal.filter(m => m.is_synced === false && !m.id && m.client_id);
         if (unsynced.length > 0) {
+            const emptyState = document.getElementById('medicines-empty-state');
+            if (emptyState) emptyState.classList.add('hidden');
             const mobileContainer = document.getElementById('mobile-cards-list');
+            if (mobileContainer) mobileContainer.classList.remove('hidden');
+            const desktopWrapper = document.getElementById('desktop-medicines-wrapper');
+            if (desktopWrapper) {
+                desktopWrapper.classList.remove('hidden');
+                desktopWrapper.classList.add('lg:block');
+            }
+            const desktopTbody = document.getElementById('desktop-medicines-tbody');
             unsynced.forEach(item => {
                 if (document.querySelector(`[data-client-id="${item.client_id}"]`)) return;
+                const safeNama = escapeMedHtml(item.nama);
+                const safeJenis = escapeMedHtml(item.jenis || '-');
+                const safeSasaran = escapeMedHtml(item.sasaran_obat || '-');
+                const safeTanaman = escapeMedHtml(item.tanaman_sasaran || '-');
+                const safeDosis = escapeMedHtml(item.dosis_anjuran || '-');
+                const safeHarga = item.harga ? ('Rp ' + Number(item.harga).toLocaleString('id-ID')) : '-';
+                const safeToko = escapeMedHtml(item.toko_obat || '');
+
                 if (mobileContainer) {
                     const card = document.createElement('div');
                     card.className = 'bg-amber-50/50 rounded-2xl border-2 border-amber-300 p-4 space-y-3 w-full min-w-0 box-border';
@@ -1482,30 +1544,69 @@ document.addEventListener('DOMContentLoaded', async () => {
                             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-bold bg-amber-200 text-amber-900">
                                 ⚡ Draft Offline
                             </span>
-                            <span class="text-xs font-bold px-2 py-0.5 rounded bg-gray-100 text-gray-700">${item.jenis}</span>
+                            <span class="text-xs font-bold px-2 py-0.5 rounded bg-gray-100 text-gray-700">${safeJenis}</span>
                         </div>
                         <div class="flex items-center gap-2.5">
                             ${(item.photos_base64 && item.photos_base64.length > 0) ? `<img src="${item.photos_base64[0]}" class="w-10 h-10 object-cover rounded-lg border border-amber-300 shrink-0" alt="Foto">` : ''}
-                            <h2 class="text-base font-bold text-gray-900 truncate">${item.nama}</h2>
+                            <h2 class="text-base font-bold text-gray-900 truncate">${safeNama}</h2>
                         </div>
                         <div class="grid grid-cols-2 gap-2 text-xs">
                             <div class="bg-white p-2 rounded-lg border border-amber-200">
                                 <span class="text-[10px] text-gray-400 font-bold uppercase">Sasaran</span>
-                                <p class="font-semibold text-gray-800">${item.tanaman_sasaran || '-'}</p>
+                                <p class="font-semibold text-gray-800">${safeTanaman}</p>
                             </div>
                             <div class="bg-white p-2 rounded-lg border border-amber-200">
                                 <span class="text-[10px] text-gray-400 font-bold uppercase">Dosis</span>
-                                <p class="font-semibold text-gray-800">${item.dosis_anjuran || '-'}</p>
+                                <p class="font-semibold text-gray-800">${safeDosis}</p>
                             </div>
                         </div>
                         <div class="pt-1 flex justify-end">
-                            <button type="button" onclick="deleteOfflineItem('${item.client_id}', '${item.nama}')"
+                            <button type="button" data-delete-med-draft="${escapeMedHtml(item.client_id)}" data-delete-med-name="${safeNama}"
                                     class="px-3 py-1.5 rounded-xl border border-red-200 text-xs font-bold text-red-600 bg-white hover:bg-red-50">
                                 Hapus Draft
                             </button>
                         </div>
                     `;
+                    card.querySelector('[data-delete-med-draft]')?.addEventListener('click', () => {
+                        window.deleteOfflineItem(item.client_id, item.nama);
+                    });
                     mobileContainer.prepend(card);
+                }
+
+                if (desktopTbody) {
+                    const tr = document.createElement('tr');
+                    tr.className = 'bg-amber-50/50 hover:bg-amber-50 transition-colors';
+                    tr.setAttribute('data-client-id', item.client_id);
+                    tr.innerHTML = `
+                        <td class="px-5 py-3.5">
+                            <div class="flex items-center gap-3">
+                                ${(item.photos_base64 && item.photos_base64.length > 0)
+                                    ? `<img src="${item.photos_base64[0]}" class="w-10 h-10 object-cover rounded-xl border border-amber-300 shrink-0" alt="Foto">`
+                                    : `<div class="w-10 h-10 rounded-xl bg-amber-100 border border-amber-200 flex items-center justify-center shrink-0 text-amber-700 font-bold text-xs">⚡</div>`}
+                                <div class="min-w-0 flex-1">
+                                    <div class="font-bold text-amber-950 leading-snug truncate">${safeNama}</div>
+                                    <span class="inline-flex items-center gap-1 mt-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-200 text-amber-900">Draft Offline</span>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-4 py-3.5"><span class="px-2 py-0.5 rounded-lg text-xs font-bold bg-amber-100 text-amber-900">${safeJenis}</span></td>
+                        <td class="px-4 py-3.5 text-xs text-gray-700">${escapeMedHtml(item.cara_kerja || '-')}</td>
+                        <td class="px-4 py-3.5 text-xs text-gray-700">${escapeMedHtml(item.formulasi || '-')}</td>
+                        <td class="px-4 py-3.5 text-xs text-gray-700">${safeSasaran}</td>
+                        <td class="px-5 py-3.5 text-xs text-gray-700">${safeTanaman}</td>
+                        <td class="px-4 py-3.5 text-xs text-gray-700">${safeDosis}</td>
+                        <td class="px-5 py-3.5 text-xs text-gray-700">${safeHarga}${safeToko ? ' • ' + safeToko : ''}</td>
+                        <td class="px-5 py-3.5 text-right pr-6">
+                            <button type="button" data-delete-med-draft="${escapeMedHtml(item.client_id)}" data-delete-med-name="${safeNama}"
+                                    class="px-2.5 py-1 rounded-lg border border-red-200 text-xs font-bold text-red-600 bg-white hover:bg-red-50">
+                                Hapus Draft
+                            </button>
+                        </td>
+                    `;
+                    tr.querySelector('[data-delete-med-draft]')?.addEventListener('click', () => {
+                        window.deleteOfflineItem(item.client_id, item.nama);
+                    });
+                    desktopTbody.prepend(tr);
                 }
             });
         }
@@ -1520,6 +1621,10 @@ window.deleteOfflineItem = function(clientId, name) {
         await window.AgriOfflineStore.deleteMedicineOffline(null, clientId);
         document.querySelectorAll(`[data-client-id="${clientId}"]`).forEach(el => el.remove());
         if (typeof updateMedicinesCounter === 'function') updateMedicinesCounter();
+        const p = window.getCombinedPendingCount
+            ? await window.getCombinedPendingCount()
+            : await window.AgriOfflineStore.getPendingCount();
+        if (window.updateConnectionBadges) window.updateConnectionBadges(navigator.onLine ? 'online' : 'offline', p);
         AgriSwal.toastSuccess(`Draft "${name}" dihapus.`);
     });
 };

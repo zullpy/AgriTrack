@@ -163,4 +163,56 @@ class OfflineSyncTest extends TestCase
             'foto_nota' => $paths[0],
         ]);
     }
+
+    public function test_can_sync_offline_create_purchase_and_auto_creates_financial_expense(): void
+    {
+        $medicine = Medicine::create([
+            'nama' => 'Fungisida Stok Offline',
+            'jenis' => 'Fungisida',
+            'tanaman_sasaran' => 'Cabai',
+            'kemasan_jumlah' => 500,
+            'kemasan_satuan' => 'gr',
+            'stok' => 1,
+            'stok_volume' => 500,
+            'harga' => 45000,
+        ]);
+
+        $payload = [
+            'mutations' => [
+                [
+                    'action' => 'create_purchase',
+                    'local_id' => 'offline_purchase_1',
+                    'data' => [
+                        'medicine_id' => $medicine->id,
+                        'nama' => $medicine->nama,
+                        'jenis' => 'Fungisida',
+                        'toko_obat' => 'Toko Makmur Offline',
+                        'harga' => 50000,
+                        'jumlah' => 2,
+                        'tanggal_beli' => now()->toDateString(),
+                        'catatan' => 'Beli offline saat di kios',
+                    ],
+                ],
+            ],
+        ];
+
+        $response = $this->postJson('/api/medicines/sync', $payload);
+
+        $response->assertStatus(200);
+        $response->assertJson([
+            'success' => true,
+            'processed_count' => 1,
+        ]);
+
+        $medicine->refresh();
+        $this->assertEquals(3, $medicine->stok);
+        $this->assertEquals(1500.0, (float) $medicine->stok_volume);
+
+        $this->assertDatabaseHas('medicine_purchases', [
+            'medicine_id' => $medicine->id,
+            'toko_obat' => 'Toko Makmur Offline',
+            'jumlah' => 2,
+            'harga' => 50000,
+        ]);
+    }
 }
