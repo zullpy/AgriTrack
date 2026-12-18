@@ -320,7 +320,36 @@
         }
 
         .swal2-popup.agri-swal-popup.agri-swal-popup-wide {
-            max-width: 380px !important;
+            width: 100% !important;
+            max-width: 390px !important;
+            max-height: calc(100dvh - 20px) !important;
+            display: flex !important;
+            flex-direction: column !important;
+            overflow: hidden !important;
+        }
+
+        .swal2-popup.agri-swal-popup.agri-swal-popup-wide .swal2-html-container.agri-swal-html {
+            flex: 1 1 auto !important;
+            min-height: 0 !important;
+            overflow-y: auto !important;
+            overscroll-behavior: contain !important;
+            margin: 0.35rem 0 0.65rem !important;
+        }
+
+        .swal2-popup.agri-swal-popup.agri-swal-popup-wide .swal2-icon.swal2-question.agri-swal-icon-question {
+            flex-shrink: 0 !important;
+            width: 38px !important;
+            height: 38px !important;
+            margin: 0 auto 0.35rem !important;
+        }
+
+        .swal2-popup.agri-swal-popup.agri-swal-popup-wide .swal2-icon.swal2-question.agri-swal-icon-question .swal2-icon-content {
+            font-size: 20px !important;
+        }
+
+        .swal2-popup.agri-swal-popup.agri-swal-popup-wide .agri-swal-actions {
+            flex-shrink: 0 !important;
+            flex-wrap: wrap !important;
         }
 
         .swal2-title.agri-swal-title {

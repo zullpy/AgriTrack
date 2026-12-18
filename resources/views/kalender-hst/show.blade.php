@@ -4801,15 +4801,15 @@
 
                     // Susun tampilan pilihan tanaman dengan SweetAlert
                     let cropsListHtml = `
-                        <div class="mt-1 text-left">
-                            <p class="agri-swal-subtitle text-xs text-gray-600 leading-relaxed mb-3 text-center sm:text-left">
+                        <div class="mt-0.5 text-left">
+                            <p class="agri-swal-subtitle text-xs text-gray-600 leading-relaxed mb-2.5 text-center sm:text-left">
                                 Apakah kegiatan <strong class="text-gray-900 font-semibold">"${escapeHtml(namaKegiatan)}"</strong> ini juga ingin dicatat untuk tanaman aktif lainnya?
                             </p>
 
                             <!-- Tanaman Saat Ini (Terkunci) -->
-                            <div class="flex items-center justify-between p-2.5 rounded-xl bg-emerald-50/80 border border-emerald-200/80 mb-3">
-                                <div class="flex items-center gap-2.5 min-w-0">
-                                    <span class="text-xl leading-none shrink-0">{{ $crop->emoji }}</span>
+                            <div class="flex items-center justify-between p-2 sm:p-2.5 rounded-xl bg-emerald-50/80 border border-emerald-200/80 mb-2.5">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span class="text-lg sm:text-xl leading-none shrink-0">{{ $crop->emoji }}</span>
                                     <div class="min-w-0 truncate">
                                         <div class="text-xs font-bold text-emerald-950 truncate">{{ $crop->nama_tanaman }}</div>
                                         <div class="text-[10px] text-emerald-700 font-medium">{{ $crop->varietas ? $crop->varietas . ' • ' : '' }}{{ $labelCode }} {{ $currentHst }}</div>
@@ -4825,7 +4825,7 @@
                                 <label class="block text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-1.5">
                                     Pilih Tanaman Tambahan:
                                 </label>
-                                <div class="space-y-1.5 max-h-40 overflow-y-auto pr-1">
+                                <div class="space-y-1.5 max-h-36 sm:max-h-40 overflow-y-auto pr-1">
                     `;
 
                     OTHER_ACTIVE_CROPS.forEach(c => {

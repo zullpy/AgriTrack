@@ -1,4 +1,4 @@
-const CACHE_NAME = 'agritrack-v20';
+const CACHE_NAME = 'agritrack-v21';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 
 // Aset ringan wajib saat install (tanpa '/' yang redirect agar install tidak pernah macet)
