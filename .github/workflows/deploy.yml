@@ -38,7 +38,7 @@ jobs:
 
 
       - name: Deploy to InfinityFree
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
         with:
           server: ${{ secrets.FTP_SERVER_INFINITY }}
           username: ${{ secrets.FTP_USERNAME_INFINITY }}
@@ -47,6 +47,7 @@ jobs:
           port: 21
           server-dir: /htdocs/
           local-dir: ./
+          timeout: 120000
           exclude: |
             **/.git*
             **/.github/**
