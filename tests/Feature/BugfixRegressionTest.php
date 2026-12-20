@@ -10,6 +10,7 @@ use App\Models\LandPreparationStep;
 use App\Models\Medicine;
 use App\Services\CloudinaryService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Mockery;
 use Tests\TestCase;
 
@@ -306,5 +307,92 @@ class BugfixRegressionTest extends TestCase
         $this->assertStringContainsString("OFFLINE_FALLBACK_URL = '/offline.html'", $swContent);
         $this->assertStringContainsString('isChallengeHtml', $swContent);
         $this->assertStringNotContainsString("    '/',\n", $swContent);
+    }
+
+    public function test_get_activity_endpoints_redirect_to_crop_show_instead_of_405(): void
+    {
+        $hstCrop = Crop::create([
+            'nama_tanaman' => 'Cabai Merah',
+            'tipe' => 'hst',
+            'tanggal_tanam' => now()->toDateString(),
+            'status' => 'Sedang Ditanam',
+        ]);
+
+        $hssCrop = Crop::create([
+            'nama_tanaman' => 'Semai Cabai',
+            'tipe' => 'hss',
+            'tanggal_tanam' => now()->toDateString(),
+            'status' => 'Sedang Ditanam',
+        ]);
+
+        $activity = CropActivity::create([
+            'crop_id' => $hstCrop->id,
+            'nama_kegiatan' => 'Pemupukan Awal',
+            'target_hst' => 3,
+            'status' => 'Belum',
+        ]);
+
+        $this->get("/kalender-hst/tanaman/{$hstCrop->id}/kegiatan")
+            ->assertRedirect(route('kalender-hst.crop.show', $hstCrop));
+
+        $this->get("/kalender-hss/tanaman/{$hssCrop->id}/kegiatan")
+            ->assertRedirect(route('kalender-hss.crop.show', $hssCrop));
+
+        $this->get("/kalender-hst/kegiatan/{$activity->id}")
+            ->assertRedirect(route('kalender-hst.crop.show', $hstCrop));
+    }
+
+    public function test_activity_update_accepts_post_without_method_override_and_rejects_over_limit_photos_with_422_json(): void
+    {
+        $crop = Crop::create([
+            'nama_tanaman' => 'Tomat',
+            'tipe' => 'hst',
+            'tanggal_tanam' => now()->toDateString(),
+            'status' => 'Sedang Ditanam',
+        ]);
+
+        $activity = CropActivity::create([
+            'crop_id' => $crop->id,
+            'nama_kegiatan' => 'Kocor Awal',
+            'target_hst' => 2,
+            'status' => 'Belum',
+        ]);
+
+        $this->postJson("/kalender-hst/kegiatan/{$activity->id}", [
+            'nama_kegiatan' => 'Kocor Lanjutan',
+            'target_hst' => 4,
+        ])->assertStatus(200)
+            ->assertJson(['success' => true]);
+
+        $this->assertDatabaseHas('crop_activities', [
+            'id' => $activity->id,
+            'nama_kegiatan' => 'Kocor Lanjutan',
+            'target_hst' => 4,
+        ]);
+
+        $tooManyPhotos = array_map(
+            fn (int $i): UploadedFile => UploadedFile::fake()->image("foto-{$i}.jpg"),
+            range(1, 6)
+        );
+
+        $this->postJson("/kalender-hst/tanaman/{$crop->id}/kegiatan", [
+            'nama_kegiatan' => 'Semprot Daun',
+            'target_hst' => 5,
+            'foto_kegiatan' => $tooManyPhotos,
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['foto_kegiatan']);
+    }
+
+    public function test_run_migrate_accepts_configured_app_migrate_token_even_when_config_cached(): void
+    {
+        config(['app.migrate_token' => 'secret-prod-token']);
+
+        $this->get('/run-migrate?token=wrong-token')
+            ->assertStatus(403);
+
+        $this->get('/run-migrate?token=secret-prod-token&action=status')
+            ->assertStatus(200)
+            ->assertSee('Artisan Hosting Runner', false)
+            ->assertSee('php artisan migrate:status', false);
     }
 }

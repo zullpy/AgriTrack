@@ -4726,9 +4726,10 @@
         }
     };
 
-    document.addEventListener('DOMContentLoaded', async () => {
-        // Render draft offline activities & apply offline mutations for this crop
-        if (window.AgriOfflineStore) {
+    document.addEventListener('DOMContentLoaded', () => {
+        // Render draft offline activities & apply offline mutations for this crop (non-blocking)
+        const hydrateOfflineCropActivities = async () => {
+            if (!window.AgriOfflineStore) return;
             try {
                 const drafts = await window.AgriOfflineStore.getOfflineCropActivities({{ $crop->id }});
                 const deletedIds = new Set(drafts.filter(d => d._deleted && d.id).map(d => String(d.id)));
@@ -4772,18 +4773,212 @@
             } catch (err) {
                 console.warn('Gagal memuat draft offline:', err);
             }
-        }
+        };
+        hydrateOfflineCropActivities();
 
         // Intercept form tambah kegiatan: SweetAlert konfirmasi tanaman & offline handling
         const addForm = document.getElementById('form-add-activity');
         if (addForm) {
+            const executeAddActivitySubmit = async () => {
+                isAddActivityConfirmed = false;
+
+                const submitBtn = addForm.querySelector('button[type="submit"]');
+                AgriFormHelper.clearErrors(addForm);
+                AgriFormHelper.setLoading(submitBtn, true, 'Menyimpan...');
+
+                const fd = new FormData(addForm);
+
+                const saveAddActivityOffline = async (toastMsg, isFallback = false) => {
+                    const photosBase64 = [];
+                    if (addSelectedFiles && addSelectedFiles.length > 0) {
+                        for (const file of addSelectedFiles) {
+                            const b64 = await fileToBase64(file);
+                            if (b64) photosBase64.push(b64);
+                        }
+                    }
+
+                    const hstVal = parseInt(fd.get('target_hst') || '{{ $currentHst }}', 10);
+                    const metode = fd.get('metode_aplikasi') || 'Semprot';
+                    const rawTank = fd.get('jumlah_tank') ? parseFloat(fd.get('jumlah_tank')) : 1.0;
+                    const baseTank = (!isNaN(rawTank) && rawTank > 0) ? rawTank : 1.0;
+                    const rawBiaya = fd.get('total_biaya_obat') ? parseFloat(fd.get('total_biaya_obat')) : null;
+                    const applyMode = fd.get('apply_mode') === 'split' ? 'split' : 'each';
+                    const uniqueOtherIds = [...new Set(
+                        Array.from(fd.getAll('other_crop_ids[]'))
+                            .map(id => parseInt(id, 10))
+                            .filter(id => !isNaN(id) && id !== {{ $crop->id }})
+                    )];
+                    const totalTargets = 1 + uniqueOtherIds.length;
+                    const isSplit = (applyMode === 'split' && totalTargets > 1);
+                    const usesTank = (metode === 'Semprot' || metode === 'Kocor');
+
+                    const finalTank = usesTank
+                        ? (isSplit ? Math.max(0.01, Math.round((baseTank / totalTargets) * 100) / 100) : baseTank)
+                        : 1.0;
+
+                    let primaryBiaya = rawBiaya;
+                    let otherBiaya = rawBiaya;
+                    if (isSplit && rawBiaya !== null && rawBiaya > 0) {
+                        if (Number.isInteger(rawBiaya)) {
+                            otherBiaya = Math.floor(rawBiaya / totalTargets);
+                            const rem = rawBiaya - (otherBiaya * totalTargets);
+                            primaryBiaya = otherBiaya + rem;
+                        } else {
+                            otherBiaya = Math.round((rawBiaya / totalTargets) * 100) / 100;
+                            primaryBiaya = Math.round((rawBiaya - (otherBiaya * uniqueOtherIds.length)) * 100) / 100;
+                        }
+                    }
+
+                    const baseData = {
+                        nama_kegiatan: fd.get('nama_kegiatan') || '',
+                        target_hst: hstVal,
+                        tanggal_kegiatan: fd.get('tanggal_kegiatan') || '',
+                        aplikasi_obat: fd.get('aplikasi_obat') || null,
+                        metode_aplikasi: metode,
+                        wadah_kocor: fd.get('wadah_kocor') ? parseInt(fd.get('wadah_kocor'), 10) : null,
+                        takaran_tabur: fd.get('takaran_tabur') || null,
+                        populasi_target: fd.get('populasi_target') ? parseFloat(fd.get('populasi_target')) : null,
+                        dosis_per_tanaman: fd.get('dosis_per_tanaman') ? parseFloat(fd.get('dosis_per_tanaman')) : null,
+                        jumlah_tank: finalTank,
+                        total_biaya_obat: primaryBiaya,
+                        sasaran: fd.get('sasaran') || null,
+                        keterangan: fd.get('keterangan') || null,
+                        photos_base64: photosBase64
+                    };
+
+                    const record = await window.AgriOfflineStore.addCropActivityOffline({{ $crop->id }}, baseData);
+                    renderDraftActivityInRow(record);
+
+                    if (uniqueOtherIds.length > 0) {
+                        const tglStr = fd.get('tanggal_kegiatan');
+                        const activityDate = tglStr
+                            ? new Date(tglStr + 'T00:00:00')
+                            : new Date(PLANT_DATE.getTime() + hstVal * 86400000);
+
+                        for (const otherId of uniqueOtherIds) {
+                            const otherCrop = (OTHER_ACTIVE_CROPS || []).find(c => Number(c.id) === otherId);
+                            let otherHst = hstVal;
+                            if (otherCrop && otherCrop.tanggal_tanam) {
+                                const otherPlantDate = new Date(String(otherCrop.tanggal_tanam).slice(0, 10) + 'T00:00:00');
+                                otherHst = Math.max(0, Math.round((activityDate.getTime() - otherPlantDate.getTime()) / 86400000));
+                            }
+                            const otherPopulasi = (otherCrop && Number(otherCrop.numeric_populasi) > 0)
+                                ? Number(otherCrop.numeric_populasi)
+                                : baseData.populasi_target;
+
+                            await window.AgriOfflineStore.addCropActivityOffline(otherId, {
+                                ...baseData,
+                                target_hst: otherHst,
+                                populasi_target: otherPopulasi,
+                                total_biaya_obat: otherBiaya
+                            });
+                        }
+                    }
+
+                    addSelectedFiles = [];
+                    syncAddFileInput();
+                    renderAddPhotoPreviews();
+                    addForm.reset();
+                    addForm.querySelectorAll('input[name="other_crop_ids[]"], input[name="apply_mode"]').forEach(el => el.remove());
+                    closeModal('modal-add-activity');
+
+                    if (isFallback) {
+                        AgriSwal.toastInfo(toastMsg);
+                    } else {
+                        AgriSwal.toastSuccess(toastMsg);
+                    }
+                    const pendingCount = window.getCombinedPendingCount
+                        ? await window.getCombinedPendingCount()
+                        : await window.AgriOfflineStore.getPendingCount();
+                    if (window.updateConnectionBadges) window.updateConnectionBadges('offline', pendingCount);
+                };
+
+                if (!navigator.onLine) {
+                    try {
+                        await saveAddActivityOffline('Kegiatan berhasil disimpan di HP (Mode Offline). Akan otomatis diunggah saat online.', false);
+                    } catch (err) {
+                        console.error('Offline save error:', err);
+                        AgriSwal.toastError('Gagal menyimpan draft offline: ' + err.message);
+                    } finally {
+                        AgriFormHelper.setLoading(submitBtn, false);
+                    }
+                    return;
+                }
+
+                // Online AJAX submit
+                try {
+                    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
+                    const actionUrl = addForm.getAttribute('action') || '{{ $cropRoute }}/kegiatan';
+
+                    const response = await fetch(actionUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'X-CSRF-TOKEN': csrfToken
+                        },
+                        body: fd
+                    });
+
+                    const result = await response.json().catch(() => null);
+
+                    if (response.status === 422 && result && result.errors) {
+                        AgriFormHelper.showErrors(addForm, result.errors);
+                        AgriSwal.toastError('Mohon periksa input yang ditandai merah.');
+                    } else if (response.ok && result && result.success !== false) {
+                        const act = result.activity || {};
+                        if (act.id) {
+                            renderDraftActivityInRow({
+                                id: act.id,
+                                client_id: 'srv-' + act.id,
+                                nama_kegiatan: act.nama_kegiatan,
+                                target_hst: act.target_hst,
+                                status: act.status || 'Belum',
+                                aplikasi_obat: act.aplikasi_obat,
+                                metode_aplikasi: act.metode_aplikasi,
+                                wadah_kocor: act.wadah_kocor,
+                                takaran_tabur: act.takaran_tabur,
+                                jumlah_tank: act.jumlah_tank,
+                                total_biaya_obat: act.total_biaya_obat,
+                                dosis_per_tanaman: act.dosis_per_tanaman,
+                                keterangan: act.keterangan,
+                                sync_status: 'synced'
+                            });
+                        }
+
+                        addSelectedFiles = [];
+                        syncAddFileInput();
+                        renderAddPhotoPreviews();
+                        addForm.reset();
+                        addForm.querySelectorAll('input[name="other_crop_ids[]"], input[name="apply_mode"]').forEach(el => el.remove());
+                        closeModal('modal-add-activity');
+
+                        AgriSwal.toastSuccess(result.message || 'Kegiatan berhasil disimpan!');
+                    } else {
+                        AgriSwal.toastError(result?.message || 'Gagal menyimpan kegiatan.');
+                    }
+                } catch (err) {
+                    console.warn('Network error, fallback to offline:', err);
+                    try {
+                        await saveAddActivityOffline('Koneksi terganggu. Kegiatan disimpan di perangkat.', true);
+                    } catch (offlineErr) {
+                        AgriSwal.toastError('Gagal menyimpan: ' + offlineErr.message);
+                    }
+                } finally {
+                    AgriFormHelper.setLoading(submitBtn, false);
+                }
+            };
+
             addForm.addEventListener('submit', async (e) => {
-                updateObatSummary('add');
+                e.preventDefault();
+                try {
+                    updateObatSummary('add');
+                } catch (summaryErr) {
+                    console.warn('updateObatSummary(add) error:', summaryErr);
+                }
 
                 // 1. Tahap Konfirmasi Pilihan Tanaman (Sebelum Simpan, hanya jika ada tanaman aktif lain)
                 if (!isAddActivityConfirmed && OTHER_ACTIVE_CROPS && OTHER_ACTIVE_CROPS.length > 0) {
-                    e.preventDefault();
-
                     if (!addForm.checkValidity()) {
                         addForm.reportValidity();
                         return;
@@ -4942,7 +5137,7 @@
                                 });
                                 updateSwalSplitPreview();
                             }
-                        }).then((result) => {
+                        }).then(async (result) => {
                             if (result.isConfirmed) {
                                 // Terapkan ke pilihan: kumpulkan ID tanaman lain yang dicentang + mode pembagian
                                 const checkedBoxes = document.querySelectorAll('.swal-crop-checkbox:checked');
@@ -4963,212 +5158,21 @@
                                 modeInp.value = selectedMode;
                                 addForm.appendChild(modeInp);
 
-                                isAddActivityConfirmed = true;
-                                addForm.requestSubmit();
+                                await executeAddActivitySubmit();
                             } else if (result.isDenied) {
                                 // Hanya Ini: simpan hanya untuk tanaman saat ini
                                 addForm.querySelectorAll('input[name="other_crop_ids[]"], input[name="apply_mode"]').forEach(el => el.remove());
-                                isAddActivityConfirmed = true;
-                                addForm.requestSubmit();
+                                await executeAddActivitySubmit();
                             }
                         });
                     } else {
-                        isAddActivityConfirmed = true;
-                        addForm.requestSubmit();
+                        await executeAddActivitySubmit();
                     }
 
                     return;
                 }
 
-                // 2. Tahap Eksekusi Simpan (Reset flag untuk aksi berikutnya)
-                isAddActivityConfirmed = false;
-                e.preventDefault();
-
-                const submitBtn = addForm.querySelector('button[type="submit"]');
-                AgriFormHelper.clearErrors(addForm);
-                AgriFormHelper.setLoading(submitBtn, true, 'Menyimpan...');
-
-                const fd = new FormData(addForm);
-
-                const saveAddActivityOffline = async (toastMsg, isFallback = false) => {
-                    const photosBase64 = [];
-                    if (addSelectedFiles && addSelectedFiles.length > 0) {
-                        for (const file of addSelectedFiles) {
-                            const b64 = await fileToBase64(file);
-                            if (b64) photosBase64.push(b64);
-                        }
-                    }
-
-                    const hstVal = parseInt(fd.get('target_hst') || '{{ $currentHst }}', 10);
-                    const metode = fd.get('metode_aplikasi') || 'Semprot';
-                    const rawTank = fd.get('jumlah_tank') ? parseFloat(fd.get('jumlah_tank')) : 1.0;
-                    const baseTank = (!isNaN(rawTank) && rawTank > 0) ? rawTank : 1.0;
-                    const rawBiaya = fd.get('total_biaya_obat') ? parseFloat(fd.get('total_biaya_obat')) : null;
-                    const applyMode = fd.get('apply_mode') === 'split' ? 'split' : 'each';
-                    const uniqueOtherIds = [...new Set(
-                        Array.from(fd.getAll('other_crop_ids[]'))
-                            .map(id => parseInt(id, 10))
-                            .filter(id => !isNaN(id) && id !== {{ $crop->id }})
-                    )];
-                    const totalTargets = 1 + uniqueOtherIds.length;
-                    const isSplit = (applyMode === 'split' && totalTargets > 1);
-                    const usesTank = (metode === 'Semprot' || metode === 'Kocor');
-
-                    const finalTank = usesTank
-                        ? (isSplit ? Math.max(0.01, Math.round((baseTank / totalTargets) * 100) / 100) : baseTank)
-                        : 1.0;
-
-                    let primaryBiaya = rawBiaya;
-                    let otherBiaya = rawBiaya;
-                    if (isSplit && rawBiaya !== null && rawBiaya > 0) {
-                        if (Number.isInteger(rawBiaya)) {
-                            otherBiaya = Math.floor(rawBiaya / totalTargets);
-                            const rem = rawBiaya - (otherBiaya * totalTargets);
-                            primaryBiaya = otherBiaya + rem;
-                        } else {
-                            otherBiaya = Math.round((rawBiaya / totalTargets) * 100) / 100;
-                            primaryBiaya = Math.round((rawBiaya - (otherBiaya * uniqueOtherIds.length)) * 100) / 100;
-                        }
-                    }
-
-                    const baseData = {
-                        nama_kegiatan: fd.get('nama_kegiatan') || '',
-                        target_hst: hstVal,
-                        tanggal_kegiatan: fd.get('tanggal_kegiatan') || '',
-                        aplikasi_obat: fd.get('aplikasi_obat') || null,
-                        metode_aplikasi: metode,
-                        wadah_kocor: fd.get('wadah_kocor') ? parseInt(fd.get('wadah_kocor'), 10) : null,
-                        takaran_tabur: fd.get('takaran_tabur') || null,
-                        populasi_target: fd.get('populasi_target') ? parseFloat(fd.get('populasi_target')) : null,
-                        dosis_per_tanaman: fd.get('dosis_per_tanaman') ? parseFloat(fd.get('dosis_per_tanaman')) : null,
-                        jumlah_tank: finalTank,
-                        total_biaya_obat: primaryBiaya,
-                        sasaran: fd.get('sasaran') || null,
-                        keterangan: fd.get('keterangan') || null,
-                        photos_base64: photosBase64
-                    };
-
-                    const record = await window.AgriOfflineStore.addCropActivityOffline({{ $crop->id }}, baseData);
-                    renderDraftActivityInRow(record);
-
-                    if (uniqueOtherIds.length > 0) {
-                        const tglStr = fd.get('tanggal_kegiatan');
-                        const activityDate = tglStr
-                            ? new Date(tglStr + 'T00:00:00')
-                            : new Date(PLANT_DATE.getTime() + hstVal * 86400000);
-
-                        for (const otherId of uniqueOtherIds) {
-                            const otherCrop = (OTHER_ACTIVE_CROPS || []).find(c => Number(c.id) === otherId);
-                            let otherHst = hstVal;
-                            if (otherCrop && otherCrop.tanggal_tanam) {
-                                const otherPlantDate = new Date(String(otherCrop.tanggal_tanam).slice(0, 10) + 'T00:00:00');
-                                otherHst = Math.max(0, Math.round((activityDate.getTime() - otherPlantDate.getTime()) / 86400000));
-                            }
-                            const otherPopulasi = (otherCrop && Number(otherCrop.numeric_populasi) > 0)
-                                ? Number(otherCrop.numeric_populasi)
-                                : baseData.populasi_target;
-
-                            await window.AgriOfflineStore.addCropActivityOffline(otherId, {
-                                ...baseData,
-                                target_hst: otherHst,
-                                populasi_target: otherPopulasi,
-                                total_biaya_obat: otherBiaya
-                            });
-                        }
-                    }
-
-                    addSelectedFiles = [];
-                    syncAddFileInput();
-                    renderAddPhotoPreviews();
-                    addForm.reset();
-                    addForm.querySelectorAll('input[name="other_crop_ids[]"], input[name="apply_mode"]').forEach(el => el.remove());
-                    closeModal('modal-add-activity');
-
-                    if (isFallback) {
-                        AgriSwal.toastInfo(toastMsg);
-                    } else {
-                        AgriSwal.toastSuccess(toastMsg);
-                    }
-                    const pendingCount = window.getCombinedPendingCount
-                        ? await window.getCombinedPendingCount()
-                        : await window.AgriOfflineStore.getPendingCount();
-                    if (window.updateConnectionBadges) window.updateConnectionBadges('offline', pendingCount);
-                };
-
-                if (!navigator.onLine) {
-                    try {
-                        await saveAddActivityOffline('Kegiatan berhasil disimpan di HP (Mode Offline). Akan otomatis diunggah saat online.', false);
-                    } catch (err) {
-                        console.error('Offline save error:', err);
-                        AgriSwal.toastError('Gagal menyimpan draft offline: ' + err.message);
-                    } finally {
-                        AgriFormHelper.setLoading(submitBtn, false);
-                    }
-                    return;
-                }
-
-                // Online AJAX submit
-                try {
-                    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
-                    const actionUrl = addForm.getAttribute('action');
-
-                    const response = await fetch(actionUrl, {
-                        method: 'POST',
-                        headers: {
-                            'Accept': 'application/json',
-                            'X-Requested-With': 'XMLHttpRequest',
-                            'X-CSRF-TOKEN': csrfToken
-                        },
-                        body: fd
-                    });
-
-                    const result = await response.json().catch(() => null);
-
-                    if (response.status === 422 && result && result.errors) {
-                        AgriFormHelper.showErrors(addForm, result.errors);
-                        AgriSwal.toastError('Mohon periksa input yang ditandai merah.');
-                    } else if (response.ok && result && result.success !== false) {
-                        const act = result.activity || {};
-                        if (act.id) {
-                            renderDraftActivityInRow({
-                                id: act.id,
-                                client_id: 'srv-' + act.id,
-                                nama_kegiatan: act.nama_kegiatan,
-                                target_hst: act.target_hst,
-                                status: act.status || 'Belum',
-                                aplikasi_obat: act.aplikasi_obat,
-                                metode_aplikasi: act.metode_aplikasi,
-                                wadah_kocor: act.wadah_kocor,
-                                takaran_tabur: act.takaran_tabur,
-                                jumlah_tank: act.jumlah_tank,
-                                total_biaya_obat: act.total_biaya_obat,
-                                dosis_per_tanaman: act.dosis_per_tanaman,
-                                keterangan: act.keterangan,
-                                sync_status: 'synced'
-                            });
-                        }
-
-                        addSelectedFiles = [];
-                        syncAddFileInput();
-                        renderAddPhotoPreviews();
-                        addForm.reset();
-                        addForm.querySelectorAll('input[name="other_crop_ids[]"], input[name="apply_mode"]').forEach(el => el.remove());
-                        closeModal('modal-add-activity');
-
-                        AgriSwal.toastSuccess(result.message || 'Kegiatan berhasil disimpan!');
-                    } else {
-                        AgriSwal.toastError(result?.message || 'Gagal menyimpan kegiatan.');
-                    }
-                } catch (err) {
-                    console.warn('Network error, fallback to offline:', err);
-                    try {
-                        await saveAddActivityOffline('Koneksi terganggu. Kegiatan disimpan di perangkat.', true);
-                    } catch (offlineErr) {
-                        AgriSwal.toastError('Gagal menyimpan: ' + offlineErr.message);
-                    }
-                } finally {
-                    AgriFormHelper.setLoading(submitBtn, false);
-                }
+                await executeAddActivitySubmit();
             });
         }
 
@@ -5226,9 +5230,13 @@
             };
 
             editForm.addEventListener('submit', async (e) => {
-                updateObatSummary('edit');
-
                 e.preventDefault();
+                try {
+                    updateObatSummary('edit');
+                } catch (summaryErr) {
+                    console.warn('updateObatSummary(edit) error:', summaryErr);
+                }
+
                 const editSubmitBtn = editForm.querySelector('button[type="submit"]');
                 AgriFormHelper.clearErrors(editForm);
                 AgriFormHelper.setLoading(editSubmitBtn, true, 'Menyimpan...');
@@ -5247,7 +5255,12 @@
                     return;
                 }
 
-                const editActionUrl = editForm.getAttribute('action');
+                const editActionUrl = editForm.getAttribute('action') || (currentEditActivityId ? `/kalender-hst/kegiatan/${currentEditActivityId}` : '');
+                if (!editActionUrl) {
+                    AgriFormHelper.setLoading(editSubmitBtn, false);
+                    AgriSwal.toastError('Target kegiatan tidak ditemukan.');
+                    return;
+                }
                 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
 
                 try {

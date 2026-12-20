@@ -13,6 +13,8 @@ use App\Http\Controllers\MedicineController;
 use App\Http\Controllers\PlantCatalogController;
 use App\Http\Controllers\StepController;
 use App\Http\Controllers\TanamanAktifController;
+use App\Models\Crop;
+use App\Models\CropActivity;
 use App\Services\FonnteService;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Route;
@@ -116,6 +118,7 @@ Route::get('/kalender-hst/tanaman/{crop}/biaya-obat', [KalenderHstController::cl
 Route::post('/kalender-hst/tanaman/{crop}/panen', [KalenderHstController::class, 'markAsHarvested'])->name('kalender-hst.crop.harvest');
 Route::post('/kalender-hst/tanaman/{crop}/akhiri', [KalenderHstController::class, 'endCrop'])->name('kalender-hst.crop.end');
 Route::post('/kalender-hst/tanaman/{crop}/kegiatan', [KalenderHstController::class, 'storeActivity'])->name('kalender-hst.crop.activity.store');
+Route::get('/kalender-hst/tanaman/{crop}/kegiatan', fn (Crop $crop) => redirect()->route('kalender-hst.crop.show', $crop));
 
 Route::post('/kalender-hss/tanaman', [KalenderHstController::class, 'storeCrop'])->name('kalender-hss.crop.store');
 Route::put('/kalender-hss/tanaman/{crop}', [KalenderHstController::class, 'updateCrop'])->name('kalender-hss.crop.update');
@@ -124,7 +127,16 @@ Route::get('/kalender-hss/tanaman/{crop}/biaya-obat', [KalenderHstController::cl
 Route::post('/kalender-hss/tanaman/{crop}/panen', [KalenderHstController::class, 'markAsHarvested'])->name('kalender-hss.crop.harvest');
 Route::post('/kalender-hss/tanaman/{crop}/akhiri', [KalenderHstController::class, 'endCrop'])->name('kalender-hss.crop.end');
 Route::post('/kalender-hss/tanaman/{crop}/kegiatan', [KalenderHstController::class, 'storeActivity'])->name('kalender-hss.crop.activity.store');
-Route::put('/kalender-hst/kegiatan/{activity}', [KalenderHstController::class, 'updateActivity'])->name('kalender-hst.activity.update');
+Route::get('/kalender-hss/tanaman/{crop}/kegiatan', fn (Crop $crop) => redirect()->route('kalender-hss.crop.show', $crop));
+Route::match(['put', 'post', 'patch'], '/kalender-hst/kegiatan/{activity}', [KalenderHstController::class, 'updateActivity'])->name('kalender-hst.activity.update');
+Route::get('/kalender-hst/kegiatan/{activity}', function (CropActivity $activity) {
+    $crop = $activity->crop;
+    if (! $crop) {
+        return redirect()->route('kalender-hst.index');
+    }
+
+    return redirect()->route($crop->is_hss ? 'kalender-hss.crop.show' : 'kalender-hst.crop.show', $crop);
+});
 Route::match(['post', 'patch'], '/kalender-hst/kegiatan/{activity}/toggle', [KalenderHstController::class, 'toggleActivityStatus'])->name('kalender-hst.activity.toggle');
 Route::delete('/kalender-hst/kegiatan/{activity}/foto', [KalenderHstController::class, 'destroyPhoto'])->name('kalender-hst.activity.destroy-photo');
 Route::delete('/kalender-hst/kegiatan/{activity}', [KalenderHstController::class, 'destroyActivity'])->name('kalender-hst.activity.destroy');
@@ -196,7 +208,7 @@ Route::prefix('api')->group(function () {
 
 // Remote Migration & Maintenance Runner for Shared Hosting (InfinityFree)
 Route::get('/run-migrate', function () {
-    $expectedToken = env('MIGRATE_TOKEN');
+    $expectedToken = config('app.migrate_token') ?: env('MIGRATE_TOKEN');
     $token = request('token');
 
     if (empty($expectedToken) || empty($token) || ! hash_equals((string) $expectedToken, (string) $token)) {

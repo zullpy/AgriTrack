@@ -708,8 +708,16 @@ class KalenderHstController extends Controller
         }
 
         if (count($fotoFiles) > 5) {
+            $photoErr = 'Maksimal 5 foto per kegiatan. Anda memilih '.count($fotoFiles).' foto.';
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'message' => $photoErr,
+                    'errors' => ['foto_kegiatan' => [$photoErr]],
+                ], 422);
+            }
+
             return redirect()->back()
-                ->withErrors(['foto_kegiatan' => 'Maksimal 5 foto per kegiatan. Anda memilih '.count($fotoFiles).' foto.'])
+                ->withErrors(['foto_kegiatan' => $photoErr])
                 ->withInput();
         }
 
@@ -951,8 +959,16 @@ class KalenderHstController extends Controller
 
         // Validasi total foto (tersisa + baru <= 5)
         if (count($remainingPhotos) + count($fotoFiles) > 5) {
+            $photoErr = 'Total foto tidak boleh lebih dari 5. Foto tersisa: '.count($remainingPhotos).', foto baru: '.count($fotoFiles).'.';
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'message' => $photoErr,
+                    'errors' => ['foto_kegiatan' => [$photoErr]],
+                ], 422);
+            }
+
             return redirect()->back()
-                ->withErrors(['foto_kegiatan' => 'Total foto tidak boleh lebih dari 5. Foto tersisa: '.count($remainingPhotos).', foto baru: '.count($fotoFiles).'.'])
+                ->withErrors(['foto_kegiatan' => $photoErr])
                 ->withInput();
         }
 

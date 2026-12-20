@@ -2245,7 +2245,7 @@
     }
 
     // ── AJAX CRUD Tanaman (Zero Full Page Refresh, Inline Errors, Offline/Dexie) ──
-    document.addEventListener('DOMContentLoaded', async () => {
+    document.addEventListener('DOMContentLoaded', () => {
         const currentPageTipe = '{{ $isHss ? "hss" : "hst" }}';
         const refreshPendingBadge = async () => {
             if (window.updateConnectionBadges) {
@@ -2308,49 +2308,52 @@
             grid.prepend(card);
         };
 
-        // Hydrate pending offline crop mutations on load
-        try {
-            if (window.agriDb) {
-                const pendingCrops = await window.agriDb.crops.where('sync_status').equals('pending').toArray();
-                pendingCrops.forEach((c) => {
-                    if (!c.server_id) {
-                        renderDraftCropCard(c);
-                    } else if (c.server_id) {
-                        const nameEl = document.querySelector(`[data-crop-name-id="${c.server_id}"]`);
-                        if (nameEl && c.nama_tanaman) nameEl.textContent = c.nama_tanaman;
-                        const emojiEl = document.querySelector(`[data-crop-emoji-id="${c.server_id}"]`);
-                        if (emojiEl && c.emoji) emojiEl.textContent = c.emoji;
-                    }
-                });
-                const deletedQueues = await window.agriDb.sync_queue.where('table').equals('crops').and(q => q.sync_status === 'pending' && q.action === 'delete').toArray();
-                deletedQueues.forEach((q) => {
-                    const sid = q.payload?.server_id || q.payload?.id;
-                    if (sid) {
-                        const el = document.getElementById(`crop-card-${sid}`);
-                        if (el) el.remove();
-                    }
-                });
-            }
-            if (window.AgriOfflineStore) {
-                const tx = await window.AgriOfflineStore.getTransaction(['sync_queue'], 'readonly');
-                const queueItems = await new Promise((resolve) => {
-                    const req = tx.objectStore('sync_queue').getAll();
-                    req.onsuccess = () => resolve(req.result || []);
-                    req.onerror = () => resolve([]);
-                });
-                queueItems.forEach((item) => {
-                    if (item.type === 'crop_activity' && ['end_crop', 'pindah_tanam', 'delete_crop'].includes(item.action)) {
-                        const targetId = item.data?.id || item.crop_id;
-                        if (targetId) {
-                            const card = document.getElementById(`crop-card-${targetId}`);
-                            if (card) card.remove();
+        // Hydrate pending offline crop mutations on load (non-blocking so submit listeners register immediately)
+        const hydrateOfflineCrops = async () => {
+            try {
+                if (window.agriDb) {
+                    const pendingCrops = await window.agriDb.crops.where('sync_status').equals('pending').toArray();
+                    pendingCrops.forEach((c) => {
+                        if (!c.server_id) {
+                            renderDraftCropCard(c);
+                        } else if (c.server_id) {
+                            const nameEl = document.querySelector(`[data-crop-name-id="${c.server_id}"]`);
+                            if (nameEl && c.nama_tanaman) nameEl.textContent = c.nama_tanaman;
+                            const emojiEl = document.querySelector(`[data-crop-emoji-id="${c.server_id}"]`);
+                            if (emojiEl && c.emoji) emojiEl.textContent = c.emoji;
                         }
-                    }
-                });
+                    });
+                    const deletedQueues = await window.agriDb.sync_queue.where('table').equals('crops').and(q => q.sync_status === 'pending' && q.action === 'delete').toArray();
+                    deletedQueues.forEach((q) => {
+                        const sid = q.payload?.server_id || q.payload?.id;
+                        if (sid) {
+                            const el = document.getElementById(`crop-card-${sid}`);
+                            if (el) el.remove();
+                        }
+                    });
+                }
+                if (window.AgriOfflineStore) {
+                    const tx = await window.AgriOfflineStore.getTransaction(['sync_queue'], 'readonly');
+                    const queueItems = await new Promise((resolve) => {
+                        const req = tx.objectStore('sync_queue').getAll();
+                        req.onsuccess = () => resolve(req.result || []);
+                        req.onerror = () => resolve([]);
+                    });
+                    queueItems.forEach((item) => {
+                        if (item.type === 'crop_activity' && ['end_crop', 'pindah_tanam', 'delete_crop'].includes(item.action)) {
+                            const targetId = item.data?.id || item.crop_id;
+                            if (targetId) {
+                                const card = document.getElementById(`crop-card-${targetId}`);
+                                if (card) card.remove();
+                            }
+                        }
+                    });
+                }
+            } catch (err) {
+                console.warn('Gagal memuat draft tanaman offline:', err);
             }
-        } catch (err) {
-            console.warn('Gagal memuat draft tanaman offline:', err);
-        }
+        };
+        hydrateOfflineCrops();
 
         const formAddTanaman = document.getElementById('form-tambah-tanaman');
         if (formAddTanaman) {
@@ -2562,10 +2565,15 @@
                 e.preventDefault();
                 const submitBtn = formTambahKegiatan.querySelector('button[type="submit"]');
                 AgriFormHelper.clearErrors(formTambahKegiatan);
-                AgriFormHelper.setLoading(submitBtn, true, 'Menjadwalkan...');
 
                 const fd = new FormData(formTambahKegiatan);
                 const actionUrl = formTambahKegiatan.getAttribute('action');
+                if (!actionUrl) {
+                    AgriSwal.toastError('Target tanaman tidak ditemukan. Tutup modal lalu buka ulang.');
+                    return;
+                }
+
+                AgriFormHelper.setLoading(submitBtn, true, 'Menjadwalkan...');
 
                 if (!navigator.onLine) {
                     await saveTambahKegiatanOffline(actionUrl, fd);

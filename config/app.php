@@ -99,6 +99,8 @@ return [
 
     'key' => env('APP_KEY'),
 
+    'migrate_token' => env('MIGRATE_TOKEN'),
+
     'previous_keys' => [
         ...array_filter(
             explode(',', (string) env('APP_PREVIOUS_KEYS', ''))
