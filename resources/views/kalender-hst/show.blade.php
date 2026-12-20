@@ -25,7 +25,7 @@
                 Kembali ke Kalender {{ $labelCode }}
             </a>
             <span class="text-gray-300">/</span>
-            <span class="text-text font-semibold truncate">{{ $crop->nama_tanaman }}</span>
+            <span id="crop-breadcrumb-name" class="text-text font-semibold truncate">{{ $crop->nama_tanaman }}</span>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
@@ -43,12 +43,13 @@
             @if ($isActiveCrop)
                 @if (!$crop->is_hss)
                     <button type="button"
+                            id="crop-header-harvest-btn"
                             onclick="openHarvestModal({{ $crop->id }}, '{{ addslashes($crop->nama_tanaman) }}', '{{ $crop->tanggal_tanam->toDateString() }}', {{ $crop->next_harvest_number }})"
                             class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-semibold transition-all shadow-xs">
                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                         </svg>
-                        Panen ke-{{ $crop->next_harvest_number }}
+                        <span>Panen ke-{{ $crop->next_harvest_number }}</span>
                     </button>
                 @endif
 
@@ -134,46 +135,46 @@
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-gray-100">
                 <div class="flex items-center gap-3">
                     <div class="w-11 h-11 rounded-2xl bg-emerald-50/90 border border-emerald-100/80 text-2xl flex items-center justify-center shadow-xs shrink-0 select-none">
-                        <span class="leading-none">{{ $crop->emoji }}</span>
+                        <span id="crop-header-emoji" class="leading-none">{{ $crop->emoji }}</span>
                     </div>
                     <div class="min-w-0">
                         <div class="flex items-center gap-2">
-                            <h2 class="text-base sm:text-lg font-bold text-gray-900 leading-tight truncate">
+                            <h2 id="crop-header-name" class="text-base sm:text-lg font-bold text-gray-900 leading-tight truncate">
                                 {{ $crop->nama_tanaman }}
                             </h2>
-                            @if($crop->varietas)
-                                <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-gray-100 text-gray-700">
-                                    {{ $crop->varietas }}
-                                </span>
-                            @endif
+                            <span id="crop-header-varietas" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-gray-100 text-gray-700 {{ $crop->varietas ? '' : 'hidden' }}">
+                                {{ $crop->varietas ?? '' }}
+                            </span>
                         </div>
                         <p class="text-xs text-text-muted mt-0.5">Detail penanaman & log jadwal harian</p>
                     </div>
                 </div>
 
                 <div class="flex items-center gap-2 self-start sm:self-auto shrink-0 flex-wrap">
-                    @if (!$crop->is_hss && $crop->harvest_count > 0)
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                            <svg class="w-3.5 h-3.5 text-amber-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18m0-18c-2 2-3 5-3 9 0 3.5 1 6.5 3 9m0-18c2 2 3 5 3 9 0 3.5-1 6.5-3 9M6.5 7.5c2 1 4.5 1.5 5.5 1.5m-5.5 5c2 1 4.5 1.5 5.5 1.5m11-6.5c-2 1-4.5 1.5-5.5 1.5m5.5 5c-2 1-4.5 1.5-5.5 1.5"/>
-                            </svg>
-                            <span>{{ $crop->harvest_count }}x Panen</span>
-                        </span>
-                        @if ($crop->total_pendapatan_kotor > 0)
-                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-extrabold bg-emerald-600 text-white shadow-xs">
-                                <svg class="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    <span id="crop-header-harvest-badges" class="inline-flex items-center gap-2 flex-wrap {{ (!$crop->is_hss && $crop->harvest_count > 0) ? '' : 'hidden' }}">
+                        @if (!$crop->is_hss && $crop->harvest_count > 0)
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                                <svg class="w-3.5 h-3.5 text-amber-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18m0-18c-2 2-3 5-3 9 0 3.5 1 6.5 3 9m0-18c2 2 3 5 3 9 0 3.5-1 6.5-3 9M6.5 7.5c2 1 4.5 1.5 5.5 1.5m-5.5 5c2 1 4.5 1.5 5.5 1.5m11-6.5c-2 1-4.5 1.5-5.5 1.5m5.5 5c-2 1-4.5 1.5-5.5 1.5"/>
                                 </svg>
-                                <span>Total Kotor: {{ $crop->formatted_total_pendapatan_kotor }}</span>
-                                @if ($crop->total_biaya_panen > 0)
-                                    <span class="opacity-90 font-bold text-[11px] bg-emerald-700/80 px-1.5 py-0.5 rounded ml-0.5">
-                                        Bersih: {{ $crop->formatted_total_pendapatan_bersih }}
-                                    </span>
-                                @endif
+                                <span>{{ $crop->harvest_count }}x Panen</span>
                             </span>
+                            @if ($crop->total_pendapatan_kotor > 0)
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-extrabold bg-emerald-600 text-white shadow-xs">
+                                    <svg class="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                    </svg>
+                                    <span>Total Kotor: {{ $crop->formatted_total_pendapatan_kotor }}</span>
+                                    @if ($crop->total_biaya_panen > 0)
+                                        <span class="opacity-90 font-bold text-[11px] bg-emerald-700/80 px-1.5 py-0.5 rounded ml-0.5">
+                                            Bersih: {{ $crop->formatted_total_pendapatan_bersih }}
+                                        </span>
+                                    @endif
+                                </span>
+                            @endif
                         @endif
-                    @endif
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold {{ $isActiveCrop ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : ($crop->status === 'Diakhiri' ? 'bg-amber-50 text-amber-800 border border-amber-200' : ($crop->status === 'Sudah Pindah Tanam' ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-blue-50 text-blue-700 border border-blue-200')) }}">
+                    </span>
+                    <span id="crop-status-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold {{ $isActiveCrop ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : ($crop->status === 'Diakhiri' ? 'bg-amber-50 text-amber-800 border border-amber-200' : ($crop->status === 'Sudah Pindah Tanam' ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-blue-50 text-blue-700 border border-blue-200')) }}">
                         @if ($isActiveCrop)
                             <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                             {{ $labelCode }} {{ $currentHst }} • {{ $crop->status }}
@@ -186,6 +187,7 @@
                         @endif
                     </span>
                     <button type="button"
+                            id="crop-btn-edit"
                             onclick="openEditCropModal({{ $crop->id }}, '{{ addslashes($crop->nama_tanaman) }}', '{{ addslashes($crop->varietas ?? '') }}', '{{ addslashes($crop->populasi ?? '') }}', '{{ $crop->tanggal_tanam->toDateString() }}', `{{ addslashes($crop->catatan ?? '') }}`, '{{ addslashes($crop->emoji) }}')"
                             class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-text-secondary hover:text-text transition-all shadow-xs">
                         <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -200,21 +202,21 @@
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3.5">
                 <div class="p-3 rounded-xl bg-gray-50/80 border border-gray-100">
                     <span class="text-[11px] font-semibold text-text-muted uppercase tracking-wider block">Benih yang {{ $crop->is_hss ? 'Disemai' : 'Ditanam' }}</span>
-                    <span class="text-xs sm:text-sm font-bold text-gray-900 mt-0.5 block truncate" title="{{ $crop->varietas ?: ($crop->nama_tanaman ?? '-') }}">
+                    <span id="crop-info-varietas" class="text-xs sm:text-sm font-bold text-gray-900 mt-0.5 block truncate" title="{{ $crop->varietas ?: ($crop->nama_tanaman ?? '-') }}">
                         {{ $crop->varietas ? $crop->varietas : ($crop->nama_tanaman ?? '-') }}
                     </span>
                 </div>
 
                 <div class="p-3 rounded-xl bg-gray-50/80 border border-gray-100">
                     <span class="text-[11px] font-semibold text-text-muted uppercase tracking-wider block">Populasi</span>
-                    <span class="text-xs sm:text-sm font-bold text-gray-900 mt-0.5 block">
+                    <span id="crop-info-populasi" class="text-xs sm:text-sm font-bold text-gray-900 mt-0.5 block">
                         {{ $crop->populasi ? $crop->populasi : '-' }}
                     </span>
                 </div>
 
                 <div class="p-3 rounded-xl bg-gray-50/80 border border-gray-100">
                     <span class="text-[11px] font-semibold text-text-muted uppercase tracking-wider block">{{ $labelTanggal }}</span>
-                    <span class="text-xs sm:text-sm font-bold text-gray-900 mt-0.5 block">
+                    <span id="crop-info-tanggal" class="text-xs sm:text-sm font-bold text-gray-900 mt-0.5 block">
                         {{ \Carbon\Carbon::parse($crop->tanggal_tanam)->locale('id')->isoFormat('dddd') }}, {{ \Carbon\Carbon::parse($crop->tanggal_tanam)->format('d-m-Y') }}
                     </span>
                 </div>
@@ -222,10 +224,11 @@
                 <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/80 flex flex-col justify-between">
                     <span class="text-[11px] font-bold text-emerald-800 uppercase tracking-wider block">Biaya Obat</span>
                     <div class="flex items-center justify-between gap-1 mt-0.5">
-                        <span class="text-xs sm:text-sm font-black text-emerald-950 truncate">
+                        <span id="crop-header-biaya-obat" class="text-xs sm:text-sm font-black text-emerald-950 truncate">
                             {{ $medicineSummary['formatted_total_biaya'] }}
                         </span>
                         <button type="button"
+                                id="crop-header-jenis-obat-btn"
                                 onclick="switchDetailTab('obat')"
                                 class="text-[10px] text-emerald-800 bg-emerald-200/60 hover:bg-emerald-200 px-2 py-0.5 rounded-md font-extrabold transition-colors shrink-0 cursor-pointer">
                             {{ $medicineSummary['total_jenis_obat'] }} Obat
@@ -234,30 +237,27 @@
                 </div>
             </div>
 
-            @if ($crop->catatan)
-                <div class="mt-3 p-3 rounded-xl bg-amber-50/60 border border-amber-200/60 text-xs text-amber-900 flex items-start gap-2">
-                    <span class="font-bold shrink-0">Catatan:</span>
-                    <span class="leading-relaxed">{{ $crop->catatan }}</span>
-                </div>
-            @endif
+            <div id="crop-info-catatan-box" class="mt-3 p-3 rounded-xl bg-amber-50/60 border border-amber-200/60 text-xs text-amber-900 flex items-start gap-2 {{ $crop->catatan ? '' : 'hidden' }}">
+                <span class="font-bold shrink-0">Catatan:</span>
+                <span id="crop-info-catatan" class="leading-relaxed">{{ $crop->catatan }}</span>
+            </div>
         </div>
 
         {{-- ── Action Bar ── --}}
         <div class="p-3 sm:p-4 bg-gray-50/90 border-t border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
             <div class="flex items-center justify-between sm:justify-start gap-2 flex-wrap">
                 <span class="font-bold text-gray-700 uppercase tracking-wider text-[11px] whitespace-nowrap">Log Kegiatan Per {{ $labelCode }}</span>
-                @if ($medicineSummary['total_aplikasi_count'] > 0)
-                    <button type="button"
-                            onclick="switchDetailTab('obat')"
-                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 hover:bg-emerald-200 transition-colors cursor-pointer shrink-0 whitespace-nowrap">
-                        <svg class="w-3 h-3 text-emerald-700 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <rect x="3" y="6" width="18" height="15" rx="3"/>
-                            <path d="M8 2h8v4H8z"/>
-                            <path d="M12 10v7m-3.5-3.5h7"/>
-                        </svg>
-                        <span>{{ $medicineSummary['total_jenis_obat'] }} Obat ({{ $medicineSummary['formatted_total_tank'] }})</span>
-                    </button>
-                @endif
+                <button type="button"
+                        id="actionbar-obat-pill"
+                        onclick="switchDetailTab('obat')"
+                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 hover:bg-emerald-200 transition-colors cursor-pointer shrink-0 whitespace-nowrap {{ $medicineSummary['total_aplikasi_count'] > 0 ? '' : 'hidden' }}">
+                    <svg class="w-3 h-3 text-emerald-700 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="6" width="18" height="15" rx="3"/>
+                        <path d="M8 2h8v4H8z"/>
+                        <path d="M12 10v7m-3.5-3.5h7"/>
+                    </svg>
+                    <span id="actionbar-obat-pill-text">{{ $medicineSummary['total_jenis_obat'] }} Obat ({{ $medicineSummary['formatted_total_tank'] }})</span>
+                </button>
             </div>
             @if ($isActiveCrop)
                 <button type="button"
@@ -292,7 +292,7 @@
                 <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5"/>
             </svg>
             <span>Log Kalender {{ $labelCode }}</span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-gray-100 text-gray-700 shrink-0">
+            <span id="tab-kalender-count" class="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-gray-100 text-gray-700 shrink-0">
                 {{ count($tableRows) }} Hari
             </span>
         </button>
@@ -307,11 +307,9 @@
                 <path d="M12 10v7m-3.5-3.5h7"/>
             </svg>
             <span>Rangkuman Obat</span>
-            @if ($medicineSummary['total_aplikasi_count'] > 0)
-                <span class="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-emerald-100 text-emerald-800 shrink-0">
-                    <span class="hidden sm:inline">{{ $medicineSummary['total_jenis_obat'] }} Obat • </span>{{ $medicineSummary['formatted_total_biaya'] }}
-                </span>
-            @endif
+            <span id="btn-detail-tab-obat-badge" class="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-emerald-100 text-emerald-800 shrink-0 {{ $medicineSummary['total_aplikasi_count'] > 0 ? '' : 'hidden' }}">
+                <span class="hidden sm:inline">{{ $medicineSummary['total_jenis_obat'] }} Obat • </span>{{ $medicineSummary['formatted_total_biaya'] }}
+            </span>
         </button>
     </div>
 
@@ -336,7 +334,7 @@
                                 <h3 class="text-base sm:text-lg font-bold text-gray-900 leading-tight">
                                     Rangkuman Pemakaian Obat
                                 </h3>
-                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                <span id="rangkuman-obat-crop-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
                                     {{ $crop->emoji }} {{ $crop->nama_tanaman }}
                                 </span>
                             </div>
@@ -2513,13 +2511,53 @@
 </div>
 @endif
 
+@php
+    $initialActivitiesJson = $crop->activities->map(function ($act) use ($crop) {
+        return $act->setRelation('crop', $crop)->makeHidden('crop')->append([
+            'foto_urls',
+            'formatted_total_biaya_obat',
+            'formatted_jumlah_tank',
+            'formatted_kocor',
+            'formatted_tabur',
+            'formatted_biaya_per_populasi',
+        ]);
+    })->values();
+
+    $initialHarvestsJson = $crop->harvests->map(function ($h) {
+        return $h->append([
+            'numeric_harga_kotor',
+            'formatted_harga_kotor',
+            'numeric_ongkos_panen',
+            'formatted_ongkos_panen',
+            'numeric_modal_benih',
+            'formatted_modal_benih',
+            'numeric_biaya_obat',
+            'formatted_biaya_obat',
+            'numeric_total_biaya',
+            'numeric_pendapatan_bersih',
+            'formatted_pendapatan_bersih',
+        ]);
+    })->values();
+@endphp
+
 <script>
+    const CROP_ID = {{ $crop->id }};
+    const CROP_IS_HSS = {{ $crop->is_hss ? 'true' : 'false' }};
+    const CROP_IS_ACTIVE = {{ $isActiveCrop ? 'true' : 'false' }};
     const LABEL_CODE = '{{ $labelCode }}';
-    const PLANT_DATE_STRING = '{{ $crop->tanggal_tanam->toDateString() }}';
-    const PLANT_DATE = new Date(PLANT_DATE_STRING + 'T00:00:00');
-    const CROP_NUMERIC_POPULASI = {{ (float) ($crop->numeric_populasi ?? 0) }};
-    const CROP_POPULASI_UNIT = '{{ addslashes($crop->populasi_unit_label ?? "tanaman") }}';
-    const CROP_POPULASI_RAW = '{{ addslashes($crop->populasi ?? "") }}';
+    const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
+    let PLANT_DATE_STRING = '{{ $crop->tanggal_tanam->toDateString() }}';
+    let PLANT_DATE = new Date(PLANT_DATE_STRING + 'T00:00:00');
+    let CROP_NUMERIC_POPULASI = {{ (float) ($crop->numeric_populasi ?? 0) }};
+    let CROP_POPULASI_UNIT = '{{ addslashes($crop->populasi_unit_label ?? "tanaman") }}';
+    let CROP_POPULASI_RAW = '{{ addslashes($crop->populasi ?? "") }}';
+    let CROP_POPULASI_LABEL = @json($crop->formatted_populasi_label ?? '');
+    let CROP_NAMA = @json($crop->nama_tanaman);
+    let CROP_EMOJI = @json($crop->emoji);
+    let CROP_VARIETAS = @json($crop->varietas ?? '');
+    let CROP_CATATAN = @json($crop->catatan ?? '');
+    const CROP_ACTIVITIES = @json($initialActivitiesJson);
+    const CROP_HARVESTS = @json($initialHarvestsJson);
 
     function openPindahTanamModal() {
         openModal('modal-pindah-tanam');
@@ -3420,6 +3458,16 @@
                     }
                 }
             }
+
+            const actItem = CROP_ACTIVITIES.find(a => Number(a.id) === Number(activityId));
+            if (actItem) {
+                actItem.status = isDone ? 'Selesai' : 'Belum';
+                const tr = document.getElementById('hst-row-' + actItem.target_hst);
+                if (tr) {
+                    const hasPending = CROP_ACTIVITIES.some(a => Number(a.target_hst) === Number(actItem.target_hst) && a.status !== 'Selesai');
+                    tr.dataset.hasPending = hasPending ? '1' : '0';
+                }
+            }
         };
 
         const currentlyDone = toggleBtn ? toggleBtn.className.includes('bg-emerald-600') : false;
@@ -3667,6 +3715,11 @@
                 const data = await res.json();
                 if (data.success) {
                     editExistingPhotos.splice(index, 1);
+                    const actItem = CROP_ACTIVITIES.find(a => Number(a.id) === Number(currentEditActivityId));
+                    if (actItem) {
+                        actItem.foto_urls = Array.isArray(data.foto_urls) ? data.foto_urls : [...editExistingPhotos];
+                        renderHstRowCells(actItem.target_hst);
+                    }
                     renderEditPhotosState();
                     if (window.AgriSwal && typeof window.AgriSwal.toastSuccess === 'function') {
                         window.AgriSwal.toastSuccess('Foto berhasil dihapus.');
@@ -3857,6 +3910,14 @@
                         window.AgriSwal.toastSuccess('Foto berhasil dihapus.');
                     }
                     hasPhotosChangedInLightbox = true;
+
+                    const actItem = CROP_ACTIVITIES.find(a => Number(a.id) === Number(currentLightboxActivityId));
+                    if (actItem) {
+                        actItem.foto_urls = Array.isArray(data.foto_urls)
+                            ? data.foto_urls
+                            : (actItem.foto_urls || []).filter(u => u !== currentUrl);
+                        renderHstRowCells(actItem.target_hst);
+                    }
 
                     // Hapus foto yang dihapus dari array preview lightbox
                     currentLightboxImages.splice(currentLightboxIndex, 1);
@@ -4445,20 +4506,28 @@
             .replace(/'/g, '&#039;');
     }
 
-    const CROP_PLANT_DATE_STR = '{{ $crop->tanggal_tanam->toDateString() }}';
-
     function formatHstDateParts(hstVal) {
-        const base = new Date(CROP_PLANT_DATE_STR + 'T00:00:00');
+        const base = new Date(PLANT_DATE_STRING + 'T00:00:00');
         base.setDate(base.getDate() + (parseInt(hstVal, 10) || 0));
         const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+        const monthsShort = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
         const dayName = days[base.getDay()] || '';
         const dd = String(base.getDate()).padStart(2, '0');
         const mm = String(base.getMonth() + 1).padStart(2, '0');
+        const mShort = monthsShort[base.getMonth()] || '';
         const yyyy = base.getFullYear();
         return {
             iso: `${yyyy}-${mm}-${dd}`,
-            label: `${dayName}, ${dd}-${mm}-${yyyy}`
+            label: `${dayName}, ${dd}-${mm}-${yyyy}`,
+            shortLabel: `${dayName}, ${dd} ${mShort} ${yyyy}`
         };
+    }
+
+    function updateTableRowCountBadge() {
+        const badge = document.getElementById('tab-kalender-count');
+        if (badge) {
+            badge.textContent = `${document.querySelectorAll('tr.hst-table-row').length} Hari`;
+        }
     }
 
     function ensureHstRow(hstVal) {
@@ -4474,10 +4543,10 @@
         row = document.createElement('tr');
         row.id = 'hst-row-' + targetHst;
         row.dataset.hst = String(targetHst);
-        row.dataset.hasActivity = '1';
+        row.dataset.hasActivity = '0';
         row.dataset.isToday = '0';
         row.dataset.isTomorrow = '0';
-        row.dataset.hasPending = '1';
+        row.dataset.hasPending = '0';
         row.className = 'hst-table-row transition-colors group';
         row.innerHTML = `
             <td class="py-3 px-2 text-center align-top font-mono font-bold whitespace-nowrap sticky left-0 z-20 w-[76px] min-w-[76px] max-w-[76px] border-b border-r shadow-[3px_0_6px_-2px_rgba(0,0,0,0.14)] bg-white group-hover:bg-gray-50 border-b-gray-200 border-r-gray-300 text-gray-900">
@@ -4501,8 +4570,784 @@
         } else {
             tbody.appendChild(row);
         }
+        updateTableRowCountBadge();
         return row;
     }
+
+    function openEditActivityById(activityId) {
+        const act = CROP_ACTIVITIES.find(a => Number(a.id) === Number(activityId));
+        if (!act) return;
+        const dateParts = formatHstDateParts(act.target_hst);
+        openEditActivityModal(
+            act.id,
+            act.nama_kegiatan || '',
+            act.target_hst ?? 0,
+            dateParts.iso,
+            act.aplikasi_obat || '',
+            act.sasaran || '',
+            act.keterangan || act.catatan || '',
+            Array.isArray(act.foto_urls) ? act.foto_urls : [],
+            act.jumlah_tank !== null && act.jumlah_tank !== undefined ? Number(act.jumlah_tank) : 1,
+            act.total_biaya_obat !== null && act.total_biaya_obat !== undefined ? Number(act.total_biaya_obat) : 0,
+            act.metode_aplikasi || 'Semprot',
+            act.populasi_target !== null && act.populasi_target !== undefined ? Number(act.populasi_target) : (CROP_NUMERIC_POPULASI || 0),
+            act.dosis_per_tanaman !== null && act.dosis_per_tanaman !== undefined ? Number(act.dosis_per_tanaman) : null,
+            act.wadah_kocor !== null && act.wadah_kocor !== undefined ? Number(act.wadah_kocor) : null,
+            act.takaran_tabur || null
+        );
+    }
+
+    function formatActRp(val) {
+        const n = Number(val || 0);
+        return n > 0 ? `Rp ${Math.round(n).toLocaleString('id-ID')}` : '';
+    }
+
+    function formatActTank(act) {
+        if (act.formatted_jumlah_tank) return act.formatted_jumlah_tank;
+        const v = Number(act.jumlah_tank || 0);
+        if (v <= 0) return '';
+        return Math.abs(v - 0.5) < 0.001 ? '1/2 Tank' : `${Number.isInteger(v) ? v : v} Tank`;
+    }
+
+    function splitObatNamePrice(rawItem) {
+        const m = String(rawItem).match(/^(.*?)\s*\((Rp\s*[\d.,]+)\)$/i);
+        if (m) {
+            return { text: m[1].trim(), price: m[2].trim() };
+        }
+        return { text: String(rawItem).trim(), price: null };
+    }
+
+    function renderHstRowCells(hstVal) {
+        const targetHst = parseInt(hstVal, 10) || 0;
+        const row = ensureHstRow(targetHst);
+        if (!row) return;
+
+        const isToday = row.dataset.isToday === '1';
+        const isTomorrow = row.dataset.isTomorrow === '1';
+        const isPlantingDay = (targetHst === 0);
+        const dateParts = formatHstDateParts(targetHst);
+
+        const rowActivities = CROP_ACTIVITIES
+            .filter(a => Number(a.target_hst) === targetHst)
+            .sort((a, b) => Number(a.id) - Number(b.id));
+        const rowHarvests = CROP_HARVESTS
+            .filter(h => Number(h.hst_saat_panen) === targetHst)
+            .sort((a, b) => Number(a.panen_ke) - Number(b.panen_ke));
+
+        const hasAct = rowActivities.length > 0;
+        const hasPending = rowActivities.some(a => a.status !== 'Selesai');
+        row.dataset.hasActivity = hasAct ? '1' : '0';
+        row.dataset.hasPending = hasPending ? '1' : '0';
+
+        // 1. Kolom KALENDER
+        const colCal = row.children[1];
+        if (colCal) {
+            let calHtml = `<div class="${isToday ? 'font-bold text-emerald-950 text-sm' : 'font-medium text-gray-800'}">${escapeHtml(dateParts.label)}</div>`;
+            if (isPlantingDay) {
+                calHtml += `
+                    <div class="text-[11px] text-emerald-700 font-semibold mt-0.5 inline-flex items-center gap-1">
+                        <svg class="w-3 h-3 text-emerald-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 22V12m0 0C12 7.58 8.42 4 4 4c0 4.42 3.58 8 8 8zm0 0c0-4.42 3.58-8 8-8 0 4.42-3.58 8-8 8z"/>
+                        </svg>
+                        <span>${CROP_IS_HSS ? 'Hari Pertama Semai' : 'Hari Pertama Tanam'}</span>
+                    </div>
+                `;
+            }
+            @if (!$crop->is_hss)
+            if (rowHarvests.length > 0) {
+                calHtml += `<div class="mt-1 space-y-1">`;
+                rowHarvests.forEach(hrv => {
+                    calHtml += `
+                        <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-bold">
+                            <svg class="w-3 h-3 text-amber-700 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18m0-18c-2 2-3 5-3 9 0 3.5 1 6.5 3 9m0-18c2 2 3 5 3 9 0 3.5-1 6.5-3 9M6.5 7.5c2 1 4.5 1.5 5.5 1.5m-5.5 5c2 1 4.5 1.5 5.5 1.5m11-6.5c-2 1-4.5 1.5-5.5 1.5m5.5 5c-2 1-4.5 1.5-5.5 1.5"/>
+                            </svg>
+                            <span>Panen ke-${Number(hrv.panen_ke)}</span>
+                            ${hrv.total_panen ? `<span class="text-amber-800 font-medium">(${escapeHtml(hrv.total_panen)})</span>` : ''}
+                        </div>
+                    `;
+                });
+                calHtml += `</div>`;
+            }
+            @endif
+            colCal.innerHTML = calHtml;
+        }
+
+        // 2. Kolom KEGIATAN
+        const colKegiatan = row.children[2];
+        if (colKegiatan) {
+            let kegHtml = '';
+            const plantingBlock = `
+                <div class="text-emerald-800 font-bold flex items-center gap-1.5 ${hasAct ? 'pb-1 border-b border-gray-100' : ''}">
+                    <svg class="w-3.5 h-3.5 text-emerald-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 22V12m0 0C12 7.58 8.42 4 4 4c0 4.42 3.58 8 8 8zm0 0c0-4.42 3.58-8 8-8 0 4.42-3.58 8-8 8z"/>
+                    </svg>
+                    <span>${CROP_IS_HSS ? 'Menyemai Bibit' : 'Menanam Bibit'}</span>
+                </div>
+            `;
+
+            if (hasAct) {
+                kegHtml += `<div class="space-y-2">`;
+                if (isPlantingDay) kegHtml += plantingBlock;
+                rowActivities.forEach(act => {
+                    const isDone = act.status === 'Selesai';
+                    kegHtml += `
+                        <div id="activity-item-${act.id}" class="flex items-start justify-between gap-2 p-1.5 rounded-lg ${isToday ? 'bg-white/90 border border-emerald-300 shadow-xs' : (isDone ? 'bg-gray-100/80 text-text-muted' : 'bg-white border border-gray-200')}">
+                            <div class="min-w-0 flex-1 flex items-start gap-2">
+                                <button type="button"
+                                        onclick="toggleActivityStatus(${act.id})"
+                                        title="${isDone ? 'Status: Selesai. Klik untuk batalkan.' : 'Status: Belum. Klik untuk tandai Selesai.'}"
+                                        class="w-5 h-5 mt-0.5 rounded-md flex items-center justify-center transition-all cursor-pointer shrink-0 ${isDone ? 'bg-emerald-600 border-2 border-emerald-600 text-white shadow-2xs hover:bg-emerald-700' : 'border-2 border-gray-300 hover:border-emerald-500 hover:bg-emerald-50 text-transparent hover:text-emerald-600'}">
+                                    <svg class="w-3.5 h-3.5 ${isDone ? 'block' : 'opacity-0 hover:opacity-100'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/>
+                                    </svg>
+                                </button>
+                                <div class="min-w-0 flex-1">
+                                    <span class="font-semibold text-xs sm:text-sm ${isDone ? 'line-through text-gray-400' : 'text-gray-900'} break-words">${escapeHtml(act.nama_kegiatan)}</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0 opacity-80 group-hover:opacity-100">
+                                <button type="button"
+                                        onclick="openEditActivityById(${act.id})"
+                                        title="Edit kegiatan"
+                                        class="p-1 rounded hover:bg-gray-200 text-text-secondary">
+                                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10"/>
+                                    </svg>
+                                </button>
+                                <form method="POST"
+                                      action="/kalender-hst/kegiatan/${act.id}"
+                                      data-confirm-delete="${escapeHtml(act.nama_kegiatan)}"
+                                      data-confirm-title="Hapus Kegiatan?">
+                                    <input type="hidden" name="_token" value="${escapeHtml(CSRF_TOKEN)}">
+                                    <input type="hidden" name="_method" value="DELETE">
+                                    <button type="submit" title="Hapus kegiatan dan file foto fisiknya" class="p-1 rounded hover:bg-red-100 text-red-500">
+                                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                                        </svg>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    `;
+                });
+                if (CROP_IS_ACTIVE) {
+                    kegHtml += `
+                        <button type="button"
+                                onclick="openAddActivityModal(${targetHst}, '${dateParts.iso}')"
+                                class="mt-1 text-[11px] font-semibold text-primary hover:underline inline-flex items-center gap-0.5 opacity-80 hover:opacity-100 cursor-pointer">
+                            <span>Catat lagi</span>
+                        </button>
+                    `;
+                }
+                kegHtml += `</div>`;
+            } else if (isPlantingDay) {
+                kegHtml += `<div class="space-y-1.5">${plantingBlock}`;
+                if (CROP_IS_ACTIVE) {
+                    kegHtml += `
+                        <button type="button"
+                                onclick="openAddActivityModal(${targetHst}, '${dateParts.iso}')"
+                                class="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-md text-emerald-800 bg-emerald-50/70 hover:bg-emerald-100 border border-emerald-200 shadow-2xs transition-colors cursor-pointer">
+                            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                            <span>Catat</span>
+                        </button>
+                    `;
+                }
+                kegHtml += `</div>`;
+            }
+
+            @if (!$crop->is_hss)
+            if (rowHarvests.length > 0) {
+                kegHtml += `<div class="space-y-1.5 ${hasAct || isPlantingDay ? 'mt-2 pt-2 border-t border-gray-200' : ''}">`;
+                rowHarvests.forEach(hrv => {
+                    const numKotor = Number(hrv.numeric_harga_kotor || 0);
+                    const numTotalBiaya = Number(hrv.numeric_total_biaya || 0);
+                    const numBersih = Number(hrv.numeric_pendapatan_bersih || 0);
+                    const hargaPanenLabel = hrv.harga_panen ? (String(hrv.harga_panen).startsWith('Rp') ? hrv.harga_panen : `Rp ${hrv.harga_panen}`) : '';
+                    kegHtml += `
+                        <div class="p-2 rounded-lg bg-amber-50/90 border border-amber-200 text-xs text-amber-950">
+                            <div class="font-bold flex items-center justify-between gap-2 flex-wrap">
+                                <span class="flex items-center gap-1.5">
+                                    <svg class="w-3.5 h-3.5 text-amber-700 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18m0-18c-2 2-3 5-3 9 0 3.5 1 6.5 3 9m0-18c2 2 3 5 3 9 0 3.5-1 6.5-3 9M6.5 7.5c2 1 4.5 1.5 5.5 1.5m-5.5 5c2 1 4.5 1.5 5.5 1.5m11-6.5c-2 1-4.5 1.5-5.5 1.5m5.5 5c-2 1-4.5 1.5-5.5 1.5"/>
+                                    </svg>
+                                    <span>Panen ke-${Number(hrv.panen_ke)}</span>
+                                    ${hrv.total_panen ? `<span class="text-amber-800 font-semibold">: ${escapeHtml(hrv.total_panen)}</span>` : ''}
+                                </span>
+                                <div class="flex items-center gap-1.5 text-[11px]">
+                                    ${numKotor > 0
+                                        ? `<span class="text-emerald-800 font-extrabold bg-emerald-100/70 px-1.5 py-0.5 rounded border border-emerald-300">Kotor: ${escapeHtml(hrv.formatted_harga_kotor || formatActRp(numKotor))}</span>`
+                                        : (hargaPanenLabel ? `<span class="text-emerald-700 font-semibold">${escapeHtml(hargaPanenLabel)}</span>` : '')}
+                                </div>
+                            </div>
+                            ${(numTotalBiaya > 0 || numBersih !== 0) ? `
+                                <div class="mt-1.5 pt-1.5 border-t border-amber-200/60 flex items-center gap-1.5 flex-wrap text-[10px]">
+                                    ${Number(hrv.numeric_ongkos_panen || 0) > 0 ? `<span class="px-1.5 py-0.5 rounded bg-white text-gray-700 border border-gray-200">Ongkos: ${escapeHtml(hrv.formatted_ongkos_panen)}</span>` : ''}
+                                    ${Number(hrv.numeric_modal_benih || 0) > 0 ? `<span class="px-1.5 py-0.5 rounded bg-white text-gray-700 border border-gray-200">Benih: ${escapeHtml(hrv.formatted_modal_benih)}</span>` : ''}
+                                    ${Number(hrv.numeric_biaya_obat || 0) > 0 ? `<span class="px-1.5 py-0.5 rounded bg-white text-gray-700 border border-gray-200">Obat: ${escapeHtml(hrv.formatted_biaya_obat)}</span>` : ''}
+                                    ${numBersih !== 0 ? `<span class="px-1.5 py-0.5 rounded border ${numBersih >= 0 ? 'bg-emerald-100/80 text-emerald-900 border-emerald-300 font-extrabold' : 'bg-rose-100/80 text-rose-900 border-rose-300 font-extrabold'}">Bersih: ${escapeHtml(hrv.formatted_pendapatan_bersih)}</span>` : ''}
+                                </div>
+                            ` : ''}
+                            ${hrv.catatan ? `<p class="text-[11px] text-amber-800 mt-0.5 italic">${escapeHtml(hrv.catatan)}</p>` : ''}
+                        </div>
+                    `;
+                });
+                kegHtml += `</div>`;
+            }
+            @endif
+
+            if (CROP_IS_ACTIVE && !hasAct && !isPlantingDay) {
+                kegHtml += `
+                    <button type="button"
+                            onclick="openAddActivityModal(${targetHst}, '${dateParts.iso}')"
+                            class="${isToday ? 'inline-flex font-bold text-emerald-800 bg-white px-2.5 py-1 rounded-md border border-emerald-300 shadow-xs' : 'inline-flex items-center gap-1 text-xs font-semibold px-2 py-1 rounded-md text-emerald-800 bg-emerald-50/70 hover:bg-emerald-100 border border-emerald-200 shadow-2xs transition-colors'} cursor-pointer ${rowHarvests.length > 0 ? 'mt-2' : ''}">
+                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                        <span>Catat</span>
+                    </button>
+                `;
+            }
+            colKegiatan.innerHTML = kegHtml;
+        }
+
+        // 3. Kolom APLIKASI OBAT
+        const colObat = row.children[3];
+        if (colObat) {
+            if (hasAct) {
+                let obatHtml = `<div class="space-y-2.5">`;
+                rowActivities.forEach(act => {
+                    const totalBiayaNum = Number(act.total_biaya_obat || 0);
+                    const hasObatOrBiaya = Boolean(act.aplikasi_obat) || totalBiayaNum > 0;
+                    const metode = act.metode_aplikasi || 'Semprot';
+                    const formattedBiaya = act.formatted_total_biaya_obat || formatActRp(totalBiayaNum);
+                    const formattedTank = formatActTank(act);
+                    const formattedKocor = act.formatted_kocor || '';
+                    const formattedTabur = act.formatted_tabur || '';
+                    const formattedPerPop = act.formatted_biaya_per_populasi || (totalBiayaNum > 0 && CROP_NUMERIC_POPULASI > 0 ? formatRupiahPerPopulasi(totalBiayaNum / CROP_NUMERIC_POPULASI, CROP_POPULASI_UNIT) : '');
+
+                    obatHtml += `<div>`;
+                    if (hasObatOrBiaya) {
+                        if (act.aplikasi_obat) {
+                            const obatItems = String(act.aplikasi_obat).split(',').map(s => s.trim()).filter(Boolean);
+                            if (obatItems.length > 1) {
+                                obatHtml += `<div class="space-y-1.5 obat-group-container">`;
+                                obatItems.forEach((oItem, oIdx) => {
+                                    const parsed = splitObatNamePrice(oItem);
+                                    obatHtml += `
+                                        <div class="obat-item-row text-xs leading-snug flex items-start gap-1.5 ${oIdx >= 2 ? 'obat-extra-item hidden' : ''}">
+                                            <span class="text-emerald-600 font-bold shrink-0 mt-0.5">•</span>
+                                            <div class="min-w-0 flex flex-wrap items-center gap-1">
+                                                <span class="obat-item-name font-medium ${isToday ? 'text-emerald-950 font-semibold' : 'text-gray-900'} break-words">${escapeHtml(parsed.text)}</span>
+                                                ${parsed.price ? `<span class="obat-item-price inline-block px-1.5 py-0.2 rounded text-[10px] font-bold bg-emerald-100/90 text-emerald-800 border border-emerald-300 whitespace-nowrap">${escapeHtml(parsed.price)}</span>` : ''}
+                                            </div>
+                                        </div>
+                                    `;
+                                });
+                                if (obatItems.length > 2) {
+                                    let dosisTanamanLabel = '';
+                                    if (metode === 'Kocor' && act.dosis_per_tanaman) {
+                                        dosisTanamanLabel = `${Number(act.dosis_per_tanaman)} ml/${CROP_POPULASI_UNIT}`;
+                                    } else if (metode === 'Tabur' && formattedTabur) {
+                                        dosisTanamanLabel = formattedTabur;
+                                    }
+                                    obatHtml += `
+                                        <button type="button"
+                                                onclick="openObatDetailModal(this)"
+                                                data-activity-title="${escapeHtml(act.nama_kegiatan)}"
+                                                data-hst-label="${targetHst} ${LABEL_CODE} • ${escapeHtml(dateParts.shortLabel)}"
+                                                data-metode="${escapeHtml(metode)}"
+                                                data-tank="${escapeHtml(formattedTank)}"
+                                                data-wadah-kocor="${escapeHtml(metode === 'Kocor' ? formattedKocor : '')}"
+                                                data-dosis-tanaman="${escapeHtml(dosisTanamanLabel)}"
+                                                data-total-biaya="${escapeHtml(formattedBiaya)}"
+                                                data-biaya-populasi="${escapeHtml(formattedPerPop)}"
+                                                class="inline-flex items-center gap-1 mt-1 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/90 text-[11px] font-bold text-emerald-800 hover:text-emerald-950 transition-colors cursor-pointer shadow-2xs">
+                                            <svg class="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25H12"/>
+                                            </svg>
+                                            <span>Lihat semua (${obatItems.length} obat)</span>
+                                        </button>
+                                    `;
+                                }
+                                obatHtml += `</div>`;
+                            } else {
+                                const parsed = splitObatNamePrice(obatItems[0] || act.aplikasi_obat);
+                                obatHtml += `
+                                    <div class="text-xs font-medium leading-relaxed ${isToday ? 'text-emerald-950 font-semibold' : 'text-gray-900'} break-words flex flex-wrap items-center gap-1">
+                                        <span>${escapeHtml(parsed.text)}</span>
+                                        ${parsed.price ? `<span class="inline-block px-1.5 py-0.2 rounded text-[10px] font-bold bg-emerald-100/90 text-emerald-800 border border-emerald-300 whitespace-nowrap">${escapeHtml(parsed.price)}</span>` : ''}
+                                    </div>
+                                `;
+                            }
+                        }
+
+                        const showMetaRow = metode === 'Kocor' || metode === 'Tabur' || (act.jumlah_tank && Number(act.jumlah_tank) !== 1) || (act.aplikasi_obat && act.jumlah_tank) || totalBiayaNum > 0;
+                        if (showMetaRow) {
+                            obatHtml += `<div class="flex items-center gap-1.5 flex-wrap ${act.aplikasi_obat ? 'mt-1.5 pt-1 border-t border-emerald-100/60' : ''}">`;
+                            if (metode === 'Kocor') {
+                                const kocorDetail = formattedKocor ? ` • ${formattedKocor}` : (act.dosis_per_tanaman ? ` (${Number(act.dosis_per_tanaman)} ml/${CROP_POPULASI_UNIT})` : '');
+                                obatHtml += `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200" title="Metode Kocor"><span>🪣 Kocor${escapeHtml(kocorDetail)}</span></span>`;
+                            } else if (metode === 'Tabur') {
+                                const taburDetail = formattedTabur ? ` • ${formattedTabur}` : '';
+                                obatHtml += `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-orange-50 text-orange-800 border border-orange-200" title="Metode Tabur"><span>🌾 Tabur${escapeHtml(taburDetail)}</span></span>`;
+                            } else if (act.jumlah_tank) {
+                                obatHtml += `
+                                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-800 border border-blue-200" title="Jumlah tank semprot">
+                                        <svg class="w-3 h-3 text-blue-700 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m3.75 9v6m3-3H9m1.5-12H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/>
+                                        </svg>
+                                        <span>${escapeHtml(formattedTank)}</span>
+                                    </span>
+                                `;
+                            }
+                            if (totalBiayaNum > 0) {
+                                obatHtml += `
+                                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100/90 text-emerald-900 border border-emerald-300" title="Total biaya obat kegiatan ini">
+                                        <svg class="w-3 h-3 text-emerald-700 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                        </svg>
+                                        <span>Total: ${escapeHtml(formattedBiaya)}</span>
+                                    </span>
+                                `;
+                                if (formattedPerPop) {
+                                    obatHtml += `
+                                        <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-teal-50 text-teal-800 border border-teal-200">
+                                            <span>${escapeHtml(formattedPerPop)}</span>
+                                        </span>
+                                    `;
+                                }
+                            }
+                            obatHtml += `</div>`;
+                        }
+                    } else {
+                        obatHtml += `<span class="${isToday ? 'text-emerald-500' : 'text-gray-300'}">-</span>`;
+                    }
+                    obatHtml += `</div>`;
+                });
+                obatHtml += `</div>`;
+                colObat.innerHTML = obatHtml;
+            } else if (CROP_IS_ACTIVE) {
+                colObat.innerHTML = `
+                    <button type="button"
+                            onclick="openAddActivityModal(${targetHst}, '${dateParts.iso}')"
+                            class="text-xs text-emerald-700 hover:text-emerald-900 font-semibold hover:underline inline-flex items-center gap-1 cursor-pointer"
+                            title="Catat aplikasi obat pada ${LABEL_CODE} ini">
+                        <span>+ Tambah Obat</span>
+                    </button>
+                `;
+            } else {
+                colObat.innerHTML = `<span class="${isToday ? 'text-emerald-500' : 'text-gray-300'}">-</span>`;
+            }
+        }
+
+        // 4. Kolom SASARAN
+        const colSasaran = row.children[4];
+        if (colSasaran) {
+            if (hasAct) {
+                let sasHtml = `<div class="space-y-2">`;
+                rowActivities.forEach(act => {
+                    sasHtml += `<div>`;
+                    if (act.sasaran) {
+                        sasHtml += `<span class="inline-block px-2 py-0.5 rounded ${isToday ? 'bg-white/90 text-emerald-900 font-semibold border border-emerald-300' : 'bg-gray-100 text-gray-800 text-xs font-medium'} break-words max-w-[200px]">${escapeHtml(act.sasaran)}</span>`;
+                    } else {
+                        sasHtml += `<span class="${isToday ? 'text-emerald-500' : 'text-gray-300'}">-</span>`;
+                    }
+                    sasHtml += `</div>`;
+                });
+                sasHtml += `</div>`;
+                colSasaran.innerHTML = sasHtml;
+            } else {
+                colSasaran.innerHTML = `<span class="${isToday ? 'text-emerald-500' : 'text-gray-300'}">-</span>`;
+            }
+        }
+
+        // 5. Kolom KETERANGAN
+        const colKet = row.children[5];
+        if (colKet) {
+            if (isPlantingDay) {
+                colKet.innerHTML = `
+                    <div class="font-bold text-emerald-800 flex items-center gap-1.5">
+                        <span class="px-2 py-0.5 rounded-md bg-emerald-100 border border-emerald-300 text-emerald-900">${CROP_IS_HSS ? 'Hari Semai' : 'Hari Menanam'}</span>
+                    </div>
+                    ${CROP_CATATAN ? `<p class="text-xs text-text-muted mt-1 italic break-words">${escapeHtml(CROP_CATATAN)}</p>` : ''}
+                `;
+            } else if (hasAct) {
+                let ketHtml = `<div class="space-y-2">`;
+                rowActivities.forEach(act => {
+                    const ket = act.keterangan || act.catatan || '';
+                    if (ket) {
+                        ketHtml += `
+                            <div class="text-xs leading-relaxed ${isToday ? 'text-emerald-950 font-medium' : 'text-gray-700'}">
+                                <div class="${ket.length > 80 ? 'line-clamp-2' : ''} break-words transition-all">${escapeHtml(ket)}</div>
+                                ${ket.length > 80 ? `<button type="button" onclick="toggleLineClamp(this)" class="text-[10px] text-emerald-700 hover:text-emerald-900 font-bold underline mt-0.5 block cursor-pointer">Selengkapnya...</button>` : ''}
+                            </div>
+                        `;
+                    } else {
+                        ketHtml += `<span class="${isToday ? 'text-emerald-500' : 'text-gray-300'}">-</span>`;
+                    }
+                });
+                ketHtml += `</div>`;
+                colKet.innerHTML = ketHtml;
+            } else {
+                colKet.innerHTML = `<span class="${isToday ? 'text-emerald-500' : 'text-gray-300'}">-</span>`;
+            }
+        }
+
+        // Re-apply offline drafts for this HST so pending drafts stay visible
+        OFFLINE_DRAFT_REGISTRY.forEach(draft => {
+            if (Number(draft.target_hst) === targetHst && !draft._deleted && !draft._edited && !draft._toggled && !draft._deletedPhoto) {
+                renderDraftActivityInRow(draft);
+            }
+        });
+    }
+
+    function upsertActivityInState(act) {
+        if (!act || !act.id) return;
+        const idx = CROP_ACTIVITIES.findIndex(a => Number(a.id) === Number(act.id));
+        const oldHst = idx >= 0 ? Number(CROP_ACTIVITIES[idx].target_hst) : null;
+        if (idx >= 0) {
+            CROP_ACTIVITIES[idx] = { ...CROP_ACTIVITIES[idx], ...act };
+        } else {
+            CROP_ACTIVITIES.push(act);
+        }
+        const newHst = Number(act.target_hst);
+        if (oldHst !== null && oldHst !== newHst) {
+            renderHstRowCells(oldHst);
+        }
+        renderHstRowCells(newHst);
+    }
+
+    function removeActivityFromState(activityId) {
+        const idx = CROP_ACTIVITIES.findIndex(a => Number(a.id) === Number(activityId));
+        if (idx < 0) return false;
+        const oldHst = Number(CROP_ACTIVITIES[idx].target_hst);
+        CROP_ACTIVITIES.splice(idx, 1);
+        renderHstRowCells(oldHst);
+        return true;
+    }
+
+    function renderMedicineSummary(summary) {
+        if (!summary) return;
+
+        const headerBiayaEl = document.getElementById('crop-header-biaya-obat');
+        if (headerBiayaEl) headerBiayaEl.textContent = summary.formatted_total_biaya || 'Rp 0';
+
+        const headerJenisBtn = document.getElementById('crop-header-jenis-obat-btn');
+        if (headerJenisBtn) headerJenisBtn.textContent = `${summary.total_jenis_obat || 0} Obat`;
+
+        const pillBtn = document.getElementById('actionbar-obat-pill');
+        const pillText = document.getElementById('actionbar-obat-pill-text');
+        if (pillBtn) {
+            pillBtn.classList.toggle('hidden', !(summary.total_aplikasi_count > 0));
+        }
+        if (pillText) {
+            pillText.textContent = `${summary.total_jenis_obat || 0} Obat (${summary.formatted_total_tank || '0 Tank'})`;
+        }
+
+        const tabBadge = document.getElementById('btn-detail-tab-obat-badge');
+        if (tabBadge) {
+            tabBadge.classList.toggle('hidden', !(summary.total_aplikasi_count > 0));
+            tabBadge.innerHTML = `<span class="hidden sm:inline">${Number(summary.total_jenis_obat || 0)} Obat • </span>${escapeHtml(summary.formatted_total_biaya || 'Rp 0')}`;
+        }
+
+        const bodyEl = document.getElementById('body-rangkuman-obat');
+        if (!bodyEl) return;
+
+        const perPopSummary = (summary.formatted_biaya_per_populasi && summary.formatted_biaya_per_populasi !== '—')
+            ? `<div class="inline-flex items-center gap-1 text-[11px] font-bold text-teal-800 bg-teal-100/80 px-2 py-0.5 rounded-md border border-teal-200 mt-1" title="Total biaya obat dibagi populasi tanaman"><span>≈ ${escapeHtml(summary.formatted_biaya_per_populasi)}</span><span class="text-[10px] text-teal-700 font-normal">(${escapeHtml(CROP_POPULASI_LABEL)})</span></div>`
+            : `<span class="text-[10px] text-emerald-700 font-medium">Estimasi pengeluaran obat</span>`;
+
+        const items = Array.isArray(summary.items) ? summary.items : [];
+        let breakdownHtml = '';
+
+        if (items.length === 0) {
+            if (Number(summary.total_biaya || 0) > 0) {
+                breakdownHtml = `
+                    <div class="p-5 rounded-2xl border border-emerald-200 bg-emerald-50/40 text-center">
+                        <p class="text-xs font-bold text-emerald-950">Total Biaya Obat Manual Tercatat: ${escapeHtml(summary.formatted_total_biaya || 'Rp 0')}</p>
+                        ${(summary.formatted_biaya_per_populasi && summary.formatted_biaya_per_populasi !== '—')
+                            ? `<p class="text-[11px] font-semibold text-teal-800 mt-1">Biaya per Populasi: ≈ ${escapeHtml(summary.formatted_biaya_per_populasi)} (${escapeHtml(CROP_POPULASI_LABEL)})</p>`
+                            : ''}
+                    </div>
+                `;
+            } else {
+                breakdownHtml = `
+                    <div class="p-6 rounded-2xl border border-dashed border-gray-200 text-center bg-gray-50/50">
+                        <div class="w-10 h-10 rounded-full bg-emerald-50 text-emerald-600 mx-auto flex items-center justify-center mb-2">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 22V12m0 0C12 7.58 8.42 4 4 4c0 4.42 3.58 8 8 8zm0 0c0-4.42 3.58-8 8-8 0 4.42-3.58 8-8 8z"/>
+                            </svg>
+                        </div>
+                        <p class="text-xs font-semibold text-gray-700">Belum ada pemakaian obat yang dicatat untuk ${escapeHtml(CROP_NAMA)}</p>
+                        <p class="text-[11px] text-gray-500 mt-0.5">Obat, dosis, dan biaya obat yang Anda masukkan saat mencatat kegiatan perawatan akan otomatis terakumulasi di sini.</p>
+                    </div>
+                `;
+            }
+        } else {
+            const rowsHtml = items.map(item => {
+                const jLow = String(item.jenis || '').toLowerCase();
+                const jClass = jLow.includes('insek')
+                    ? 'bg-amber-100 text-amber-800'
+                    : (jLow.includes('fungi') ? 'bg-blue-100 text-blue-800' : (jLow.includes('herbi') ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'));
+                const riwayatBadges = (item.riwayat || []).map(r => `
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 border border-emerald-200 text-emerald-800"
+                          title="${escapeHtml(r.nama_kegiatan)} (${escapeHtml(r.tanggal || `${LABEL_CODE} ${r.hst}`)}): ${escapeHtml(r.dosis_per_tank_text || '')} (${r.jumlah_tank} Tank = ${escapeHtml(r.total_dosis_text || '')}, ${escapeHtml(r.formatted_biaya || '')})">
+                        ${LABEL_CODE} ${Number(r.hst)}
+                    </span>
+                `).join('');
+
+                return `
+                    <tr class="hover:bg-emerald-50/30 transition-colors">
+                        <td class="py-3 px-3.5 font-bold text-gray-900">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+                                <span>${escapeHtml(item.nama)}</span>
+                            </div>
+                        </td>
+                        <td class="py-3 px-3.5">
+                            ${item.jenis ? `<span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold ${jClass}">${escapeHtml(item.jenis)}</span>` : '<span class="text-gray-400 text-[11px]">—</span>'}
+                        </td>
+                        <td class="py-3 px-3.5 text-center">
+                            <span class="font-bold text-gray-900">${Number(item.frekuensi || 0)}x</span>
+                            <span class="text-gray-400 mx-1">•</span>
+                            <span class="text-emerald-700 font-semibold">${escapeHtml(item.formatted_total_tank || '')}</span>
+                        </td>
+                        <td class="py-3 px-3.5 text-center font-bold text-gray-900">
+                            <span class="px-2 py-0.5 rounded-lg bg-gray-100 font-mono text-[11px] text-gray-800">${escapeHtml(item.total_dosis_text || '—')}</span>
+                        </td>
+                        <td class="py-3 px-3.5 text-right font-black text-emerald-800">
+                            <span>${escapeHtml(item.formatted_total_biaya || '—')}</span>
+                            ${(item.formatted_biaya_per_populasi && item.formatted_biaya_per_populasi !== '—')
+                                ? `<div class="mt-0.5"><span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-teal-50 text-teal-800 border border-teal-200 whitespace-nowrap">${escapeHtml(item.formatted_biaya_per_populasi)}</span></div>`
+                                : ''}
+                        </td>
+                        <td class="py-3 px-3.5 text-center">
+                            <div class="flex items-center justify-center gap-1 flex-wrap max-w-xs mx-auto">${riwayatBadges}</div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            breakdownHtml = `
+                <div class="rounded-2xl border border-gray-200 overflow-hidden shadow-2xs">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs border-collapse">
+                            <thead>
+                                <tr class="bg-gray-50/90 border-b border-gray-200 text-gray-600 font-bold uppercase text-[10px] tracking-wider">
+                                    <th class="py-2.5 px-3.5">Nama Obat</th>
+                                    <th class="py-2.5 px-3.5">Kategori</th>
+                                    <th class="py-2.5 px-3.5 text-center">Frekuensi & Tangki</th>
+                                    <th class="py-2.5 px-3.5 text-center">Total Dosis</th>
+                                    <th class="py-2.5 px-3.5 text-right">Total Estimasi Biaya</th>
+                                    <th class="py-2.5 px-3.5 text-center">Riwayat ${LABEL_CODE}</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100">${rowsHtml}</tbody>
+                            <tfoot class="bg-gray-50/80 border-t border-gray-200">
+                                <tr class="text-xs">
+                                    <td colspan="2" class="py-2.5 px-3.5 font-bold text-gray-700">Subtotal</td>
+                                    <td class="py-2.5 px-3.5 text-center text-gray-400 font-normal">—</td>
+                                    <td class="py-2.5 px-3.5 text-center text-gray-400 font-normal">—</td>
+                                    <td class="py-2.5 px-3.5 text-right">
+                                        <span class="font-bold text-gray-900 text-xs block leading-tight">${escapeHtml(summary.formatted_total_biaya || 'Rp 0')}</span>
+                                        ${(summary.formatted_biaya_per_populasi && summary.formatted_biaya_per_populasi !== '—')
+                                            ? `<div class="mt-0.5"><span class="inline-block px-1.5 py-0.2 rounded text-[10px] font-semibold bg-teal-50 text-teal-800 border border-teal-200 whitespace-nowrap">≈ ${escapeHtml(summary.formatted_biaya_per_populasi)}</span></div>`
+                                            : ''}
+                                    </td>
+                                    <td class="py-2.5 px-3.5 text-center text-gray-400 font-normal">—</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        bodyEl.innerHTML = `
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="p-3.5 rounded-2xl bg-gradient-to-br from-emerald-50/80 to-emerald-100/40 border border-emerald-200/80 flex items-center justify-between shadow-2xs">
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-800/90 block">Total Biaya Obat</span>
+                        <span class="text-lg sm:text-xl font-black text-emerald-950 mt-0.5 block">${escapeHtml(summary.formatted_total_biaya || 'Rp 0')}</span>
+                        ${perPopSummary}
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-gradient-to-br from-amber-50/80 to-amber-100/40 border border-amber-200/80 flex items-center justify-between shadow-2xs">
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-amber-800/90 block">Tangki & Frekuensi</span>
+                        <span class="text-lg sm:text-xl font-black text-amber-950 mt-0.5 block">${escapeHtml(summary.formatted_total_tank || '0 Tank')}</span>
+                        <span class="text-[10px] text-amber-700 font-medium">${Number(summary.total_aplikasi_count || 0)}x Penyemprotan / Aplikasi</span>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-xs">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m3.75 9v6m3-3H9m1.5-12H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/>
+                        </svg>
+                    </div>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-gradient-to-br from-sky-50/80 to-sky-100/40 border border-sky-200/80 flex items-center justify-between shadow-2xs">
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-sky-800/90 block">Jenis Obat Terpakai</span>
+                        <span class="text-lg sm:text-xl font-black text-sky-950 mt-0.5 block">${Number(summary.total_jenis_obat || 0)} Obat</span>
+                        <span class="text-[10px] text-sky-700 font-medium">Obat / bahan yang dicatat</span>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="6" width="18" height="15" rx="3"/>
+                            <path d="M8 2h8v4H8z"/>
+                            <path d="M12 10v7m-3.5-3.5h7"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+            ${breakdownHtml}
+        `;
+    }
+
+    function renderHeaderHarvestBadges() {
+        @if (!$crop->is_hss)
+        const nextNum = CROP_HARVESTS.length + 1;
+        const harvestBtn = document.getElementById('crop-header-harvest-btn');
+        if (harvestBtn) {
+            const labelSpan = harvestBtn.querySelector('span');
+            if (labelSpan) labelSpan.textContent = `Panen ke-${nextNum}`;
+            harvestBtn.setAttribute('onclick', `openHarvestModal(${CROP_ID}, ${JSON.stringify(CROP_NAMA)}, ${JSON.stringify(PLANT_DATE_STRING)}, ${nextNum})`);
+        }
+        @endif
+
+        const badgesWrap = document.getElementById('crop-header-harvest-badges');
+        if (!badgesWrap || CROP_IS_HSS) return;
+
+        if (CROP_HARVESTS.length === 0) {
+            badgesWrap.classList.add('hidden');
+            badgesWrap.innerHTML = '';
+            return;
+        }
+
+        const totalKotor = CROP_HARVESTS.reduce((s, h) => s + Number(h.numeric_harga_kotor || 0), 0);
+        const totalBiaya = CROP_HARVESTS.reduce((s, h) => s + Number(h.numeric_total_biaya || 0), 0);
+        const totalBersih = totalKotor - totalBiaya;
+        const fmtBersih = totalBersih < 0
+            ? `-Rp ${Math.round(Math.abs(totalBersih)).toLocaleString('id-ID')}`
+            : `Rp ${Math.round(totalBersih).toLocaleString('id-ID')}`;
+
+        badgesWrap.classList.remove('hidden');
+        badgesWrap.innerHTML = `
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                <svg class="w-3.5 h-3.5 text-amber-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18m0-18c-2 2-3 5-3 9 0 3.5 1 6.5 3 9m0-18c2 2 3 5 3 9 0 3.5-1 6.5-3 9M6.5 7.5c2 1 4.5 1.5 5.5 1.5m-5.5 5c2 1 4.5 1.5 5.5 1.5m11-6.5c-2 1-4.5 1.5-5.5 1.5m5.5 5c-2 1-4.5 1.5-5.5 1.5"/>
+                </svg>
+                <span>${CROP_HARVESTS.length}x Panen</span>
+            </span>
+            ${totalKotor > 0 ? `
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-extrabold bg-emerald-600 text-white shadow-xs">
+                    <svg class="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <span>Total Kotor: Rp ${Math.round(totalKotor).toLocaleString('id-ID')}</span>
+                    ${totalBiaya > 0 ? `<span class="opacity-90 font-bold text-[11px] bg-emerald-700/80 px-1.5 py-0.5 rounded ml-0.5">Bersih: ${escapeHtml(fmtBersih)}</span>` : ''}
+                </span>
+            ` : ''}
+        `;
+    }
+
+    function applyCropInfoToUI(cropData) {
+        if (!cropData) return;
+        const oldPlantDate = PLANT_DATE_STRING;
+
+        if (cropData.nama_tanaman) CROP_NAMA = cropData.nama_tanaman;
+        if (cropData.emoji) CROP_EMOJI = cropData.emoji;
+        if (cropData.varietas !== undefined) CROP_VARIETAS = cropData.varietas || '';
+        if (cropData.populasi !== undefined) CROP_POPULASI_RAW = cropData.populasi || '';
+        if (cropData.catatan !== undefined) CROP_CATATAN = cropData.catatan || '';
+        if (cropData.tanggal_tanam) {
+            PLANT_DATE_STRING = String(cropData.tanggal_tanam).slice(0, 10);
+            PLANT_DATE = new Date(PLANT_DATE_STRING + 'T00:00:00');
+        }
+        if (cropData.numeric_populasi !== undefined) {
+            CROP_NUMERIC_POPULASI = Number(cropData.numeric_populasi || 0);
+        } else if (CROP_POPULASI_RAW) {
+            const m = String(CROP_POPULASI_RAW).replace(/[.,]/g, '').match(/\d+/);
+            if (m) CROP_NUMERIC_POPULASI = parseFloat(m[0]) || 0;
+        }
+        if (cropData.populasi_unit_label) {
+            CROP_POPULASI_UNIT = cropData.populasi_unit_label;
+        }
+
+        const breadcrumbEl = document.getElementById('crop-breadcrumb-name');
+        if (breadcrumbEl) breadcrumbEl.textContent = CROP_NAMA;
+
+        const emojiEl = document.getElementById('crop-header-emoji');
+        if (emojiEl) emojiEl.textContent = CROP_EMOJI;
+
+        const nameEl = document.getElementById('crop-header-name');
+        if (nameEl) nameEl.textContent = CROP_NAMA;
+
+        const varBadge = document.getElementById('crop-header-varietas');
+        if (varBadge) {
+            varBadge.textContent = CROP_VARIETAS;
+            varBadge.classList.toggle('hidden', !CROP_VARIETAS);
+        }
+
+        const infoVar = document.getElementById('crop-info-varietas');
+        if (infoVar) {
+            const vText = CROP_VARIETAS || CROP_NAMA || '-';
+            infoVar.textContent = vText;
+            infoVar.title = vText;
+        }
+
+        const infoPop = document.getElementById('crop-info-populasi');
+        if (infoPop) infoPop.textContent = CROP_POPULASI_RAW || '-';
+
+        const infoTgl = document.getElementById('crop-info-tanggal');
+        if (infoTgl) infoTgl.textContent = formatHstDateParts(0).label;
+
+        const catBox = document.getElementById('crop-info-catatan-box');
+        const catEl = document.getElementById('crop-info-catatan');
+        if (catEl) catEl.textContent = CROP_CATATAN;
+        if (catBox) catBox.classList.toggle('hidden', !CROP_CATATAN);
+
+        const obatCropBadge = document.getElementById('rangkuman-obat-crop-badge');
+        if (obatCropBadge) obatCropBadge.textContent = `${CROP_EMOJI} ${CROP_NAMA}`;
+
+        const editBtn = document.getElementById('crop-btn-edit');
+        if (editBtn) {
+            editBtn.setAttribute('onclick', `openEditCropModal(${CROP_ID}, ${JSON.stringify(CROP_NAMA)}, ${JSON.stringify(CROP_VARIETAS)}, ${JSON.stringify(CROP_POPULASI_RAW)}, ${JSON.stringify(PLANT_DATE_STRING)}, ${JSON.stringify(CROP_CATATAN)}, ${JSON.stringify(CROP_EMOJI)})`);
+        }
+
+        const harvestBtn = document.getElementById('crop-header-harvest-btn');
+        if (harvestBtn) {
+            harvestBtn.setAttribute('onclick', `openHarvestModal(${CROP_ID}, ${JSON.stringify(CROP_NAMA)}, ${JSON.stringify(PLANT_DATE_STRING)}, ${CROP_HARVESTS.length + 1})`);
+        }
+
+        document.title = `Menu ${LABEL_CODE} - ${CROP_NAMA} | AgriTrack`;
+
+        if (oldPlantDate !== PLANT_DATE_STRING) {
+            document.querySelectorAll('tr.hst-table-row').forEach(tr => {
+                const h = parseInt(tr.dataset.hst || '0', 10);
+                renderHstRowCells(h);
+            });
+        } else {
+            renderHstRowCells(0);
+        }
+    }
+
+    document.addEventListener('agri:item-deleted', (e) => {
+        const detail = e.detail || {};
+        if (!detail.actionPath || !detail.actionPath.includes('/kegiatan/')) return;
+        const targetId = Number(detail.targetId);
+        if (!targetId) return;
+
+        if (removeActivityFromState(targetId)) {
+            e.preventDefault();
+        }
+        if (detail.result && detail.result.medicine_summary) {
+            renderMedicineSummary(detail.result.medicine_summary);
+        }
+    });
 
     const OFFLINE_DRAFT_REGISTRY = new Map();
 
@@ -4734,38 +5579,20 @@
                 const drafts = await window.AgriOfflineStore.getOfflineCropActivities({{ $crop->id }});
                 const deletedIds = new Set(drafts.filter(d => d._deleted && d.id).map(d => String(d.id)));
                 deletedIds.forEach((delId) => {
-                    const el = document.getElementById('activity-item-' + delId);
-                    if (el) el.remove();
+                    removeActivityFromState(delId);
                 });
 
                 drafts.filter(d => d._edited && d.id && !deletedIds.has(String(d.id))).forEach((ed) => {
-                    const row = document.getElementById('activity-item-' + ed.id);
-                    if (row) {
-                        const nameSpan = row.querySelector('.min-w-0.flex-1 span');
-                        if (nameSpan && ed.nama_kegiatan) nameSpan.textContent = ed.nama_kegiatan;
+                    const existing = CROP_ACTIVITIES.find(a => Number(a.id) === Number(ed.id));
+                    if (existing) {
+                        upsertActivityInState({ ...existing, ...ed, id: existing.id });
                     }
                 });
 
                 drafts.filter(d => d._toggled && d.id && !deletedIds.has(String(d.id))).forEach((tg) => {
-                    const row = document.getElementById('activity-item-' + tg.id);
-                    if (!row) return;
-                    const isDone = tg.status === 'Selesai';
-                    const toggleBtn = row.querySelector('button[onclick*="toggleActivityStatus"]');
-                    if (toggleBtn) {
-                        const svgEl = toggleBtn.querySelector('svg');
-                        if (isDone) {
-                            toggleBtn.className = 'w-5 h-5 mt-0.5 rounded-md flex items-center justify-center transition-all cursor-pointer shrink-0 bg-emerald-600 border-2 border-emerald-600 text-white shadow-2xs hover:bg-emerald-700';
-                            if (svgEl) svgEl.className.baseVal = 'w-3.5 h-3.5 block';
-                        } else {
-                            toggleBtn.className = 'w-5 h-5 mt-0.5 rounded-md flex items-center justify-center transition-all cursor-pointer shrink-0 border-2 border-gray-300 hover:border-emerald-500 hover:bg-emerald-50 text-transparent hover:text-emerald-600';
-                            if (svgEl) svgEl.className.baseVal = 'w-3.5 h-3.5 opacity-0 hover:opacity-100';
-                        }
-                    }
-                    const nameSpan = row.querySelector('.min-w-0.flex-1 span');
-                    if (nameSpan) {
-                        nameSpan.classList.toggle('line-through', isDone);
-                        nameSpan.classList.toggle('text-gray-400', isDone);
-                        nameSpan.classList.toggle('text-gray-900', !isDone);
+                    const existing = CROP_ACTIVITIES.find(a => Number(a.id) === Number(tg.id));
+                    if (existing) {
+                        upsertActivityInState({ ...existing, status: tg.status });
                     }
                 });
 
@@ -4928,22 +5755,10 @@
                     } else if (response.ok && result && result.success !== false) {
                         const act = result.activity || {};
                         if (act.id) {
-                            renderDraftActivityInRow({
-                                id: act.id,
-                                client_id: 'srv-' + act.id,
-                                nama_kegiatan: act.nama_kegiatan,
-                                target_hst: act.target_hst,
-                                status: act.status || 'Belum',
-                                aplikasi_obat: act.aplikasi_obat,
-                                metode_aplikasi: act.metode_aplikasi,
-                                wadah_kocor: act.wadah_kocor,
-                                takaran_tabur: act.takaran_tabur,
-                                jumlah_tank: act.jumlah_tank,
-                                total_biaya_obat: act.total_biaya_obat,
-                                dosis_per_tanaman: act.dosis_per_tanaman,
-                                keterangan: act.keterangan,
-                                sync_status: 'synced'
-                            });
+                            upsertActivityInState(act);
+                        }
+                        if (result.medicine_summary) {
+                            renderMedicineSummary(result.medicine_summary);
                         }
 
                         addSelectedFiles = [];
@@ -5208,17 +6023,34 @@
 
                 if (window.AgriOfflineStore._isLocalOfflineId(currentEditActivityId, 'offline_')) {
                     const prevDraft = OFFLINE_DRAFT_REGISTRY.get(currentEditActivityId) || { client_id: currentEditActivityId, crop_id: {{ $crop->id }} };
+                    const oldHst = Number(prevDraft.target_hst);
                     const merged = {
                         ...prevDraft,
                         ...payload,
                         photos_base64: [...(prevDraft.photos_base64 || []), ...photosBase64]
                     };
+                    OFFLINE_DRAFT_REGISTRY.set(currentEditActivityId, merged);
+                    if (!isNaN(oldHst) && oldHst !== Number(merged.target_hst)) {
+                        ['draft-act-', 'draft-obat-', 'draft-sasaran-', 'draft-ket-', 'draft-foto-'].forEach(prefix => {
+                            const el = document.getElementById(prefix + currentEditActivityId);
+                            if (el) el.remove();
+                        });
+                    }
                     renderDraftActivityInRow(merged);
                 } else {
-                    const row = document.getElementById(`activity-item-${currentEditActivityId}`);
-                    if (row) {
-                        const nameSpan = row.querySelector('.min-w-0.flex-1 span');
-                        if (nameSpan) nameSpan.textContent = payload.nama_kegiatan;
+                    const existing = CROP_ACTIVITIES.find(a => Number(a.id) === Number(currentEditActivityId));
+                    if (existing) {
+                        upsertActivityInState({
+                            ...existing,
+                            ...payload,
+                            id: existing.id,
+                            formatted_total_biaya_obat: null,
+                            formatted_jumlah_tank: null,
+                            formatted_kocor: null,
+                            formatted_tabur: null,
+                            formatted_biaya_per_populasi: null,
+                            foto_urls: [...editExistingPhotos]
+                        });
                     }
                 }
 
@@ -5282,11 +6114,10 @@
                     } else if (response.ok && result && result.success !== false) {
                         const act = result.activity || {};
                         if (act.id) {
-                            const row = document.getElementById(`activity-item-${act.id}`);
-                            if (row) {
-                                const nameSpan = row.querySelector('.min-w-0.flex-1 span');
-                                if (nameSpan) nameSpan.textContent = act.nama_kegiatan;
-                            }
+                            upsertActivityInState(act);
+                        }
+                        if (result.medicine_summary) {
+                            renderMedicineSummary(result.medicine_summary);
                         }
 
                         closeModal('modal-edit-activity');
@@ -5379,6 +6210,14 @@
                         AgriFormHelper.showErrors(harvestForm, result.errors);
                         AgriSwal.toastError('Mohon periksa data panen.');
                     } else if (response.ok && result && result.success !== false) {
+                        if (result.harvest && result.harvest.id) {
+                            CROP_HARVESTS.push(result.harvest);
+                            renderHeaderHarvestBadges();
+                            renderHstRowCells(result.harvest.hst_saat_panen);
+                        }
+                        if (result.crop) {
+                            applyCropInfoToUI(result.crop);
+                        }
                         closeModal('modal-harvest');
                         harvestForm.reset();
                         AgriSwal.toastSuccess(result.message || 'Panen berhasil dicatat!');
@@ -5414,8 +6253,7 @@
                 }
                 closeModal('modal-edit-crop');
                 AgriSwal.toastSuccess('Perubahan tanaman disimpan di perangkat (Mode Offline).');
-                const titleEl = document.querySelector('h1');
-                if (titleEl && payload.nama_tanaman) titleEl.childNodes[0].nodeValue = payload.nama_tanaman + ' ';
+                applyCropInfoToUI(payload);
             };
 
             formEditCrop.addEventListener('submit', async (e) => {
@@ -5453,10 +6291,8 @@
                     } else if (response.ok && result && result.success !== false) {
                         closeModal('modal-edit-crop');
                         AgriSwal.toastSuccess(result.message || 'Data tanaman berhasil diperbarui!');
-                        const crop = result.crop || {};
-                        if (crop.nama_tanaman) {
-                            const titleEl = document.querySelector('h1');
-                            if (titleEl) titleEl.childNodes[0].nodeValue = crop.nama_tanaman + ' ';
+                        if (result.crop) {
+                            applyCropInfoToUI(result.crop);
                         }
                     } else {
                         AgriSwal.toastError(result?.message || 'Gagal memperbarui tanaman.');

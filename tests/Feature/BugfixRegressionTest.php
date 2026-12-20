@@ -395,4 +395,99 @@ class BugfixRegressionTest extends TestCase
             ->assertSee('Artisan Hosting Runner', false)
             ->assertSee('php artisan migrate:status', false);
     }
+
+    public function test_zero_reload_activity_and_harvest_json_endpoints_return_formatted_payloads(): void
+    {
+        $crop = Crop::create([
+            'nama_tanaman' => 'Cabai Merah',
+            'tipe' => 'hst',
+            'populasi' => '1000 pohon',
+            'tanggal_tanam' => now()->subDays(10)->toDateString(),
+            'status' => 'Sedang Ditanam',
+        ]);
+
+        $storeResp = $this->postJson("/kalender-hst/tanaman/{$crop->id}/kegiatan", [
+            'target_hst' => 10,
+            'nama_kegiatan' => 'Semprot Fungisida',
+            'metode_aplikasi' => 'Semprot',
+            'jumlah_tank' => 2,
+            'aplikasi_obat' => 'Antracol (Rp 20.000)',
+            'total_biaya_obat' => 20000,
+        ]);
+
+        $storeResp->assertStatus(201)
+            ->assertJson([
+                'success' => true,
+                'activity' => [
+                    'nama_kegiatan' => 'Semprot Fungisida',
+                    'formatted_jumlah_tank' => '2 Tank',
+                    'formatted_total_biaya_obat' => 'Rp 20.000',
+                    'formatted_biaya_per_populasi' => 'Rp 20 / pohon',
+                ],
+                'medicine_summary' => [
+                    'total_biaya' => 20000,
+                    'total_aplikasi_count' => 1,
+                    'total_jenis_obat' => 1,
+                ],
+            ]);
+
+        $activityId = $storeResp->json('activity.id');
+
+        $updateResp = $this->postJson("/kalender-hst/kegiatan/{$activityId}", [
+            'target_hst' => 12,
+            'nama_kegiatan' => 'Semprot Fungisida Update',
+            'metode_aplikasi' => 'Semprot',
+            'jumlah_tank' => 3,
+            'aplikasi_obat' => 'Antracol (Rp 30.000)',
+            'total_biaya_obat' => 30000,
+        ]);
+
+        $updateResp->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'activity' => [
+                    'id' => $activityId,
+                    'target_hst' => 12,
+                    'nama_kegiatan' => 'Semprot Fungisida Update',
+                    'formatted_jumlah_tank' => '3 Tank',
+                    'formatted_total_biaya_obat' => 'Rp 30.000',
+                ],
+                'medicine_summary' => [
+                    'total_biaya' => 30000,
+                    'total_aplikasi_count' => 1,
+                ],
+            ]);
+
+        $harvestResp = $this->postJson("/kalender-hst/tanaman/{$crop->id}/panen", [
+            'tanggal_panen' => now()->toDateString(),
+            'total_panen' => '50 kg',
+            'harga_panen' => '25000',
+            'total_harga_kotor' => '1250000',
+        ]);
+
+        $harvestResp->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'crop' => [
+                    'id' => $crop->id,
+                    'harvest_count' => 1,
+                    'next_harvest_number' => 2,
+                    'formatted_total_pendapatan_kotor' => 'Rp 1.250.000',
+                ],
+                'harvest' => [
+                    'panen_ke' => 1,
+                    'formatted_harga_kotor' => 'Rp 1.250.000',
+                ],
+            ]);
+
+        $deleteResp = $this->deleteJson("/kalender-hst/kegiatan/{$activityId}");
+        $deleteResp->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'medicine_summary' => [
+                    'total_biaya' => 0,
+                    'total_aplikasi_count' => 0,
+                ],
+            ]);
+    }
 }

@@ -372,27 +372,27 @@
                         @endif
 
                         {{-- Card Footer: Action Buttons --}}
-                        <div class="pt-3 mt-3 border-t border-gray-100 space-y-2">
-                            @if (!$isHss && $crop->harvest_count > 0)
-                                <div class="flex items-center justify-between text-[11px] font-semibold text-emerald-800 bg-emerald-50/80 border border-emerald-200/80 px-2.5 py-1 rounded-lg">
+                        <div class="pt-3 mt-3 border-t border-gray-100 space-y-2" id="crop-card-footer-{{ $crop->id }}">
+                            @if (!$isHss)
+                                <div id="crop-harvest-banner-{{ $crop->id }}" class="{{ $crop->harvest_count > 0 ? '' : 'hidden ' }}flex items-center justify-between text-[11px] font-semibold text-emerald-800 bg-emerald-50/80 border border-emerald-200/80 px-2.5 py-1 rounded-lg">
                                     <span class="inline-flex items-center gap-1">
                                         <svg class="w-3.5 h-3.5 text-emerald-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18m0-18c-2 2-3 5-3 9 0 3.5 1 6.5 3 9m0-18c2 2 3 5 3 9 0 3.5-1 6.5-3 9M6.5 7.5c2 1 4.5 1.5 5.5 1.5m-5.5 5c2 1 4.5 1.5 5.5 1.5m11-6.5c-2 1-4.5 1.5-5.5 1.5m5.5 5c-2 1-4.5 1.5-5.5 1.5"/>
                                         </svg>
-                                        Sudah {{ $crop->harvest_count }}x Panen
+                                        <span data-harvest-count-text>Sudah {{ $crop->harvest_count }}x Panen</span>
                                     </span>
-                                    @if ($crop->total_pendapatan_kotor > 0)
-                                        <div class="text-right">
+                                    <div data-harvest-revenue-box class="text-right">
+                                        @if ($crop->total_pendapatan_kotor > 0)
                                             <span class="text-emerald-900 font-bold block">Kotor: {{ $crop->formatted_total_pendapatan_kotor }}</span>
                                             @if ($crop->total_biaya_panen > 0)
                                                 <span class="text-[10px] font-bold block {{ $crop->total_pendapatan_bersih >= 0 ? 'text-emerald-700' : 'text-rose-600' }}">
                                                     Bersih: {{ $crop->formatted_total_pendapatan_bersih }}
                                                 </span>
                                             @endif
-                                        </div>
-                                    @elseif ($crop->total_panen)
-                                        <span class="text-text-muted font-normal">Terakhir: {{ $crop->total_panen }}</span>
-                                    @endif
+                                        @elseif ($crop->total_panen)
+                                            <span class="text-text-muted font-normal">Terakhir: {{ $crop->total_panen }}</span>
+                                        @endif
+                                    </div>
                                 </div>
                             @endif
 
@@ -400,12 +400,16 @@
                                 @if (!$isHss)
                                     {{-- Tombol Panen ke-X (Khusus HST) --}}
                                     <button type="button"
-                                            onclick="openHarvestModal({{ $crop->id }}, '{{ addslashes($crop->nama_tanaman) }}', '{{ $crop->tanggal_tanam->toDateString() }}', {{ $crop->next_harvest_number }})"
+                                            id="btn-panen-crop-{{ $crop->id }}"
+                                            data-crop-name="{{ $crop->nama_tanaman }}"
+                                            data-tanggal-tanam="{{ $crop->tanggal_tanam->toDateString() }}"
+                                            onclick="openHarvestModal({{ $crop->id }}, this.dataset.cropName, this.dataset.tanggalTanam, Number(this.dataset.nextHarvest || {{ $crop->next_harvest_number }}))"
+                                            data-next-harvest="{{ $crop->next_harvest_number }}"
                                             class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold active:scale-95 transition-all shadow-xs min-w-0">
                                         <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                                         </svg>
-                                        <span class="truncate">Panen ke-{{ $crop->next_harvest_number }}</span>
+                                        <span class="truncate" data-panen-btn-label>Panen ke-{{ $crop->next_harvest_number }}</span>
                                     </button>
                                 @endif
 
@@ -2615,6 +2619,7 @@
             });
         }
 
+        @if (!$isHss)
         // Form Panen Modal
         const formPanen = document.getElementById('form-panen');
         if (formPanen) {
@@ -2680,6 +2685,36 @@
                         AgriFormHelper.showErrors(formPanen, result.errors);
                         AgriSwal.toastError('Mohon periksa data panen.');
                     } else if (response.ok && result && result.success !== false) {
+                        const crop = result.crop || {};
+                        const cid = crop.id || currentHarvestCropId;
+                        if (cid) {
+                            const panenBtn = document.getElementById(`btn-panen-crop-${cid}`);
+                            if (panenBtn && crop.next_harvest_number) {
+                                panenBtn.dataset.nextHarvest = String(crop.next_harvest_number);
+                                const lbl = panenBtn.querySelector('[data-panen-btn-label]');
+                                if (lbl) lbl.textContent = `Panen ke-${crop.next_harvest_number}`;
+                            }
+                            const banner = document.getElementById(`crop-harvest-banner-${cid}`);
+                            if (banner && (crop.harvest_count || 0) > 0) {
+                                banner.classList.remove('hidden');
+                                const countText = banner.querySelector('[data-harvest-count-text]');
+                                if (countText) countText.textContent = `Sudah ${crop.harvest_count}x Panen`;
+                                const revBox = banner.querySelector('[data-harvest-revenue-box]');
+                                if (revBox) {
+                                    const escapeHtml = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                                    if (Number(crop.total_pendapatan_kotor) > 0) {
+                                        let html = `<span class="text-emerald-900 font-bold block">Kotor: ${escapeHtml(crop.formatted_total_pendapatan_kotor)}</span>`;
+                                        if (Number(crop.total_biaya_panen) > 0) {
+                                            const netCls = Number(crop.total_pendapatan_bersih) >= 0 ? 'text-emerald-700' : 'text-rose-600';
+                                            html += `<span class="text-[10px] font-bold block ${netCls}">Bersih: ${escapeHtml(crop.formatted_total_pendapatan_bersih)}</span>`;
+                                        }
+                                        revBox.innerHTML = html;
+                                    } else if (crop.total_panen) {
+                                        revBox.innerHTML = `<span class="text-text-muted font-normal">Terakhir: ${escapeHtml(crop.total_panen)}</span>`;
+                                    }
+                                }
+                            }
+                        }
                         closeModal('modal-panen');
                         formPanen.reset();
                         AgriSwal.toastSuccess(result.message || 'Panen berhasil dicatat!');
@@ -2694,6 +2729,7 @@
                 }
             });
         }
+        @endif
 
         // Form Akhiri Tanaman Modal
         const formEndCrop = document.getElementById('form-end-crop');

@@ -295,26 +295,35 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         AgriSwal.toastSuccess(`"${itemName}" dihapus secara offline.`);
 
-        const targets = [
-            document.getElementById(`medicine-card-${id}`),
-            document.getElementById(`medicine-row-${id}`),
-            document.getElementById(`activity-item-${id}`),
-            document.getElementById(`crop-card-${id}`),
-            document.getElementById(`harvested-crop-card-${id}`),
-            document.getElementById(`step-card-${id}`),
-            document.getElementById(`note-card-${id}`),
-            form.closest('tr, .medicine-card, .crop-card, [data-item-card], .card-item')
-        ].filter(Boolean);
-
-        [...new Set(targets)].forEach((el) => {
-            el.style.transition = 'all 0.3s ease';
-            el.style.transform = 'scale(0.95)';
-            el.style.opacity = '0';
-            setTimeout(() => el.remove(), 300);
-        });
-
         const p = await window.getCombinedPendingCount();
         updateConnectionBadges('offline', p);
+
+        const deleteHandledByPage = !document.dispatchEvent(new CustomEvent('agri:item-deleted', {
+            detail: { actionPath, targetId: id, result: null, offline: true },
+            cancelable: true
+        }));
+
+        if (!deleteHandledByPage) {
+            const targets = [
+                document.getElementById(`medicine-card-${id}`),
+                document.getElementById(`medicine-row-${id}`),
+                document.getElementById(`activity-item-${id}`),
+                document.getElementById(`crop-card-${id}`),
+                document.getElementById(`harvested-crop-card-${id}`),
+                document.getElementById(`step-card-${id}`),
+                document.getElementById(`note-card-${id}`),
+                form.closest(isActivityDelete
+                    ? '.medicine-card, .crop-card, [data-item-card], .card-item'
+                    : 'tr, .medicine-card, .crop-card, [data-item-card], .card-item')
+            ].filter(Boolean);
+
+            [...new Set(targets)].forEach((el) => {
+                el.style.transition = 'all 0.3s ease';
+                el.style.transform = 'scale(0.95)';
+                el.style.opacity = '0';
+                setTimeout(() => el.remove(), 300);
+            });
+        }
 
         if (isCropDelete && /^\/kalender-(hst|hss)\/tanaman\/\d+/.test(window.location.pathname)) {
             const base = window.location.pathname.startsWith('/kalender-hss') ? '/kalender-hss' : '/kalender-hst';
@@ -377,29 +386,37 @@ document.addEventListener('DOMContentLoaded', async () => {
                     AgriSwal.toastSuccess(result.message || `"${itemName}" berhasil dihapus.`);
 
                     const targetId = result.id || parts[parts.length - 1];
-                    const targets = [
-                        document.getElementById(`medicine-card-${targetId}`),
-                        document.getElementById(`medicine-row-${targetId}`),
-                        document.getElementById(`crop-card-${targetId}`),
-                        document.getElementById(`harvested-crop-card-${targetId}`),
-                        document.getElementById(`activity-item-${targetId}`),
-                        form.closest('tr'),
-                        form.closest('.medicine-card'),
-                        form.closest('.crop-card'),
-                        form.closest('[data-item-card]'),
-                        form.closest('.card-item')
-                    ].filter(Boolean);
+                    const deleteHandledByPage = !document.dispatchEvent(new CustomEvent('agri:item-deleted', {
+                        detail: { actionPath, targetId: id || targetId, result, offline: false },
+                        cancelable: true
+                    }));
 
-                    const uniqueTargets = [...new Set(targets)];
-                    uniqueTargets.forEach((el) => {
-                        el.style.transition = 'all 0.3s ease-out';
-                        el.style.opacity = '0';
-                        el.style.transform = 'scale(0.95)';
-                        setTimeout(() => el.remove(), 300);
-                    });
+                    if (!deleteHandledByPage) {
+                        const isActivityDelete = actionPath.includes('/kegiatan/');
+                        const targets = [
+                            document.getElementById(`medicine-card-${targetId}`),
+                            document.getElementById(`medicine-row-${targetId}`),
+                            document.getElementById(`crop-card-${targetId}`),
+                            document.getElementById(`harvested-crop-card-${targetId}`),
+                            document.getElementById(`activity-item-${targetId}`),
+                            isActivityDelete ? null : form.closest('tr'),
+                            form.closest('.medicine-card'),
+                            form.closest('.crop-card'),
+                            form.closest('[data-item-card]'),
+                            form.closest('.card-item')
+                        ].filter(Boolean);
 
-                    if (uniqueTargets.length === 0 && result.redirect) {
-                        window.location.href = result.redirect;
+                        const uniqueTargets = [...new Set(targets)];
+                        uniqueTargets.forEach((el) => {
+                            el.style.transition = 'all 0.3s ease-out';
+                            el.style.opacity = '0';
+                            el.style.transform = 'scale(0.95)';
+                            setTimeout(() => el.remove(), 300);
+                        });
+
+                        if (uniqueTargets.length === 0 && result.redirect) {
+                            window.location.href = result.redirect;
+                        }
                     }
 
                     if (id) {

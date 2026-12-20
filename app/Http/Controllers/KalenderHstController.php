@@ -355,7 +355,7 @@ class KalenderHstController extends Controller
             }
         }
 
-        $crop->harvests()->create([
+        $createdHarvest = $crop->harvests()->create([
             'panen_ke' => $panenKe,
             'tanggal_panen' => $validated['tanggal_panen'],
             'hst_saat_panen' => $hstSaatPanen,
@@ -414,10 +414,38 @@ class KalenderHstController extends Controller
             : "Panen ke-{$panenKe} untuk tanaman {$crop->nama_tanaman} berhasil dicatat ({$labelHst}).";
 
         if ($request->expectsJson() || $request->ajax()) {
+            $harvestPayload = $createdHarvest->fresh();
+            $harvestPayload->append([
+                'numeric_harga_kotor',
+                'formatted_harga_kotor',
+                'numeric_ongkos_panen',
+                'formatted_ongkos_panen',
+                'numeric_modal_benih',
+                'formatted_modal_benih',
+                'numeric_biaya_obat',
+                'formatted_biaya_obat',
+                'numeric_total_biaya',
+                'formatted_total_biaya',
+                'numeric_pendapatan_bersih',
+                'formatted_pendapatan_bersih',
+            ]);
+
+            $cropPayload = $crop->fresh('harvests');
+            $cropPayload->makeHidden('harvests')->append([
+                'harvest_count',
+                'next_harvest_number',
+                'total_pendapatan_kotor',
+                'formatted_total_pendapatan_kotor',
+                'total_biaya_panen',
+                'total_pendapatan_bersih',
+                'formatted_total_pendapatan_bersih',
+            ]);
+
             return response()->json([
                 'success' => true,
                 'message' => $successMsg,
-                'crop' => $crop->fresh(),
+                'crop' => $cropPayload,
+                'harvest' => $harvestPayload,
             ]);
         }
 
@@ -853,10 +881,21 @@ class KalenderHstController extends Controller
         }
 
         if ($request->expectsJson() || $request->ajax()) {
+            $freshActivity = $createdActivity->fresh();
+            $freshActivity->setRelation('crop', $crop)->makeHidden('crop')->append([
+                'foto_urls',
+                'formatted_total_biaya_obat',
+                'formatted_jumlah_tank',
+                'formatted_kocor',
+                'formatted_tabur',
+                'formatted_biaya_per_populasi',
+            ]);
+
             return response()->json([
                 'success' => true,
                 'message' => $msg,
-                'activity' => $createdActivity->fresh(),
+                'activity' => $freshActivity,
+                'medicine_summary' => $crop->fresh('activities')->medicine_summary,
             ], 201);
         }
 
@@ -1019,10 +1058,24 @@ class KalenderHstController extends Controller
         $msg = 'Data kegiatan perawatan berhasil diperbarui.';
 
         if ($request->expectsJson() || $request->ajax()) {
+            $freshActivity = $activity->fresh('crop');
+            $cropModel = $freshActivity?->crop;
+            if ($freshActivity) {
+                $freshActivity->makeHidden('crop')->append([
+                    'foto_urls',
+                    'formatted_total_biaya_obat',
+                    'formatted_jumlah_tank',
+                    'formatted_kocor',
+                    'formatted_tabur',
+                    'formatted_biaya_per_populasi',
+                ]);
+            }
+
             return response()->json([
                 'success' => true,
                 'message' => $msg,
-                'activity' => $activity->fresh(),
+                'activity' => $freshActivity,
+                'medicine_summary' => $cropModel?->fresh('activities')?->medicine_summary,
             ]);
         }
 
@@ -1097,6 +1150,7 @@ class KalenderHstController extends Controller
     public function destroyActivity(Request $request, CropActivity $activity): RedirectResponse|JsonResponse
     {
         $id = $activity->id;
+        $crop = $activity->crop;
 
         // Bersihkan seluruh file fisik foto dari Cloudinary / lokal
         foreach ($activity->foto_urls as $url) {
@@ -1110,6 +1164,7 @@ class KalenderHstController extends Controller
                 'success' => true,
                 'message' => 'Kegiatan perawatan berhasil dihapus.',
                 'id' => $id,
+                'medicine_summary' => $crop?->fresh('activities')?->medicine_summary,
             ]);
         }
 
