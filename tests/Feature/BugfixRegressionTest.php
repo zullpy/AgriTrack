@@ -8,9 +8,11 @@ use App\Models\FertilizerFermentationStep;
 use App\Models\FinancialTransaction;
 use App\Models\LandPreparationStep;
 use App\Models\Medicine;
+use App\Models\PlantCatalog;
 use App\Services\CloudinaryService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Schema;
 use Mockery;
 use Tests\TestCase;
 
@@ -489,5 +491,51 @@ class BugfixRegressionTest extends TestCase
                     'total_aplikasi_count' => 0,
                 ],
             ]);
+    }
+
+    public function test_pwa_root_assets_are_served_by_laravel_routes(): void
+    {
+        $this->get('/sw.js')
+            ->assertStatus(200)
+            ->assertHeader('Service-Worker-Allowed', '/')
+            ->assertHeader('Content-Type', 'application/javascript; charset=utf-8');
+
+        $this->get('/manifest.json')
+            ->assertStatus(200)
+            ->assertHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+
+        $this->get('/offline.html')
+            ->assertStatus(200)
+            ->assertHeader('Content-Type', 'text/html; charset=utf-8');
+
+        $this->get('/favicon.ico?v=2')
+            ->assertStatus(200)
+            ->assertHeader('Content-Type', 'image/x-icon');
+    }
+
+    public function test_plant_catalog_pages_degrade_gracefully_when_hama_table_is_missing(): void
+    {
+        $catalog = PlantCatalog::create([
+            'key' => 'timun',
+            'name' => 'Timun',
+            'emoji' => '🥒',
+            'cycle' => '35 – 45 Hari',
+            'theme' => 'emerald',
+            'hama_penyakit' => "1. Hama Utama & Pengendalian:\n• Kutu Daun (Aphis):\n  - Gejala: Daun melengkung.\n  - Solusi: Semprot Abamektin.",
+            'urutan' => 1,
+            'aktif' => true,
+        ]);
+
+        Schema::dropIfExists('plant_catalog_hamas');
+
+        $this->get('/tanaman-katalog')->assertStatus(200)->assertSee('Timun');
+        $this->get('/tanaman-katalog/create')->assertStatus(200);
+        $this->get("/tanaman-katalog/{$catalog->id}")->assertStatus(200)->assertSee('Kutu Daun (Aphis)');
+        $this->get("/tanaman-katalog/{$catalog->id}/edit")->assertStatus(200)->assertSee('Timun');
+        $this->get('/tanaman-katalog/nonexistent-test-404')->assertStatus(404);
+
+        $this->postJson("/tanaman-katalog/{$catalog->id}/hama", [
+            'judul' => 'Ulat Grayak',
+        ])->assertStatus(503)->assertJson(['success' => false]);
     }
 }

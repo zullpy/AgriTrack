@@ -6,11 +6,14 @@ use App\Models\PlantCatalog;
 use App\Models\PlantCatalogGuide;
 use App\Models\PlantCatalogHama;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Schema;
 
 class PlantCatalogSeeder extends Seeder
 {
     public function run(): void
     {
+        $hasGuidesTable = Schema::hasTable('plant_catalog_guides');
+        $hasHamasTable = Schema::hasTable('plant_catalog_hamas');
         $plants = [
             [
                 'catalog' => [
@@ -157,7 +160,7 @@ class PlantCatalogSeeder extends Seeder
                 $data['catalog'],
             );
 
-            if (! empty($data['guides'])) {
+            if ($hasGuidesTable && ! empty($data['guides'])) {
                 foreach ($data['guides'] as $guide) {
                     PlantCatalogGuide::updateOrCreate(
                         [
@@ -169,7 +172,7 @@ class PlantCatalogSeeder extends Seeder
                 }
             }
 
-            if (! empty($data['catalog']['hama_penyakit'])) {
+            if ($hasHamasTable && ! empty($data['catalog']['hama_penyakit'])) {
                 $parsedHamas = PlantCatalog::parseTextToCards($data['catalog']['hama_penyakit'], 'hama', $catalog->name);
                 foreach ($parsedHamas as $idx => $hamaCard) {
                     PlantCatalogHama::updateOrCreate(

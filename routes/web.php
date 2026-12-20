@@ -23,6 +23,45 @@ Route::get('/', function () {
     return redirect('/dashboard');
 });
 
+Route::get('/sw.js', function () {
+    $path = public_path('sw.js');
+    abort_unless(is_file($path), 404);
+
+    return response()->file($path, [
+        'Content-Type' => 'application/javascript; charset=utf-8',
+        'Service-Worker-Allowed' => '/',
+        'Cache-Control' => 'no-cache, no-store, must-revalidate',
+    ]);
+});
+
+Route::get('/manifest.json', function () {
+    $path = public_path('manifest.json');
+    abort_unless(is_file($path), 404);
+
+    return response()->file($path, [
+        'Content-Type' => 'application/manifest+json; charset=utf-8',
+        'Cache-Control' => 'no-cache, must-revalidate',
+    ]);
+});
+
+Route::get('/offline.html', function () {
+    $path = public_path('offline.html');
+    abort_unless(is_file($path), 404);
+
+    return response()->file($path, [
+        'Content-Type' => 'text/html; charset=utf-8',
+    ]);
+});
+
+Route::get('/favicon.ico', function () {
+    $path = public_path('favicon.ico');
+    abort_unless(is_file($path), 404);
+
+    return response()->file($path, [
+        'Content-Type' => 'image/x-icon',
+    ]);
+});
+
 Route::get('/tanaman-aktif', [TanamanAktifController::class, 'index'])->name('tanaman-aktif.index');
 Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 Route::post('/tanaman-katalog/update-stage', [PlantCatalogController::class, 'updateStage'])->name('tanaman-katalog.update-stage');

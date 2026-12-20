@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Schema;
 
 class PlantCatalog extends Model
 {
@@ -288,7 +289,9 @@ class PlantCatalog extends Model
      */
     public function getStructuredHamaAttribute(): array
     {
-        $hamas = $this->relationLoaded('hamas') ? $this->hamas : $this->hamas()->get();
+        $hamas = $this->relationLoaded('hamas')
+            ? $this->hamas
+            : (Schema::hasTable('plant_catalog_hamas') ? $this->hamas()->get() : collect());
         if ($hamas->isNotEmpty()) {
             $parsedFallback = null;
 

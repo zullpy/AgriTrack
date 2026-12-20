@@ -13,6 +13,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Throwable;
 
@@ -48,7 +50,10 @@ class PlantCatalogController extends Controller
 
     public function show(PlantCatalog $tanamanKatalog): View
     {
-        $tanamanKatalog->load(['guides', 'hamas']);
+        $relations = $this->availableRelations();
+        if (! empty($relations)) {
+            $tanamanKatalog->load($relations);
+        }
 
         return view('plant-catalog.show', ['catalog' => $tanamanKatalog]);
     }
@@ -62,17 +67,22 @@ class PlantCatalogController extends Controller
 
         if ($name !== '') {
             $existing = PlantCatalog::where('name', $name)
-                ->orWhere('key', \Str::slug($name, '_'))
+                ->orWhere('key', Str::slug($name, '_'))
                 ->first();
 
             if ($existing) {
-                return view('plant-catalog.edit', ['catalog' => $existing->load('guides')]);
+                $relations = $this->availableRelations();
+                if (! empty($relations)) {
+                    $existing->load($relations);
+                }
+
+                return view('plant-catalog.edit', ['catalog' => $existing]);
             }
         }
 
         $catalog = new PlantCatalog([
             'name' => $name,
-            'key' => $name !== '' ? \Str::slug($name, '_') : '',
+            'key' => $name !== '' ? Str::slug($name, '_') : '',
             'emoji' => $emoji,
             'cycle' => $cycle,
             'theme' => $theme,
@@ -83,12 +93,12 @@ class PlantCatalogController extends Controller
         return view('plant-catalog.create', compact('catalog'));
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request): RedirectResponse|JsonResponse
     {
         if (! $request->filled('key') && $request->filled('name')) {
-            $request->merge(['key' => \Str::slug($request->string('name'), '_')]);
+            $request->merge(['key' => Str::slug($request->string('name'), '_')]);
         } elseif ($request->filled('key')) {
-            $request->merge(['key' => strtolower(\Str::slug($request->string('key'), '_'))]);
+            $request->merge(['key' => strtolower(Str::slug($request->string('key'), '_'))]);
         }
 
         $existing = PlantCatalog::where('key', $request->input('key'))->first();
@@ -216,7 +226,10 @@ class PlantCatalogController extends Controller
 
     public function edit(PlantCatalog $tanamanKatalog): View
     {
-        $tanamanKatalog->load(['guides', 'hamas']);
+        $relations = $this->availableRelations();
+        if (! empty($relations)) {
+            $tanamanKatalog->load($relations);
+        }
 
         return view('plant-catalog.edit', ['catalog' => $tanamanKatalog]);
     }
@@ -363,7 +376,7 @@ class PlantCatalogController extends Controller
 
         if (! $catalog && ! empty($validated['plant_name'])) {
             $name = trim((string) $validated['plant_name']);
-            $key = \Str::slug($name, '_');
+            $key = Str::slug($name, '_');
 
             $catalog = PlantCatalog::where('name', $name)
                 ->orWhere('key', $key)
@@ -626,7 +639,9 @@ class PlantCatalogController extends Controller
     {
         $id = $tanamanKatalog->id;
         $nama = $tanamanKatalog->name;
-        $tanamanKatalog->guides()->delete();
+        if (Schema::hasTable('plant_catalog_guides')) {
+            $tanamanKatalog->guides()->delete();
+        }
         $tanamanKatalog->delete();
 
         if ($request->expectsJson() || $request->ajax()) {
@@ -648,12 +663,32 @@ class PlantCatalogController extends Controller
     }
 
     /**
+     * @return list<string>
+     */
+    private function availableRelations(): array
+    {
+        $relations = [];
+        if (Schema::hasTable('plant_catalog_guides')) {
+            $relations[] = 'guides';
+        }
+        if (Schema::hasTable('plant_catalog_hamas')) {
+            $relations[] = 'hamas';
+        }
+
+        return $relations;
+    }
+
+    /**
      * Hapus semua guides lama lalu buat ulang dari input form.
      *
      * @param  array<int, array<string, mixed>>  $guidesInput
      */
     private function syncGuides(PlantCatalog $catalog, array $guidesInput): void
     {
+        if (! Schema::hasTable('plant_catalog_guides')) {
+            return;
+        }
+
         $catalog->guides()->delete();
 
         foreach ($guidesInput as $index => $guideData) {
@@ -682,6 +717,10 @@ class PlantCatalogController extends Controller
      */
     protected function syncHamaItems(PlantCatalog $catalog, array $items): void
     {
+        if (! Schema::hasTable('plant_catalog_hamas')) {
+            return;
+        }
+
         $retainedIds = [];
         $order = 1;
 
@@ -779,6 +818,16 @@ class PlantCatalogController extends Controller
 
     public function storeHama(Request $request, PlantCatalog $tanamanKatalog): RedirectResponse|JsonResponse
     {
+        if (! Schema::hasTable('plant_catalog_hamas')) {
+            $message = 'Tabel hama & penyakit belum dimigrasi di database server. Jalankan /run-migrate terlebih dahulu.';
+
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json(['success' => false, 'message' => $message], 503);
+            }
+
+            return redirect()->back()->with('error', $message);
+        }
+
         $validated = $request->validate([
             'judul' => 'required|string|max:255',
             'kategori' => 'nullable|string|max:100',
@@ -1026,7 +1075,7 @@ class PlantCatalogController extends Controller
                 }
 
                 $key = trim((string) ($data['key'] ?? ''));
-                $key = $key !== '' ? strtolower(\Str::slug($key, '_')) : \Str::slug($name, '_');
+                $key = $key !== '' ? strtolower(Str::slug($key, '_')) : Str::slug($name, '_');
 
                 $existing = null;
                 if (! empty($data['id']) && is_numeric($data['id'])) {
